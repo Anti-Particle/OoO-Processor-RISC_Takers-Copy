@@ -26,6 +26,7 @@ module cpu
 
   logic [31:0] instr;
   logic instr_valid;
+  logic fetch_stall;
 
   // Will need from cache
   logic [255:0] dfp_rdata;
