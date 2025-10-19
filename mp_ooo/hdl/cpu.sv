@@ -14,4 +14,18 @@ module cpu
     input   logic               bmem_rvalid
 );
 
+  logic   [31:0]  ufp_addr;
+  logic   [3:0]   ufp_rmask;
+  logic   [3:0]   ufp_wmask;
+  logic   [31:0]  ufp_rdata;
+  logic   [31:0]  ufp_wdata;
+  logic           ufp_resp;
+
+  assign ufp_addr = '0;
+  assign ufp_rmask = '0;
+  assign ufp_wmask = '0;
+  assign ufp_wdata = '0;
+
+  cache_with_serdes cache(.*);
+
 endmodule : cpu
