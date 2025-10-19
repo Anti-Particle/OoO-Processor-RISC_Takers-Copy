@@ -6,8 +6,8 @@ module buffer_queue #(
     input   rst,
     input   push,
     input   pop,
-    input   din[WIDTH-1:0],
-    output  dout[WIDTH-1:0],
+    input   [WIDTH-1:0] din,
+    output  [WIDTH-1:0] dout,
     output  full
 );
 
@@ -19,12 +19,11 @@ integer i;
 assign dout = data_array[0];
 assign full = full_reg;
 assign pointer_next = (full) ? pointer : (pop & push) ? pointer : (pop) ? pointer - 'd1 : (push) ? pointer + 'd1 : pointer;
-assign full_reg_next = (push & ~pop && pointer_next == '1) ? 1'b1 : 1'b0; 
+assign full_reg_next = (push && ~pop && pointer_next == '1 && ~rst) ? 1'b1 : 1'b0; 
 alwasy_ff @(posedge clk) begin
     if (rst) begin
         pointer <= DEPTH'b0;
-        for (i = 0; i < WIDTH; ++i) data_array[i] <= WIDTH'b0;
-        full_reg <= 1'b0;
+        for (i = 0; i < WIDTH; ++i) data_array[i] <= '0;
     end
     else begin
         if (pop) begin
@@ -38,7 +37,6 @@ alwasy_ff @(posedge clk) begin
         full_reg <= full_reg_next;
     end
 end
-
 endmodule
 
 // module buffer_stack #(
