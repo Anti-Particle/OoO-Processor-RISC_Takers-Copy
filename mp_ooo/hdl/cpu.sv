@@ -21,11 +21,60 @@ module cpu
   logic   [31:0]  ufp_wdata;
   logic           ufp_resp;
 
-  assign ufp_addr = '0;
-  assign ufp_rmask = '0;
+  logic [31:0] pc;
+  logic [31:0] pc_next;
+
+  logic [31:0] instr;
+  logic instr_valid;
+
+  // Will need from cache
+  logic [255:0] dfp_rdata;
+  logic dfp_resp;
+
+  // assign ufp_addr = '0;  Setting in fetch?
+  //assign ufp_rmask = '0;  Setting in fetch?
   assign ufp_wmask = '0;
   assign ufp_wdata = '0;
 
+  assign dfp_rdata = '0;
+  assign dfp_resp = '0;
+  assign fetch_stall = '0;
+
   cache_with_serdes cache(.*);
+
+  always_comb begin
+    if(rst) begin
+      pc_next = pc;
+    end
+    else begin
+      pc_next = pc + 'd4;
+    end
+  end
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      pc    <= 32'haaaaa000;
+    end
+      else begin
+        pc <= pc_next;
+      end
+  end
+
+  fetch fetch(
+    //inputs
+    .clk(clk),
+    .rst(rst),
+    .dfp_rdata(dfp_rdata),
+    .dfp_resp(dfp_resp),
+    .fetch_stall(fetch_stall),
+    .pc(pc),
+    .pc_next(pc_next),
+    
+    // outputs
+    .ufp_rmask(ufp_rmask),
+    .ufp_addr(ufp_addr),
+    .instr(instr),
+    .instr_valid(instr_valid)
+  );
 
 endmodule : cpu
