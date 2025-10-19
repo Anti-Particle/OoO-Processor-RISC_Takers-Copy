@@ -11,6 +11,7 @@ import cache_types::*;
     output  logic   [31:0]  ufp_rdata,
     input   logic   [31:0]  ufp_wdata,
     output  logic           ufp_resp,
+    output  logic   [255:0] ufp_line,
 
     // memory side signals, dfp -> downward facing port
     output  logic   [31:0]  dfp_addr,
@@ -232,6 +233,7 @@ import cache_types::*;
       end
 
       ufp_rdata = '0;
+      ufp_line  = '0;
       ufp_resp  = 1'b0;
 
       dfp_addr = '0;
@@ -258,6 +260,7 @@ import cache_types::*;
           if(!latched_write_request) begin
             if(is_hit) begin
               ufp_rdata = rdata_arrays[hit_index][(addr_offset * 8) +: 32] & {{8{ufp_rmask_latch[3]}}, {8{ufp_rmask_latch[2]}}, {8{ufp_rmask_latch[1]}}, {8{ufp_rmask_latch[0]}}};
+              ufp_line  = rdata_arrays[hit_index];
 
               ufp_resp  = 1'b1;
 

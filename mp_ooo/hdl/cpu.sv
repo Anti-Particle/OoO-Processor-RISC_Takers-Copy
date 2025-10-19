@@ -29,7 +29,7 @@ module cpu
   logic fetch_stall;
 
   // Will need from cache
-  logic [255:0] dfp_rdata;
+  logic [255:0] ufp_line;
   logic dfp_resp;
 
   // assign ufp_addr = '0;  Setting in fetch?
@@ -37,9 +37,8 @@ module cpu
   assign ufp_wmask = '0;
   assign ufp_wdata = '0;
 
-  assign dfp_rdata = '0;
   assign dfp_resp = '0;
-  assign fetch_stall = '0;
+  assign fetch_stall = '0;    // if queue is full
 
   cache_with_serdes cache(.*);
 
@@ -65,8 +64,9 @@ module cpu
     //inputs
     .clk(clk),
     .rst(rst),
-    .dfp_rdata(dfp_rdata),
-    .dfp_resp(dfp_resp),
+    .ufp_line(ufp_line),
+    //.ufp_rdata(dfp_rdata),
+    .ufp_resp(dfp_resp),
     .fetch_stall(fetch_stall),
     .pc(pc),
     .pc_next(pc_next),

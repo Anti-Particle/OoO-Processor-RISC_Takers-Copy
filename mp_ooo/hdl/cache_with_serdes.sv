@@ -9,6 +9,7 @@ module cache_with_serdes(
   output  logic   [31:0]  ufp_rdata,
   input   logic   [31:0]  ufp_wdata,
   output  logic           ufp_resp,
+  output  logic   [255:0] ufp_line,
 
   // dram side signals
   output  logic   [31:0]  bmem_addr,

@@ -2,8 +2,9 @@ module fetch
 (
   input logic clk,
   input logic rst,
-  input logic [255:0] dfp_rdata,
-  input logic dfp_resp,
+  input logic [255:0] ufp_line,
+  //input logic [31:0]  ufp_rdata,
+  input logic ufp_resp,
   input logic fetch_stall,
   input logic [31:0] pc,
   input logic [31:0] pc_next,
@@ -11,6 +12,7 @@ module fetch
   output logic [3:0] ufp_rmask,
   output logic [31:0] ufp_addr,
   output logic [31:0] instr,
+  output logic [31:0] instr_address,
   output logic instr_valid
 );
 
@@ -25,9 +27,9 @@ module fetch
             linebuffer_data <= '0;
             linebuffer_valid <= '0;
         end
-        else if(dfp_resp) begin
+        else if(ufp_resp) begin
             linebuffer_address <= ufp_addr[31:5];
-            linebuffer_data <= dfp_rdata;
+            linebuffer_data <= ufp_line;
             linebuffer_valid <= 1'b1;
         end
     end
@@ -37,6 +39,7 @@ module fetch
         ufp_rmask = '0;
         instr = '0;
         instr_valid = '0;
+        instr_address = '0;
         if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
             instr = linebuffer_data[ufp_addr[4:2] * 32 +: 32];
             instr_valid = 1'b1;
