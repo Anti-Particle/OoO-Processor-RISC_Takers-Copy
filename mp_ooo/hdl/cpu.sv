@@ -29,6 +29,9 @@ module cpu
   logic fetch_stall;
   logic cache_mem_stall;
 
+  logic [31:0] decode_instr;
+  logic decode_valid;
+
   // Will need from cache
   logic [255:0] ufp_line;
   logic dfp_resp;
@@ -39,7 +42,9 @@ module cpu
   assign ufp_wdata = '0;
 
   assign dfp_resp = '0;
-  assign fetch_stall = '0;    // if queue is full
+  //assign fetch_stall = '0;    // if queue is full
+  assign decode_valid = '0;
+  
 
   cache_with_serdes cache(.*);
 
@@ -82,5 +87,16 @@ module cpu
     .instr_valid(instr_valid),
     .cache_mem_stall(cache_mem_stall)
   );
+
+  buffer_queue instruction_queue(
+    .clk(clk),
+    .rst(rst),
+    .we(instr_valid),
+    .wdata(instr),
+    .re(decode_valid),
+    .rdata(decode_instr),
+    .full(fetch_stall)
+  );
+
 
 endmodule : cpu

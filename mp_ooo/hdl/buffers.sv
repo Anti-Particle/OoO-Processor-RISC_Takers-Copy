@@ -22,17 +22,17 @@ always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
     if(we && !full) begin
-        wptr_next = wptr + 1;
+        wptr_next = wptr + 1'b1;
     end
     if(re && (wptr != rptr)) begin
-        rptr_next = rptr + 1;
+        rptr_next = rptr + 1'b1;
     end
 end
 
 always_ff @ (posedge clk) begin
     if (rst) begin
-        wptr <= 0;
-        rptr <= 0;
+        wptr <= '0;
+        rptr <= '0;
     end else begin
         wptr <= wptr_next;
         rptr <= rptr_next;
