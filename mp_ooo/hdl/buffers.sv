@@ -1,61 +1,48 @@
 module buffer_queue #(
-    parameter   DEPTH = 3,
-    parameter   WIDTH = 32
+    parameter   DEPTH = 16,
+    parameter   WIDTH = 32,
+    parameter ADDR_WIDTH = $clog2(DEPTH)
+
 ) (
-    input   clk,
-    input   rst,
-    input   push,
-    input   pop,
-    input   [WIDTH-1:0] din,
-    output  [WIDTH-1:0] dout,
-    output  full
+    input  logic                  clk,
+    input  logic                  rst,
+
+    input  logic                  we,
+    input  logic [WIDTH-1:0] wdata,
+    input  logic                  re,
+    output logic [WIDTH-1:0] rdata,
+    output logic                  full
 );
 
-logic [DEPTH-1:0] pointer, pointer_next;
-logic [WIDTH-1:0] data_array[DEPTH**2];
-logic full_reg, full_reg_next;
-integer i;
-
-assign dout = data_array[0];
-assign full = full_reg;
-assign pointer_next = (full) ? pointer : (pop & push) ? pointer : (pop) ? pointer - 'd1 : (push) ? pointer + 'd1 : pointer;
-assign full_reg_next = (push && ~pop && pointer_next == '1 && ~rst) ? 1'b1 : 1'b0; 
-alwasy_ff @(posedge clk) begin
-    if (rst) begin
-        pointer <= DEPTH'b0;
-        for (i = 0; i < WIDTH; ++i) data_array[i] <= '0;
+logic [ADDR_WIDTH:0]   wptr,wptr_next;
+logic [ADDR_WIDTH:0]   rptr, rptr_next;
+logic [WIDTH-1 : 0] queue[DEPTH];
+  
+always_comb begin
+    wptr_next = wptr;
+    rptr_next = rptr;
+    if(we && !full) begin
+        wptr_next = wptr + 1;
     end
-    else begin
-        if (pop) begin
-            for (i = 1; i < WIDTH; ++i) data_array[i-1] <= data_array[i];
-            data_array[(DEPTH**2) - 'd1] <= WIDTH'b0;
-        end
-        if (push) begin
-            data_array[pointer] <= din;
-        end
-        pointer <= pointer_next;
-        full_reg <= full_reg_next;
+    if(re && (wptr != rptr)) begin
+        rptr_next = rptr + 1;
     end
 end
+
+always_ff @ (posedge clk) begin
+    if (rst) begin
+        wptr <= 0;
+        rptr <= 0;
+    end else begin
+        wptr <= wptr_next;
+        rptr <= rptr_next;
+    end
+    if (we && !full) begin
+        queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
+    end
+end
+
+assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
+assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
+
 endmodule
-
-// module buffer_stack #(
-//     parameter   DEPTH = 3,
-//     parameter   WIDTH = 32
-// ) (
-//     input   clk,
-//     input   rst,
-//     input   push,
-//     input   pop,
-//     input   din[WIDTH-1:0],
-//     output  dout[WIDTH-1:0],
-//     output  full
-// );
-
-// logic [DEPTH-1:0] pointer;
-// logic [WIDTH-1:0] data_array[DEPTH**2];
-
-// assign dout = data_array['1];
-// assign full = full_reg;
-
-// endmodule
