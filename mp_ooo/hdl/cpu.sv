@@ -27,6 +27,7 @@ module cpu
   logic [31:0] instr;
   logic instr_valid;
   logic fetch_stall;
+  logic cache_mem_stall;
 
   // Will need from cache
   logic [255:0] ufp_line;
@@ -55,6 +56,9 @@ module cpu
     if (rst) begin
       pc    <= 32'haaaaa000;
     end
+    else if(cache_mem_stall) begin
+      pc <= pc;
+    end
       else begin
         pc <= pc_next;
       end
@@ -66,7 +70,7 @@ module cpu
     .rst(rst),
     .ufp_line(ufp_line),
     //.ufp_rdata(dfp_rdata),
-    .ufp_resp(dfp_resp),
+    .ufp_resp(ufp_resp),
     .fetch_stall(fetch_stall),
     .pc(pc),
     .pc_next(pc_next),
@@ -75,7 +79,8 @@ module cpu
     .ufp_rmask(ufp_rmask),
     .ufp_addr(ufp_addr),
     .instr(instr),
-    .instr_valid(instr_valid)
+    .instr_valid(instr_valid),
+    .cache_mem_stall(cache_mem_stall)
   );
 
 endmodule : cpu

@@ -13,7 +13,8 @@ module fetch
   output logic [31:0] ufp_addr,
   output logic [31:0] instr,
   output logic [31:0] instr_address,
-  output logic instr_valid
+  output logic instr_valid,
+  output logic cache_mem_stall
 );
 
     logic [26:0] linebuffer_address;
@@ -40,9 +41,12 @@ module fetch
         instr = '0;
         instr_valid = '0;
         instr_address = '0;
+        cache_mem_stall = 1'b1;
         if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
-            instr = linebuffer_data[ufp_addr[4:2] * 32 +: 32];
+            instr = linebuffer_data[pc[4:2] * 32 +: 32];
+            instr_address = pc; // Is this necessary?
             instr_valid = 1'b1;
+            cache_mem_stall = 1'b0;
         end
         else if (!fetch_stall) begin    // If not stalling, make a cache request
             ufp_rmask = 4'b1111;
