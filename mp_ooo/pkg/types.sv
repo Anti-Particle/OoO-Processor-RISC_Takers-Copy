@@ -126,4 +126,14 @@ typedef enum logic [6:0] {
     } j_type;
   } instr_t;
 
+  struct packed {
+    logic valid;
+    logic status;
+    rv32i_opcode opcode;
+    logic [5:0] rd_paddr;
+    logic [4:0] rd_addr;
+    logic br_pred;
+    logic br_result;
+  } rob_type;
+
 endpackage
