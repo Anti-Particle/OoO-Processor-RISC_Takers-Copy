@@ -4,14 +4,15 @@ module buffer_queue #(
     parameter ADDR_WIDTH = $clog2(DEPTH)
 
 ) (
-    input  logic                  clk,
-    input  logic                  rst,
+    input  logic             clk,
+    input  logic             rst,
 
-    input  logic                  we,
+    input  logic             we,
     input  logic [WIDTH-1:0] wdata,
-    input  logic                  re,
+    input  logic             re,
     output logic [WIDTH-1:0] rdata,
-    output logic                  full
+    output logic             full,
+    output logic             empty
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -44,5 +45,6 @@ end
 
 assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
 assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
+assign empty = (wptr == rptr);
 
 endmodule

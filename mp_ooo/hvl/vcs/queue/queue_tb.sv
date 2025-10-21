@@ -1,0 +1,149 @@
+module queue_tb;
+
+  logic clk;
+  initial clk <= 1'b0;
+  always #1 clk <= ~clk;
+
+  logic rst;
+
+  initial begin
+      $fsdbDumpfile("dump.fsdb");
+      if ($test$plusargs("NO_DUMP_ALL_ECE411")) begin
+          $fsdbDumpvars(0, dut, "+all");
+          $fsdbDumpoff();
+      end else begin
+          $fsdbDumpvars(0, "+all");
+      end
+  end
+
+  localparam WIDTH = 32;
+
+  logic             we;    //in
+  logic [WIDTH-1:0] wdata; //in
+  logic             re;    //in
+  logic [WIDTH-1:0] rdata; //out
+  logic             full;  //out
+  logic             empty; //out
+
+  typedef enum logic [1:0] { 
+    idle  = 2'b00,
+    read  = 2'b01,
+    write = 2'b10,
+    re_wr = 2'b11 
+  } cycle_label;
+
+  cycle_label state;
+
+  buffer_queue #(.DEPTH(16), .WIDTH(WIDTH)) dut (.*);
+
+  initial begin
+
+    rst <= 1'b1;
+    repeat (2) @(posedge clk);
+    rst <= 1'b0;
+
+    we <= 1'b0;   //Zero
+    wdata <= 'x;
+    re <= 1'b0;
+    state <= idle;
+    repeat (1) @(posedge clk);
+
+    re <= 1'b1;  // Read empty queue after reset
+    state <= read;
+    repeat (1) @(posedge clk);
+
+    re <= 1'b0;
+    state <= idle;
+    repeat (1) @(posedge clk);
+
+    we <= 1'b1;   // Write into empty queue and read from empty queue at the same time
+    wdata <= 32'hbeefeceb;
+    re <= 1'b1;
+    state <= re_wr;
+    repeat (1) @(posedge clk);
+
+    we <= 1'b0;  //Read from queue with 1 entry
+    wdata <= 'x;
+    state <= read;
+    repeat (1) @(posedge clk);
+
+    // Read from empty queue again but not after reset
+    repeat (1) @(posedge clk);
+
+    re <= 1'b0;           //Write for 4 cycles, cycle 1
+    we <= 1'b1;
+    wdata <= 32'h11111111;
+    state <= write;
+    repeat (1) @(posedge clk);
+
+    wdata <= 32'h22222222; //cycle 2
+    repeat (1) @(posedge clk);
+
+    wdata <= 32'h33333333; //cycle 3
+    repeat (1) @(posedge clk);
+
+    wdata <= 32'h44444444; //cycle 4
+    repeat (1) @(posedge clk);
+
+    we <= 1'b0;   // read 2 times, cycle 1
+    wdata <= 'x;
+    re <= 1'b1;
+    state <= read;
+    repeat (1) @(posedge clk);
+
+    //cycle 2
+    repeat (1) @(posedge clk);
+
+    re <= 1'b0;   //Do nothing for 5 cycles, still 2 items
+    state <= idle;
+    repeat (5) @(posedge clk);
+
+    re <= 1'b1;   //Keep extracting for 2 cycles, cycle 1
+    state <= read;
+    repeat (1) @(posedge clk);
+
+    //cycle 2
+    repeat (1) @(posedge clk);
+
+    //Try extracting from empty queue
+    repeat (1) @(posedge clk);
+
+    re <= 1'b0;   //Do nothing for 1 cycle
+    state <= idle;
+    repeat (1) @(posedge clk);
+
+    for(int i = 0; i < 24; i++) begin //Try overfilling, 16 sdhould go, 8 more should not go
+      re <= 1'b0;
+      we <= 1'b1;
+      wdata <= 32'd0 + i;
+      state <= write;
+      repeat (1) @(posedge clk);
+    end
+
+    we <= 1'b0;   //wait do nothing
+    wdata <= 'x;
+    re <= 1'b0;
+    state <= idle;
+    repeat (1) @(posedge clk);
+
+    we <= 1'b1;   // Read & write at the same time when queue is full
+    wdata <= 32'heceb1234;
+    re <= 1'b1;
+    state <= re_wr;
+    repeat (1) @(posedge clk);
+
+    we <= 1'b0;   //Try over-extracting, 16 should go fine, 8 should not
+    wdata <= 'x;
+    re <= 1'b1;
+    state <= read;
+    repeat (24) @(posedge clk);
+
+    re <= 1'b0;   //idle for 5 cycles, finish
+    state <= idle;
+    repeat (5) @(posedge clk);
+
+    $finish();
+  end
+
+
+endmodule
