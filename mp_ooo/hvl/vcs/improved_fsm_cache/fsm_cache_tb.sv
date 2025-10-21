@@ -8,9 +8,9 @@ module fsm_cache_tb;
     logic [31:0] addr_local;
     logic [31:0] data_local;
     bit          is_wr_local;
-    logic [3:0]  set_idx;
-    logic [22:0]  tag_val;
-    logic [2:0]  word_off;
+    logic [31:0]  set_idx;  // Really 4 bits, made 32 to avoid synth warning
+    logic [31:0]  tag_val;  // Really 23 bits, made 32 to avoid synth warning
+    logic [31:0]  word_off; // Really 3 bits, made 32 to avoid synth warning
     logic [22:0] tag_bits;
     logic [3:0]  set_bits;
     int tag_idx;
@@ -211,7 +211,7 @@ module fsm_cache_tb;
 
     // new set (index=1)
     for (int tag = 0; tag < 4; tag++) begin
-      addr_local = {tag[22:0], 5'b00001, 5'b00000};
+      addr_local = {tag[22:0], 5'b00001, 4'b0000};
       do_tx(1'b0, addr_local);
     end
 
@@ -228,7 +228,7 @@ module fsm_cache_tb;
     // Random plru stress
     // ===============================================================
     for (int iter = 0; iter < 64; iter++) begin
-      is_wr_local = $urandom_range(0,1);
+      is_wr_local = logic'($urandom_range(0,1));
       set_idx     = $urandom_range(0,15); // index [8:5]
       tag_val     = $urandom_range(0, (1<<23)-1); // tag [31:9]
       word_off    = $urandom_range(0,7);  // offset word

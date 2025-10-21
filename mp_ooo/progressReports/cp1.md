@@ -1,4 +1,4 @@
-# CP1 Progress Report #
+# CP1 Progress Report
 
     Our group spent CP1 working towards setting the foundation for the rest of OOO, applying our joint 
 knowledge to complete the mp. The first design decision we made was to select ERR over Tomasulo. We
@@ -6,7 +6,7 @@ felt that we had a stronger overall understanding of ERR and that it would give 
 perform well in the competition, which is one of our group's goals for the project. After deciding on
 an ERR implementation, we began discussions on the block diagram, making sure that we all understood
 the overarching architecture that are going to spend the rest of the semester working towards. 
-Once we ensured that we all had a high level overview of the entire projec, we determined who would
+Once we ensured that we all had a high level overview of the entire project, we determined who would
 work on which aspect of CP1 specifically. 
 
     We wanted to leverage each group member's strengths in working on individual aspects. Alex 
