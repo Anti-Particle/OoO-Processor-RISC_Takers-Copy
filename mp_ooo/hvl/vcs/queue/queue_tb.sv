@@ -138,7 +138,38 @@ module queue_tb;
     state <= read;
     repeat (24) @(posedge clk);
 
-    re <= 1'b0;   //idle for 5 cycles, finish
+    re <= 1'b0;   //idle for 5 cycles
+    state <= idle;
+    repeat (5) @(posedge clk);
+
+    for(int i = 0; i < 5; i++) begin
+      we <= 1'b1;   // add 5 elements
+      wdata <= 32'hbcde0000 + i;
+      state <= write;
+      repeat (1) @(posedge clk);
+    end
+
+    for(int i = 5; i < 10; i++) begin
+      we <= 1'b1;   // read and write for 5 cycles
+      re <= 1'b1;
+      wdata <= 32'heceb0000 + i;
+      state <= re_wr;
+      repeat (1) @(posedge clk);
+    end
+
+    we <= 1'b0;  //idle for 4 cycles, 5 elements left
+    re <= 1'b0;
+    wdata <= 'x;
+    state <= idle;
+    repeat (4) @(posedge clk);
+
+    for(int i = 0; i < 5; i++) begin
+      re <= 1'b1; // read remaining elements for 5 cycles
+      state <= read;
+      repeat (1) @(posedge clk);
+    end
+
+    re <= 1'b0;     // last 5 cycle idle, finish
     state <= idle;
     repeat (5) @(posedge clk);
 
