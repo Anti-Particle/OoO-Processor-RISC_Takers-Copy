@@ -26,3 +26,104 @@ package bram_types;
       write3  = 4'b1001
     } bram_serdes_state;
 endpackage
+
+package rv32i_types;
+
+typedef enum logic [6:0] {
+    op_lui       = 7'b0110111, // load upper imemediate (U type)
+    op_auipc     = 7'b0010111, // add upper imemediate PC (U type)
+    op_jal       = 7'b1101111, // jump and link (J type)
+    op_jalr      = 7'b1100111, // jump and link register (I type)
+    op_br        = 7'b1100011, // branch (B type)
+    op_load      = 7'b0000011, // load (I type)
+    op_store     = 7'b0100011, // store (S type)
+    op_imm       = 7'b0010011, // arith ops with register/imemediate operands (I type)
+    op_reg       = 7'b0110011  // arith ops with register operands (R type)
+  } rv32i_opcode;
+
+  typedef enum logic [2:0] {
+    beq  = 3'b000,
+    bne  = 3'b001,
+    blt  = 3'b100,
+    bge  = 3'b101,
+    bltu = 3'b110,
+    bgeu = 3'b111
+  } branch_funct3_t;
+
+  typedef enum logic [2:0] {
+    lb  = 3'b000,
+    lh  = 3'b001,
+    lw  = 3'b010,
+    lbu = 3'b100,
+    lhu = 3'b101
+  } load_funct3_t;
+
+  typedef enum logic [2:0] {
+    sb = 3'b000,
+    sh = 3'b001,
+    sw = 3'b010
+  } store_funct3_t;
+
+  typedef enum logic [2:0] {
+    add  = 3'b000, //check logic 30 for sub if op_reg opcode
+    sll  = 3'b001,
+    slt  = 3'b010,
+    sltu = 3'b011,
+    axor = 3'b100,
+    sr   = 3'b101, //check logic 30 for logical/arithmetic
+    aor  = 3'b110,
+    aand = 3'b111
+  } arith_funct3_t;
+
+  typedef struct packed {
+    logic valid;
+    rv32i_opcode opcode;
+    logic   [31:0]      pc;
+    logic [31:0] instr;
+    logic [31:0] imm;
+    logic [2:0]  funct3;
+    logic [6:0]  funct7;
+    logic [4:0] rd;
+    logic [4:0] rs1;
+    logic [4:0] rs2;
+    logic [31:0] rs1_v;
+    logic [31:0] rs2_v;
+  } decode_t;
+
+  typedef union packed {
+    logic [31:0] word;
+
+    struct packed {
+      logic [11:0] i_imm;
+      logic [4:0]  rs1;
+      logic [2:0]  funct3;
+      logic [4:0]  rd;
+      rv32i_opcode opcode;
+    } i_type;
+
+    struct packed {
+      logic [6:0]  funct7;
+      logic [4:0]  rs2;
+      logic [4:0]  rs1;
+      logic [2:0]  funct3;
+      logic [4:0]  rd;
+      rv32i_opcode opcode;
+    } r_type;
+
+    struct packed {
+      logic [11:5] imm_s_top;
+      logic [4:0]  rs2;
+      logic [4:0]  rs1;
+      logic [2:0]  funct3;
+      logic [4:0]  imm_s_bot;
+      rv32i_opcode opcode;
+    } s_type;
+
+    struct packed {
+      logic [31:12] imm;
+      logic [4:0]   rd;
+      rv32i_opcode  opcode;
+    } j_type;
+  } instr_t;
+
+endpackage

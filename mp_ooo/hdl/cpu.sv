@@ -1,4 +1,5 @@
 module cpu
+import rv32i_types::*;
 (
     input   logic               clk,
     input   logic               rst,
@@ -25,25 +26,26 @@ module cpu
   logic [31:0] pc_next;
 
   logic [31:0] instr;
+  logic [63:0] instruction_queue_i;
   logic instr_valid;
   logic fetch_stall;
   logic cache_mem_stall;
 
-  logic [31:0] decode_instr;
+  logic [63:0] decode_instr;
   logic decode_valid;
+  decode_t decode_reg;
+  logic empty;
+  logic decode_stall;
 
   // Will need from cache
   logic [255:0] ufp_line;
   logic dfp_resp;
 
-  // assign ufp_addr = '0;  Setting in fetch?
-  //assign ufp_rmask = '0;  Setting in fetch?
   assign ufp_wmask = '0;
   assign ufp_wdata = '0;
 
   assign dfp_resp = '0;
-  //assign fetch_stall = '0;    // if queue is full
-  assign decode_valid = '0;
+  assign decode_valid = 1'b1; // For now assume can always, will not necessarily be true due to hardware (link to decode stall)
   
 
   cache_with_serdes cache(.*);
@@ -88,14 +90,26 @@ module cpu
     .cache_mem_stall(cache_mem_stall)
   );
 
-  buffer_queue instruction_queue(
+  assign instruction_queue_i = {instr, pc};
+
+  buffer_queue #(.WIDTH(64)) instruction_queue(
     .clk(clk),
     .rst(rst),
     .we(instr_valid),
-    .wdata(instr),
+    .wdata(instruction_queue_i),
     .re(decode_valid),
     .rdata(decode_instr),
-    .full(fetch_stall)
+    .full(fetch_stall),
+    .empty(empty)
+  );
+
+  assign decode_stall = ~empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
+
+  decode decode(
+    .instr(decode_instr[63:32]),
+    .pc(decode_instr[31:0]),  // change to instr_pc eventually
+    .decode_stall(decode_stall),
+    .decode_reg(decode_reg)
   );
 
 
