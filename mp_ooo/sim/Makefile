@@ -97,7 +97,8 @@ VCS_FLAGS_DRAM    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 
 VCS_HVL_DRAM := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/dram \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
-	! -name 'improved_fsm_cache_tb.sv')
+	! -name 'improved_fsm_cache_tb.sv' \
+	! -name 'queue_tb.sv')
 HDRS_DRAM      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_DRAM := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_DRAM) $(SRAM_SRCS) $(DW_IP)
 
@@ -118,12 +119,14 @@ run_vcs_dram_tb: vcs/dram_tb $(MEM)
 		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
 		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
 
+
 #FSM CACHE
 VCS_FLAGS_CACHE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_cache.config -xprop=flowctrl -assert svaext
 VCS_HVL_CACHE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/improved_fsm_cache \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
-	! -name 'dram_tb.sv')
+	! -name 'dram_tb.sv' \
+	! -name 'queue_tb.sv')
 HDRS_CACHE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_CACHE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_CACHE) $(SRAM_SRCS) $(DW_IP)
 
@@ -139,6 +142,34 @@ run_vcs_cache_tb: vcs/cache_tb $(MEM)
 	python3 $(PWD)/../bin/get_options.py clock
 	python3 $(PWD)/../bin/get_options.py bmem_x
 	cd vcs && ./fsm_cache_tb -l simulation.log -exitstatus -suppress=ASLR_DETECTED_INFO \
+		+TIMEOUT_=$(TIMEOUT) \
+		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
+		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
+		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
+
+
+#PARAM QUEUE
+VCS_FLAGS_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_queue.config -xprop=flowctrl -assert svaext
+VCS_HVL_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
+    \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
+    ! -name 'top_tb.sv' \
+	! -name 'dram_tb.sv' \
+	! -name 'improved_fsm_cache_tb.sv')
+HDRS_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
+VCS_SRCS_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_QUEUE) $(SRAM_SRCS) $(DW_IP)
+
+vcs/queue_tb: $(VCS_SRCS_QUEUE) $(HDRS_QUEUE)
+	mkdir -p vcs
+	python3 check_sus.py
+	cd vcs && vcs $(VCS_SRCS_QUEUE) $(VCS_FLAGS_QUEUE) -l compile.log -top queue_tb -o queue_tb
+	bash check_compile_error.sh
+
+.PHONY: run_vcs_queue_tb
+run_vcs_queue_tb: vcs/queue_tb $(MEM)
+	rm -f vcs/dump.fsdb
+	python3 $(PWD)/../bin/get_options.py clock
+	python3 $(PWD)/../bin/get_options.py bmem_x
+	cd vcs && ./queue_tb -l simulation.log -exitstatus -suppress=ASLR_DETECTED_INFO \
 		+TIMEOUT_=$(TIMEOUT) \
 		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
 		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
