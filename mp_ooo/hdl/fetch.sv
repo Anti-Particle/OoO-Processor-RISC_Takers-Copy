@@ -3,7 +3,6 @@ module fetch
   input logic clk,
   input logic rst,
   input logic [255:0] ufp_line,
-  //input logic [31:0]  ufp_rdata,
   input logic ufp_resp,
   input logic fetch_stall,
   input logic [31:0] pc,
