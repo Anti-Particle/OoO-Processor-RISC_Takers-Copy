@@ -9,7 +9,7 @@ package cache_types;
     allocate  = 3'b101
   } cache_state;
 
-endpackage
+endpackage : cache_types
 
 package bram_types;
 
@@ -25,7 +25,7 @@ package bram_types;
       write2  = 4'b1000,
       write3  = 4'b1001
     } bram_serdes_state;
-endpackage
+endpackage : bram_types
 
 package rv32i_types;
 
@@ -40,6 +40,17 @@ typedef enum logic [6:0] {
     op_imm       = 7'b0010011, // arith ops with register/imemediate operands (I type)
     op_reg       = 7'b0110011  // arith ops with register operands (R type)
   } rv32i_opcode;
+
+  typedef enum logic [2:0] {
+    alu_add = 3'b000,
+    alu_sll = 3'b001,
+    alu_sra = 3'b010,
+    alu_sub = 3'b011,
+    alu_xor = 3'b100,
+    alu_srl = 3'b101,
+    alu_or  = 3'b110,
+    alu_and = 3'b111
+  } alu_ops;
 
   typedef enum logic [2:0] {
     beq  = 3'b000,
@@ -151,4 +162,10 @@ typedef enum logic [6:0] {
     logic br_result;
   } rob_type;
 
-endpackage
+endpackage : rv32i_types
+
+package centralized_params;
+
+    parameter ALU1_RES_Q_DEPTH = 8;
+    parameter ALU1_RES_Q_WIDTH = 32;
+endpackage : centralized_params

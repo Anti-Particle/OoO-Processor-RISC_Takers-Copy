@@ -33,7 +33,7 @@ import rv32i_types::*;
 
   logic [63:0] decode_instr;
   logic decode_valid;
-  decode_t decode_reg;
+  id_rn_t decode_reg;
   logic empty;
   logic decode_stall;
 
