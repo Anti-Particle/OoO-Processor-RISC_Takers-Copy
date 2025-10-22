@@ -174,3 +174,30 @@ run_vcs_queue_tb: vcs/queue_tb $(MEM)
 		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
 		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
 		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
+
+#PARAM INDEXING_QUEUE
+VCS_FLAGS_INDEXING_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_queue.config -xprop=flowctrl -assert svaext
+VCS_HVL_INDEXING_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
+    \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
+    ! -name 'top_tb.sv' \
+	! -name 'dram_tb.sv' \
+	! -name 'improved_fsm_cache_tb.sv')
+HDRS_INDEXING_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
+VCS_SRCS_INDEXING_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_INDEXING_QUEUE) $(SRAM_SRCS) $(DW_IP)
+
+vcs/indexing_queue_tb: $(VCS_SRCS_INDEXING_QUEUE) $(HDRS_INDEXING_QUEUE)
+	mkdir -p vcs
+	python3 check_sus.py
+	cd vcs && vcs $(VCS_SRCS_INDEXING_QUEUE) $(VCS_FLAGS_INDEXING_QUEUE) -l compile.log -top indexing_queue_tb -o indexing_queue_tb
+	bash check_compile_error.sh
+
+.PHONY: run_vcs_indexing_queue_tb
+run_vcs_indexing_queue_tb: vcs/indexing_queue_tb $(MEM)
+	rm -f vcs/dump.fsdb
+	python3 $(PWD)/../bin/get_options.py clock
+	python3 $(PWD)/../bin/get_options.py bmem_x
+	cd vcs && ./indexing_queue_tb -l simulation.log -exitstatus -suppress=ASLR_DETECTED_INFO \
+		+TIMEOUT_=$(TIMEOUT) \
+		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
+		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
+		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
