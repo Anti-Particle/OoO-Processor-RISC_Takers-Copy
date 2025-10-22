@@ -2,22 +2,16 @@ module issue
 import centralized_params::*;
 import rv32i_types::*;
 (
-  input logic     clk,
-  input logic     rst,
-  input rn_is_t   rn_is_in
+  input  rn_is_t   rn_is_in,
 
+  output logic                         alu1_rsqueue_we,
+  output logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_wdata,
+  input  logic                         alu1_rsqueue_full,
+
+  output logic     issue_stall
   
 );
 
-  buffer_queue #(
-    .DEPTH(ALU1_RES_Q_DEPTH),
-    .WIDTH(ALU1_RES_Q_WIDTH))
-  alu1_reservation_queue(
-    .clk      (clk),
-    .rst      (rst)
-
-    
-  );
-
+  assign issue_stall = alu1_rsqueue_full;
 
 endmodule : issue
