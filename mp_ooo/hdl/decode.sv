@@ -4,7 +4,7 @@ import rv32i_types::*;
     input logic [31:0] instr,   // comes from instruction queue
     input logic [31:0] pc,  // should come from instruction queue with instr
     input logic decode_stall,   // If buffer empty or if no room for decode to send data anywhere
-    output decode_t decode_reg
+    output id_rn_t decode_reg
 );
 
 instr_t decoded_instr;

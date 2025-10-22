@@ -88,7 +88,22 @@ typedef enum logic [6:0] {
     logic [4:0] rs2;
     logic [31:0] rs1_v;
     logic [31:0] rs2_v;
-  } decode_t;
+  } id_rn_t;
+
+  typedef struct packed {
+    logic valid;
+    rv32i_opcode opcode;
+    logic   [31:0]      pc;
+    logic [31:0] instr;
+    logic [31:0] imm;
+    logic [2:0]  funct3;
+    logic [6:0]  funct7;
+    logic [4:0] pdest;     //rd
+    logic [4:0] paddr1;    //rs1
+    logic [4:0] paddr2;    //rs2
+    logic [31:0] pdata1;   //rs1_v
+    logic [31:0] pdata2;   //rs2_v
+  } rn_is_t;
 
   typedef union packed {
     logic [31:0] word;
