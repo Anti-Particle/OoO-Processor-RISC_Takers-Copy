@@ -33,7 +33,7 @@ import rv32i_types::*;
 
   logic [63:0] decode_instr;
   logic decode_valid;
-  decode_t decode_reg;
+  id_rn_t id_rn_reg, id_rn_reg_next;
   logic empty;
   logic decode_stall;
 
@@ -62,13 +62,17 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if (rst) begin
       pc    <= 32'haaaaa000;
+      id_rn_reg <= '0;
     end
-    else if(cache_mem_stall) begin
-      pc <= pc;
-    end
+    else begin
+      id_rn_reg <= id_rn_reg_next;
+      else if(cache_mem_stall) begin
+        pc <= pc;
+      end
       else begin
         pc <= pc_next;
       end
+    end
   end
 
   fetch fetch(
@@ -109,7 +113,7 @@ import rv32i_types::*;
     .instr(decode_instr[63:32]),
     .pc(decode_instr[31:0]),  // change to instr_pc eventually
     .decode_stall(decode_stall),
-    .decode_reg(decode_reg)
+    .decode_reg(id_rn_reg_next)
   );
 
 
