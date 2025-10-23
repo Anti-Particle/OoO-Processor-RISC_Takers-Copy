@@ -116,6 +116,19 @@ typedef enum logic [6:0] {
     logic [31:0] pdata2;   //rs2_v
   } rn_is_t;
 
+  typedef struct packed {
+    logic valid;
+    logic [31:0] rd_v;
+    logic [5:0] pdest;  //rd paddr     5 or bits?
+    logic [4:0] rd;
+  } ex_wb_t;
+
+  typedef struct packed {
+    logic valid;
+    logic [5:0] rd_paddr;
+    logic [31:0] rd_data;
+  } rob_cm_t;
+
   typedef union packed {
     logic [31:0] word;
 
@@ -153,6 +166,7 @@ typedef enum logic [6:0] {
   } instr_t;
 
   struct packed {
+    logic [4:0] index;
     logic valid;
     logic status;
     rv32i_opcode opcode;

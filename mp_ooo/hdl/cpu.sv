@@ -34,9 +34,14 @@ import centralized_params::*;
 
   logic [63:0] decode_instr;
   logic decode_valid;
-  id_rn_t decode_reg;
+  id_rn_t id_rn_reg, id_rn_reg_next;
   logic empty;
   logic decode_stall;
+
+  ex_wb_t ex_wb_reg, ex_wb_reg_next;
+  ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
+
+  logic stall_branch, stall_mem, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // Will need from cache
   logic [255:0] ufp_line;
@@ -48,6 +53,11 @@ import centralized_params::*;
   assign dfp_resp = '0;
   assign decode_valid = 1'b1; // For now assume can always, will not necessarily be true due to hardware (link to decode stall)
   
+  assign mult_out = '0; // Will eventually be output of functional unit
+  assign branch_out = '0; // Will eventually be output of functional unit
+  assign mem_out = '0;  // Will eventually be output of functional unit
+  assign alu_out = '0;  // Will eventually be output of functional unit
+
   // Reservation Stations wires for Issue
   logic                         alu1_rsqueue_we;
   logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_wdata;
@@ -73,13 +83,19 @@ import centralized_params::*;
   always_ff @(posedge clk) begin
     if (rst) begin
       pc    <= 32'haaaaa000;
+      id_rn_reg <= '0;
+      ex_wb_reg <= '0;
     end
-    else if(cache_mem_stall) begin
+    else begin
+      id_rn_reg <= id_rn_reg_next;
+      ex_wb_reg <= ex_wb_reg_next;
+    if(cache_mem_stall) begin
       pc <= pc;
     end
       else begin
         pc <= pc_next;
       end
+    end
   end
 
   fetch fetch(
@@ -120,11 +136,11 @@ import centralized_params::*;
     .instr(decode_instr[63:32]),
     .pc(decode_instr[31:0]),  // change to instr_pc eventually
     .decode_stall(decode_stall),
-    .decode_reg(decode_reg)
+    .decode_reg(id_rn_reg_next)
   );
 
   issue issue(
-    .rn_is_in           (decode_reg),
+    .rn_is_in           (id_rn_reg),
     .alu1_rsqueue_we    (alu1_rsqueue_we),
     .alu1_rsqueue_wdata (alu1_rsqueue_wdata),
     .alu1_rsqueue_full  (alu1_rsqueue_full)
@@ -151,5 +167,15 @@ import centralized_params::*;
     .empty    (alu1_rsqueue_empty)
   );
 
+  ex_wb_bus ex_wb_bus(
+    .mult_out(mult_out),
+    .branch_out(branch_out),
+    .mem_out(mem_out),
+    .alu_out(alu_out),
+    .stall_branch(stall_branch),
+    .stall_mem(stall_mem),
+    .stall_alu(stall_alu),
+    .ex_wb_reg_next(ex_wb_reg_next)
+  );
 
 endmodule : cpu

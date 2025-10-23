@@ -4,10 +4,19 @@ import rv32i_types::*;
 (
   output logic                         alu1_rsqueue_re,
   input  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata,
-  input  logic                         alu1_rsqueue_empty,
+  input  logic                         alu1_rsqueue_empty
 );
 
+// To avoid warning
+//
 
+logic [ALU1_RES_Q_WIDTH-1:0] temp1;
+logic temp2;
+assign temp1 = alu1_rsqueue_rdata;
+assign temp2 = alu1_rsqueue_empty;
+//
+
+assign alu1_rsqueue_re = '0;  // To avoid warning
 
 
 endmodule : execute
