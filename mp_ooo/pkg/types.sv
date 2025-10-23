@@ -178,8 +178,7 @@ typedef enum logic [6:0] {
 
 endpackage : rv32i_types
 
-package centralized_params;
-
-    parameter ALU1_RES_Q_DEPTH = 8;
-    parameter ALU1_RES_Q_WIDTH = 32;
+package centralized_params; // Synth warning when using parameter and not localparam
+    localparam ALU1_RES_Q_DEPTH = 8;
+    localparam ALU1_RES_Q_WIDTH = 32;
 endpackage : centralized_params
