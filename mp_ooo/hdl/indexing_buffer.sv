@@ -39,6 +39,9 @@ always_comb begin
     if(re && (wptr != rptr)) begin
         rptr_next = rptr + 1'b1;
     end
+    // if(re) begin    // If testing without writing first
+    //     rptr_next = rptr + 1'b1;
+    // end
 end
 
 always_comb begin
@@ -56,6 +59,7 @@ always_ff @ (posedge clk) begin
         wptr <= '0;
         rptr <= '0;
         queue <= '{default: '0};
+        // queue <= '{default: 32'hFFFF};  // If test changes to values when updating RRAT
     end else begin
         wptr <= wptr_next;
         rptr <= rptr_next;

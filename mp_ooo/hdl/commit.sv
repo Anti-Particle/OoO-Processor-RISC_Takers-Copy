@@ -1,0 +1,25 @@
+module commit
+import rv32i_types::*;
+(
+    // Take in ROB from rob output
+    input rob_type commit_rob_output,
+    input logic commit_rob_status,
+    output logic comm_rrat_valid,
+    output logic [5:0] comm_rrat_pdest,
+    output logic [4:0] comm_rrat_rd,
+    output logic rrat_fl_valid
+);
+
+  always_comb begin
+    comm_rrat_valid = '0;
+    comm_rrat_pdest = '0;
+    comm_rrat_rd = '0;
+    rrat_fl_valid = '0;
+    if(commit_rob_status) begin
+        comm_rrat_valid = 1'b1;
+        comm_rrat_pdest = commit_rob_output.pdest;
+        comm_rrat_rd = commit_rob_output.rd;
+        rrat_fl_valid = 1'b1;
+    end
+  end
+endmodule : commit
