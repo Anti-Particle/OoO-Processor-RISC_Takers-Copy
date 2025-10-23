@@ -28,6 +28,7 @@ module indexing_buffer_queue #(
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
+logic [WIDTH-1 : 0] queue_next[DEPTH];
   
 always_comb begin
     wptr_next = wptr;
@@ -38,23 +39,34 @@ always_comb begin
     if(re && (wptr != rptr)) begin
         rptr_next = rptr + 1'b1;
     end
+    // if(re) begin    // If testing without writing first
+    //     rptr_next = rptr + 1'b1;
+    // end
+end
+
+always_comb begin
+    queue_next = queue;
+    if (we && !full) begin
+        queue_next[wptr[ADDR_WIDTH-1:0]] = wdata;
+    end
+    if(index_enable) begin
+        queue_next[index] = queue_next[index] | index_data;
+    end
 end
 
 always_ff @ (posedge clk) begin
     if (rst) begin
         wptr <= '0;
         rptr <= '0;
+        queue <= '{default: '0};
+        // queue <= '{default: 32'hFFFF};  // If test changes to values when updating RRAT
     end else begin
         wptr <= wptr_next;
         rptr <= rptr_next;
-    end
-    if (we && !full) begin
-        queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
-    end
-    if(index_enable && !empty) begin
-        queue[index] <= queue[index] | index_data;
+        queue <= queue_next;
     end
 end
+
 
 assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
 assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);

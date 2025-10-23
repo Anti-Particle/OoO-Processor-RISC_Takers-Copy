@@ -1,0 +1,85 @@
+module free_list #(
+    parameter   DEPTH = 32,
+    parameter   WIDTH = 6,  // Width of paddr
+    parameter ADDR_WIDTH = $clog2(DEPTH)
+
+) (
+    input  logic             clk,
+    input  logic             rst,
+
+    input  logic             we,
+    input  logic [WIDTH-1:0] wdata,
+    input  logic             re,
+    output logic [WIDTH-1:0] rdata,
+    output logic             full,
+    output logic             empty
+);
+
+// same logic as normal buffer with different reset behavior
+
+logic [ADDR_WIDTH:0]   wptr,wptr_next;
+logic [ADDR_WIDTH:0]   rptr, rptr_next;
+logic [WIDTH-1 : 0] queue[DEPTH];
+  
+always_comb begin
+    wptr_next = wptr;
+    rptr_next = rptr;
+    if(we && !full) begin
+        wptr_next = wptr + 1'b1;
+    end
+    if(re && (wptr != rptr)) begin
+        rptr_next = rptr + 1'b1;
+    end
+end
+
+always_ff @ (posedge clk) begin
+    if (rst) begin
+        wptr <= DEPTH[5:0];      // Mark free list full open rst
+        //wptr <= '0; // If want to test commit even without allocating
+        rptr <= '0;
+        queue[0]  <= 6'd32; 
+        queue[1]  <= 6'd33;  
+        queue[2]  <= 6'd34;  
+        queue[3]  <= 6'd35;  
+        queue[4]  <= 6'd36;
+        queue[5]  <= 6'd37;
+        queue[6]  <= 6'd38;
+        queue[7]  <= 6'd39;
+        queue[8]  <= 6'd40;
+        queue[9]  <= 6'd41;
+        queue[10] <= 6'd42;
+        queue[11] <= 6'd43;
+        queue[12] <= 6'd44;
+        queue[13] <= 6'd45;
+        queue[14] <= 6'd46;
+        queue[15] <= 6'd47;
+        queue[16] <= 6'd48;
+        queue[17] <= 6'd49;
+        queue[18] <= 6'd50;
+        queue[19] <= 6'd51;
+        queue[20] <= 6'd52;
+        queue[21] <= 6'd53;
+        queue[22] <= 6'd54;
+        queue[23] <= 6'd55;
+        queue[24] <= 6'd56;
+        queue[25] <= 6'd57;
+        queue[26] <= 6'd58;
+        queue[27] <= 6'd59;
+        queue[28] <= 6'd60;
+        queue[29] <= 6'd61;
+        queue[30] <= 6'd62;
+        queue[31] <= 6'd63;
+    end else begin
+        wptr <= wptr_next;
+        rptr <= rptr_next;
+    end
+    if (we && !full) begin
+        queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
+    end
+end
+
+assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
+assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
+assign empty = (wptr == rptr);
+
+endmodule

@@ -14,4 +14,10 @@ import rv32i_types::*;
 
   assign issue_stall = alu1_rsqueue_full;
 
+  assign alu1_rsqueue_we = '0;  // To avoid warning
+  assign alu1_rsqueue_wdata = '0; // To avoid warning
+  
+  rn_is_t temp; // To avoid warning
+  assign temp = rn_is_in;  // To avoid warning
+
 endmodule : issue

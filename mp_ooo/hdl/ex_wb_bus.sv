@@ -1,4 +1,4 @@
-module writeback
+module ex_wb_bus
 import rv32i_types::*;
 (
   input ex_wb_t      mult_out,
@@ -11,6 +11,12 @@ import rv32i_types::*;
   output logic       stall_mem,
   output logic       stall_alu
 );
+
+// Made decision on order of priority for funct units
+// 1. Mult
+// 2. Branch
+// 3. Memory
+// 4. ALU
 
   always_comb begin
     ex_wb_reg_next = '0;
@@ -48,4 +54,4 @@ import rv32i_types::*;
         ex_wb_reg_next = alu_out;
     end
     end
-endmodule : writeback
+endmodule : ex_wb_bus
