@@ -31,12 +31,19 @@ import centralized_params::*;
   logic instr_valid;
   logic fetch_stall;
   logic cache_mem_stall;
+  logic rename_stall;
 
   logic [63:0] decode_instr;
   logic decode_valid;
   id_rn_t id_rn_reg, id_rn_reg_next;
   logic empty;
   logic decode_stall;
+
+  // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
+  logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
+  rob_type rn_rob_input;  // Output from rename, struct with necessary fields set
+  assign rn_rob_input = '0; // until rename implemented
+  assign rn_rob_status = '0; // until rename implemented
 
   ex_wb_t ex_wb_reg, ex_wb_reg_next;
   ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
@@ -46,6 +53,16 @@ import centralized_params::*;
   // Will need from cache
   logic [255:0] ufp_line;
   logic dfp_resp;
+
+  logic [4:0] wb_rob_index;
+  logic wb_rob_status;
+  logic [5:0] wb_rd_paddr;
+  logic [31:0] wb_rd_data;
+  logic wb_rd_status;
+
+  logic [ROB_ADDR_WIDTH:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
+  logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
+  rob_type commit_rob_output;  // Head of ROB
 
   assign ufp_wmask = '0;
   assign ufp_wdata = '0;
@@ -176,6 +193,43 @@ import centralized_params::*;
     .stall_mem(stall_mem),
     .stall_alu(stall_alu),
     .ex_wb_reg_next(ex_wb_reg_next)
+  );
+
+  writeback writeback(
+    // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
+    .ex_wb_reg(ex_wb_reg),
+    .wb_rob_index(wb_rob_index),  // Index into ROB
+    .wb_rob_status(wb_rob_status),  // If high, then index into ROB and set status to rdy to commit
+    .wb_rd_paddr(wb_rd_paddr), // p_addr information for wb_bus
+    .wb_rd_data(wb_rd_data), // data information for wb_bus
+    .wb_rd_status(wb_rd_status) // indicates that wb_bus contains valid information
+  );
+
+  // commit_rob_status output -> check head of rob to see if ready to commit
+  always_comb begin
+    if(commit_rob_output.status == 1'b1) begin
+      commit_rob_status = 1'b1;
+    end
+    else begin
+      commit_rob_status = 1'b0;
+    end
+  end
+
+  indexing_buffer_queue #(.DEPTH(ROB_DEPTH), .WIDTH(ROB_WIDTH)) reorder_buffer(
+    // Will need logic for index data depending on if changing status to "commit", setting branch taken/predicted, etc.
+    .clk(clk),
+    .rst(rst),
+    .index(wb_rob_index),
+    .index_enable(wb_rob_status),
+    .index_data(27'b1 << 20),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
+    .we(rn_rob_status),
+    .wdata(rn_rob_input),
+    .wptr_index(rn_rob_index),
+    .re(commit_rob_status), // If head of queue is ready to commit ("status" == 1)
+    .rdata(commit_rob_output),
+    .full(rename_stall)
+    // ROB full = cannot allocate, stall rename
+    // ROB empty doesn't matter (probably)
   );
 
 endmodule : cpu

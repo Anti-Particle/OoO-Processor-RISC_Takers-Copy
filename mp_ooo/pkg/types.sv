@@ -121,6 +121,7 @@ typedef enum logic [6:0] {
     logic [31:0] rd_v;
     logic [5:0] pdest;  //rd paddr     5 or bits?
     logic [4:0] rd;
+    logic [4:0] rob_index;
   } ex_wb_t;
 
   typedef struct packed {
@@ -165,7 +166,7 @@ typedef enum logic [6:0] {
     } j_type;
   } instr_t;
 
-  struct packed {
+  typedef struct packed {
     logic [4:0] index;
     logic valid;
     logic status;
@@ -179,6 +180,11 @@ typedef enum logic [6:0] {
 endpackage : rv32i_types
 
 package centralized_params; // Synth warning when using parameter and not localparam
+    import rv32i_types::*;
+
     localparam ALU1_RES_Q_DEPTH = 8;
     localparam ALU1_RES_Q_WIDTH = 32;
+    localparam ROB_DEPTH = 16;
+    localparam ROB_WIDTH = $bits(rob_type);
+    localparam ROB_ADDR_WIDTH = $clog2(ROB_DEPTH);
 endpackage : centralized_params
