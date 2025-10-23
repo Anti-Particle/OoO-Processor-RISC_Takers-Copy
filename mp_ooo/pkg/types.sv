@@ -116,6 +116,10 @@ typedef enum logic [6:0] {
     logic [31:0] pdata2;   //rs2_v
   } rn_is_t;
 
+  typedef struct packed {
+    logic some_logic;
+  } ex_wb_t;
+
   typedef union packed {
     logic [31:0] word;
 

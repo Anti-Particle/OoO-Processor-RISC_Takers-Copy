@@ -9,7 +9,7 @@ import rv32i_types::*;
   output ex_wb_t     ex_wb_reg_next,
   output logic       stall_branch,
   output logic       stall_mem,
-  output logic       stall_alu,
+  output logic       stall_alu
 );
 
   always_comb begin
