@@ -16,30 +16,43 @@ import centralized_params::*;
     input   logic               bmem_rvalid
 );
 
+  logic [31:0] pc;
+  logic [31:0] pc_next;
+
+  // Cache CPU side signals
   logic   [31:0]  ufp_addr;
   logic   [3:0]   ufp_rmask;
   logic   [3:0]   ufp_wmask;
   logic   [31:0]  ufp_rdata;
   logic   [31:0]  ufp_wdata;
   logic           ufp_resp;
+  logic [255:0] ufp_line;
 
-  logic [31:0] pc;
-  logic [31:0] pc_next;
+  logic dfp_resp;
 
+  // Instruction Queue signals
   logic [31:0] instr;
   logic [63:0] instruction_queue_i;
+  logic instruction_queue_empty;
   logic instr_valid;
-  logic fetch_stall;
-  logic cache_mem_stall;
 
-  logic rob_rn_stall;
-  logic rename_stall;
-
+  // Decode signals
   logic [63:0] decode_instr;
   logic decode_valid;
+
+  // Stage registers
   id_rn_t id_rn_reg, id_rn_reg_next;
-  logic empty;
+  ex_wb_t ex_wb_reg, ex_wb_reg_next;
+  ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
+
+  // Stall signals
+  logic fetch_stall;
+  logic cache_mem_stall;
+  logic rob_rn_stall;
+  logic rename_stall;
   logic decode_stall;
+  logic fl_rn_stall;  // Free list is empty
+  logic stall_branch, stall_mem, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
   logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
@@ -49,38 +62,31 @@ import centralized_params::*;
 
   logic fl_rn_valid;  // Input into free list, set when trying to pop value from free list
   logic [5:0] fl_rn_paddr;  // output from free list, paddr for rename to use
-  logic fl_rn_stall;  // Free list is empty
+  
   assign fl_rn_valid = '0;  // Until rename implemented
   assign rename_stall = rob_rn_stall || fl_rn_stall;  // Could be other reasons that rename stalls?
 
-  ex_wb_t ex_wb_reg, ex_wb_reg_next;
-  ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
-
-  logic stall_branch, stall_mem, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
-
-  // Will need from cache
-  logic [255:0] ufp_line;
-  logic dfp_resp;
-
+  // Writeback signals
   logic [4:0] wb_rob_index;
   logic wb_rob_status;
   logic [5:0] wb_rd_paddr;
   logic [31:0] wb_rd_data;
   logic wb_rd_status;
 
+  // WB/ROB signals
   logic [ROB_ADDR_WIDTH:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
   logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
   rob_type commit_rob_output;  // Head of ROB
 
+  // Commit signals
   logic comm_rrat_valid;
   logic [5:0] comm_rrat_pdest;
   logic [4:0] comm_rrat_rd;
   logic rrat_fl_valid;
-
   logic [5:0] rrat_fl_paddr;
 
-  assign ufp_wmask = '0;
-  assign ufp_wdata = '0;
+  assign ufp_wmask = '0;  // Not writing to cache
+  assign ufp_wdata = '0;  // Not writing to cache
 
   assign dfp_resp = '0;
   assign decode_valid = 1'b1; // For now assume can always, will not necessarily be true due to hardware (link to decode stall)
@@ -94,7 +100,6 @@ import centralized_params::*;
   //   mult_out.rd = 5'b00011;
   //   mult_out.rob_index = 5'b00000;
   // end
-
   assign branch_out = '0; // Will eventually be output of functional unit
   assign mem_out = '0;  // Will eventually be output of functional unit
   assign alu_out = '0;  // Will eventually be output of functional unit
@@ -167,10 +172,10 @@ import centralized_params::*;
     .re(decode_valid),
     .rdata(decode_instr),
     .full(fetch_stall),
-    .empty(empty)
+    .empty(instruction_queue_empty)
   );
 
-  assign decode_stall = ~empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
+  assign decode_stall = ~instruction_queue_empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
 
   decode decode(
     .instr(decode_instr[63:32]),
