@@ -20,4 +20,9 @@ import rv32i_types::*;
   rn_is_t temp; // To avoid warning
   assign temp = rn_is_in;  // To avoid warning
 
+  
+  always_comb begin
+    if((rn_is_in.opcode == op_reg) || (rn_is_in.opcode == op_imm))
+  end
+
 endmodule : issue

@@ -109,9 +109,9 @@ typedef enum logic [6:0] {
     logic [31:0] imm;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
-    logic [4:0] pdest;     //rd
-    logic [4:0] paddr1;    //rs1
-    logic [4:0] paddr2;    //rs2
+    logic [5:0] pdest;     //rd
+    logic [5:0] paddr1;    //rs1
+    logic [5:0] paddr2;    //rs2
     logic [31:0] pdata1;   //rs1_v
     logic [31:0] pdata2;   //rs2_v
   } rn_is_t;
