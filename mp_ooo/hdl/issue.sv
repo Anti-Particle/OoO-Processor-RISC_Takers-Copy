@@ -12,17 +12,24 @@ import rv32i_types::*;
   output logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata,
   input  logic                         mul1_rsqueue_full,
 
+  output logic                         div1_rsqueue_we,
+  output logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata,
+  input  logic                         div1_rsqueue_full,
+
   output logic     issue_stall
   
 );
 
-  assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full;
+  assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full;
 
   assign alu1_rsqueue_we = '0;  // To avoid warning
   assign alu1_rsqueue_wdata = '0; // To avoid warning
 
   assign mul1_rsqueue_we = '0;  // To avoid warning
   assign mul1_rsqueue_wdata = '0; // To avoid warning
+
+  assign div1_rsqueue_we = '0;  // To avoid warning
+  assign div1_rsqueue_wdata = '0; // To avoid warning
 
 
   

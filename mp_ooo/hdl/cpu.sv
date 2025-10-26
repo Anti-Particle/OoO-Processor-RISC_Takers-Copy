@@ -122,6 +122,13 @@ import centralized_params::*;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata;
   logic                         mul1_rsqueue_full;
   logic                         mul1_rsqueue_empty;
+  // DIV1
+  logic                         div1_rsqueue_we;
+  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata;
+  logic                         div1_rsqueue_re;
+  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_rdata;
+  logic                         div1_rsqueue_full;
+  logic                         div1_rsqueue_empty;
 
   cache_with_serdes cache(.*);
 
@@ -208,6 +215,10 @@ import centralized_params::*;
     .mul1_rsqueue_wdata (mul1_rsqueue_wdata),
     .mul1_rsqueue_full  (mul1_rsqueue_full),
 
+    .div1_rsqueue_we    (div1_rsqueue_we),
+    .div1_rsqueue_wdata (div1_rsqueue_wdata),
+    .div1_rsqueue_full  (div1_rsqueue_full),
+
     .issue_stall        (issue_stall)
   );
 
@@ -218,7 +229,11 @@ import centralized_params::*;
 
     .mul1_rsqueue_re    (mul1_rsqueue_re),
     .mul1_rsqueue_rdata (mul1_rsqueue_rdata),
-    .mul1_rsqueue_empty (mul1_rsqueue_empty)
+    .mul1_rsqueue_empty (mul1_rsqueue_empty),
+
+    .div1_rsqueue_re    (div1_rsqueue_re),
+    .div1_rsqueue_rdata (div1_rsqueue_rdata),
+    .div1_rsqueue_empty (div1_rsqueue_empty)
   );
 
   buffer_queue #(
@@ -249,6 +264,21 @@ import centralized_params::*;
     .rdata    (mul1_rsqueue_rdata),
     .full     (mul1_rsqueue_full),
     .empty    (mul1_rsqueue_empty)
+  );
+
+  buffer_queue #(
+    .DEPTH(DIV1_RES_Q_DEPTH),
+    .WIDTH(DIV1_RES_Q_WIDTH))
+  div1_reservation_queue(
+    .clk      (clk),
+    .rst      (rst),
+
+    .we       (div1_rsqueue_we),
+    .wdata    (div1_rsqueue_wdata),
+    .re       (div1_rsqueue_re),
+    .rdata    (div1_rsqueue_rdata),
+    .full     (div1_rsqueue_full),
+    .empty    (div1_rsqueue_empty)
   );
 
   //=========================================================================

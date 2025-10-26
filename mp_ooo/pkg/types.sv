@@ -199,6 +199,9 @@ package centralized_params; // Synth warning when using parameter and not localp
 
     localparam MUL1_RES_Q_DEPTH = 8;
     localparam MUL1_RES_Q_WIDTH = 32;
+
+    localparam DIV1_RES_Q_DEPTH = 8;
+    localparam DIV1_RES_Q_WIDTH = 32;
     //End FU's
 
 
