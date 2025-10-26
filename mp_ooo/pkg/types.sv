@@ -114,8 +114,8 @@ typedef enum logic [6:0] {
     logic [4:0]  rd;
     logic [4:0]  rs1;
     logic [4:0]  rs2;
-    logic [31:0] rs1_v;
-    logic [31:0] rs2_v;
+    //logic [31:0] rs1_v;
+    //logic [31:0] rs2_v;
   } id_rn_t;
 
   typedef struct packed {
@@ -129,8 +129,8 @@ typedef enum logic [6:0] {
     logic [5:0]  pdest;     //rd
     logic [5:0]  paddr1;    //rs1
     logic [5:0]  paddr2;    //rs2
-    logic [31:0] pdata1;   //rs1_v
-    logic [31:0] pdata2;   //rs2_v
+    //logic [31:0] pdata1;   //rs1_v
+    //logic [31:0] pdata2;   //rs2_v
   } rn_is_t;
 
   typedef struct packed {
@@ -146,9 +146,9 @@ typedef enum logic [6:0] {
   typedef struct packed {
     logic valid;
     logic [31:0] rd_v;
-    logic [5:0] pdest;  //rd paddr     5 or bits?   paddr vs pdest
-    logic [4:0] rd;
-    logic [4:0] rob_index;
+    logic [5:0]  pdest;  //rd paddr     5 or bits?   paddr vs pdest
+    logic [4:0]  rd;
+    logic [4:0]  rob_index;
   } ex_wb_t;
 
   typedef union packed {
