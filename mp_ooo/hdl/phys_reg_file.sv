@@ -1,8 +1,8 @@
 module PRF
 import rv32i_types::*;
 # (
-    parameter NUM_EXEC_UNITS = 4;
-    parameter FILE_SIZE = 64;
+    parameter NUM_EXEC_UNITS = 4,
+    parameter FILE_SIZE = 64
 )
 (   
     input logic rst, clk,

@@ -42,6 +42,8 @@ import centralized_params::*;
 
   // Stage registers
   id_rn_t id_rn_reg, id_rn_reg_next;
+  rn_is_t rn_is_reg, rn_is_reg_next; // From Rename to Isuue
+  //Issue -> Queues -> Exec pulls from Queues, no Pipeline Reg
   ex_wb_t ex_wb_reg, ex_wb_reg_next;
   ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
 
@@ -137,10 +139,12 @@ import centralized_params::*;
       pc    <= 32'haaaaa000;
       id_rn_reg <= '0;
       ex_wb_reg <= '0;
+      rn_is_reg <= '0;
     end
     else begin
       id_rn_reg <= id_rn_reg_next;
       ex_wb_reg <= ex_wb_reg_next;
+      rn_is_reg <= rn_is_reg_next;
     if(cache_mem_stall) begin
       pc <= pc;
     end
@@ -194,7 +198,7 @@ import centralized_params::*;
   //        IN-ORDER ---> OUT_OF_ORDER
   //=========================================================================
   issue issue(
-    .rn_is_in           (id_rn_reg),
+    .rn_is_in           (rn_is_reg),
 
     .alu1_rsqueue_we    (alu1_rsqueue_we),
     .alu1_rsqueue_wdata (alu1_rsqueue_wdata),
