@@ -107,9 +107,13 @@ import rv32i_types::*;
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_add;
         end
-        {add, base_f7}: begin
+        {sll, base_f7}: begin
           alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_add;
+          alu_transaction.alu_operation = alu_sll;
+        end
+        {slt, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sll;
         end
       endcase
     end
