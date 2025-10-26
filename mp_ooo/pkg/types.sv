@@ -131,6 +131,9 @@ typedef enum logic [6:0] {
     logic [5:0]  paddr2;    //rs2
     //logic [31:0] pdata1;   //rs1_v
     //logic [31:0] pdata2;   //rs2_v
+    logic [4:0]  rd;
+    logic [4:0]  rs1;
+    logic [4:0]  rs2;
   } rn_is_t;
 
   typedef struct packed {
