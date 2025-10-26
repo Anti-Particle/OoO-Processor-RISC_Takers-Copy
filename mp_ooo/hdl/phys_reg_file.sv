@@ -35,7 +35,6 @@ end
 always_ff @(posedge clk) begin
     if (rst) begin
         for (i = 0; i < FILE_SIZE; ++i) begin
-            v[i] <= 1'b0;
             data[i] <= 32'b0;
         end
     end
