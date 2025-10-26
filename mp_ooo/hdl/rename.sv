@@ -8,6 +8,7 @@ import rv32i_types::*;
     output logic [5:0] prd_s,        // To RAT
     output logic RAT_we,                // To RAT
     input logic [5:0] pr1_s, pr2_s,     // From RAT
+    input logic pr1_r, pr2_r,
     output rn_is_t rename_reg   // To Dispatch
 );
 
@@ -31,5 +32,13 @@ assign rename_reg.funct7 = decode_reg.funct7;
 assign rename_reg.pdest = free_reg;
 assign rename_reg.paddr1 = pr1_s;
 assign rename_reg.paddr2 = pr2_s;
+
+assign rename_reg.pdest_ready = free_reg;
+assign rename_reg.paddr1_ready = pr1_r;
+assign rename_reg.paddr2_ready = pr2_r;
+
+assign rename_reg.rd = decode_reg.rd;
+assign rename_reg.rs1 = decode_reg.rs1;
+assign rename_reg.rs2 = decode_reg.rs2;
 
 endmodule
