@@ -104,34 +104,44 @@ typedef enum logic [6:0] {
   } arith_funct7_t;
 
   typedef struct packed {
-    logic valid;
+    logic        valid;
     rv32i_opcode opcode;
-    logic   [31:0]      pc;
+    logic [31:0] pc;
     logic [31:0] instr;
     logic [31:0] imm;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
-    logic [4:0] rd;
-    logic [4:0] rs1;
-    logic [4:0] rs2;
+    logic [4:0]  rd;
+    logic [4:0]  rs1;
+    logic [4:0]  rs2;
     logic [31:0] rs1_v;
     logic [31:0] rs2_v;
   } id_rn_t;
 
   typedef struct packed {
-    logic valid;
+    logic        valid;
     rv32i_opcode opcode;
-    logic   [31:0]      pc;
+    logic [31:0] pc;
     logic [31:0] instr;
     logic [31:0] imm;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
-    logic [5:0] pdest;     //rd
-    logic [5:0] paddr1;    //rs1
-    logic [5:0] paddr2;    //rs2
+    logic [5:0]  pdest;     //rd
+    logic [5:0]  paddr1;    //rs1
+    logic [5:0]  paddr2;    //rs2
     logic [31:0] pdata1;   //rs1_v
     logic [31:0] pdata2;   //rs2_v
   } rn_is_t;
+
+  typedef struct packed {
+    logic        valid;
+    alu_ops      alu_operation;
+    logic [5:0]  paddr1;
+    logic [5:0]  paddr2;
+    logic [5:0]  pdest;
+    logic        is_alu_imm;
+    logic [11:0] alu_t_imm;
+  } alu_transaction_t;
 
   typedef struct packed {
     logic valid;
@@ -194,14 +204,17 @@ package centralized_params; // Synth warning when using parameter and not localp
     import rv32i_types::*;
 
     //FU's
-    localparam ALU1_RES_Q_DEPTH = 8;
-    localparam ALU1_RES_Q_WIDTH = 32;
+    localparam ALU1_RES_Q_DEPTH = 4;
+    localparam ALU1_RES_Q_WIDTH = $bits(alu_transaction_t);
 
     localparam MUL1_RES_Q_DEPTH = 8;
     localparam MUL1_RES_Q_WIDTH = 32;
 
     localparam DIV1_RES_Q_DEPTH = 8;
     localparam DIV1_RES_Q_WIDTH = 32;
+
+    localparam BR1_RES_Q_DEPTH = 8;
+    localparam BR1_RES_Q_WIDTH = 32;
     //End FU's
 
 
