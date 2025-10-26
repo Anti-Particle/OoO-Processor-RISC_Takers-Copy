@@ -76,15 +76,32 @@ typedef enum logic [6:0] {
   } store_funct3_t;
 
   typedef enum logic [2:0] {
-    add  = 3'b000, //check logic 30 for sub if op_reg opcode
+    add  = 3'b000, //check logic 30 for sub if op_reg opcode (funct7)
     sll  = 3'b001,
     slt  = 3'b010,
     sltu = 3'b011,
     axor = 3'b100,
-    sr   = 3'b101, //check logic 30 for logical/arithmetic
+    sr   = 3'b101, //check logic 30 for logical/arithmetic (funct7)
     aor  = 3'b110,
     aand = 3'b111
   } arith_funct3_t;
+
+  typedef enum logic [2:0] {
+    mul      = 3'b000,
+    mulh     = 3'b001,
+    mulhsu   = 3'b010,
+    mulhu    = 3'b011,
+    div      = 3'b100,
+    divu     = 3'b101,
+    rem      = 3'b110,
+    remu     = 3'b111
+  } muldiv_funct3_t;
+
+  typedef enum logic [6:0] {
+    base_f7    = 7'b0000000,
+    sub_sra_f7 = 7'b0100000,
+    mul_div_f7 = 7'b0000001  // check funct3 for mul/div specifics
+  } arith_funct7_t;
 
   typedef struct packed {
     logic valid;
@@ -176,8 +193,15 @@ endpackage : rv32i_types
 package centralized_params; // Synth warning when using parameter and not localparam
     import rv32i_types::*;
 
+    //FU's
     localparam ALU1_RES_Q_DEPTH = 8;
     localparam ALU1_RES_Q_WIDTH = 32;
+
+    localparam MUL1_RES_Q_DEPTH = 8;
+    localparam MUL1_RES_Q_WIDTH = 32;
+    //End FU's
+
+
     localparam ROB_DEPTH = 16;
     localparam ROB_WIDTH = $bits(rob_type);
     localparam ROB_ADDR_WIDTH = $clog2(ROB_DEPTH);

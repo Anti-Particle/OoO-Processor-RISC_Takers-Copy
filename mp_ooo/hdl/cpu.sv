@@ -48,6 +48,7 @@ import centralized_params::*;
   // Stall signals
   logic fetch_stall;
   logic cache_mem_stall;
+  logic issue_stall;
   logic rob_rn_stall;
   logic rename_stall;
   logic decode_stall;
@@ -105,15 +106,20 @@ import centralized_params::*;
   assign alu_out = '0;  // Will eventually be output of functional unit
 
   // Reservation Stations wires for Issue
+  // ALU1
   logic                         alu1_rsqueue_we;
   logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_wdata;
   logic                         alu1_rsqueue_re;
   logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata;
   logic                         alu1_rsqueue_full;
   logic                         alu1_rsqueue_empty;
-
-
-  logic issue_stall;
+  // MUL1
+  logic                         mul1_rsqueue_we;
+  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata;
+  logic                         mul1_rsqueue_re;
+  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata;
+  logic                         mul1_rsqueue_full;
+  logic                         mul1_rsqueue_empty;
 
   cache_with_serdes cache(.*);
 
@@ -184,17 +190,31 @@ import centralized_params::*;
     .decode_reg(id_rn_reg_next)
   );
 
+  //=========================================================================
+  //        IN-ORDER ---> OUT_OF_ORDER
+  //=========================================================================
   issue issue(
     .rn_is_in           (id_rn_reg),
+
     .alu1_rsqueue_we    (alu1_rsqueue_we),
     .alu1_rsqueue_wdata (alu1_rsqueue_wdata),
-    .alu1_rsqueue_full  (alu1_rsqueue_full)
+    .alu1_rsqueue_full  (alu1_rsqueue_full),
+
+    .mul1_rsqueue_we    (mul1_rsqueue_we),
+    .mul1_rsqueue_wdata (mul1_rsqueue_wdata),
+    .mul1_rsqueue_full  (mul1_rsqueue_full),
+
+    .issue_stall        (issue_stall)
   );
 
   execute execute(
     .alu1_rsqueue_re    (alu1_rsqueue_re),
     .alu1_rsqueue_rdata (alu1_rsqueue_rdata),
-    .alu1_rsqueue_empty (alu1_rsqueue_empty)
+    .alu1_rsqueue_empty (alu1_rsqueue_empty),
+
+    .mul1_rsqueue_re    (mul1_rsqueue_re),
+    .mul1_rsqueue_rdata (mul1_rsqueue_rdata),
+    .mul1_rsqueue_empty (mul1_rsqueue_empty)
   );
 
   buffer_queue #(
@@ -211,6 +231,25 @@ import centralized_params::*;
     .full     (alu1_rsqueue_full),
     .empty    (alu1_rsqueue_empty)
   );
+
+  buffer_queue #(
+    .DEPTH(MUL1_RES_Q_DEPTH),
+    .WIDTH(MUL1_RES_Q_WIDTH))
+  mul1_reservation_queue(
+    .clk      (clk),
+    .rst      (rst),
+
+    .we       (mul1_rsqueue_we),
+    .wdata    (mul1_rsqueue_wdata),
+    .re       (mul1_rsqueue_re),
+    .rdata    (mul1_rsqueue_rdata),
+    .full     (mul1_rsqueue_full),
+    .empty    (mul1_rsqueue_empty)
+  );
+
+  //=========================================================================
+  //        OUT_OF_ORDER ---> IN-ORDER 
+  //=========================================================================
 
   ex_wb_bus ex_wb_bus(
     .mult_out(mult_out),
