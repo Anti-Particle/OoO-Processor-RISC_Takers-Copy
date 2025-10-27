@@ -2,6 +2,9 @@ module execute
 import centralized_params::*;
 import rv32i_types::*;
 (
+  input  logic                         clk,
+  input  logic                         rst,
+
   output logic                         alu1_rsqueue_re,
   input  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata,
   input  logic                         alu1_rsqueue_empty,
@@ -19,7 +22,72 @@ import rv32i_types::*;
   input  logic                         br1_rsqueue_empty
 );
 
-  //DW_mult_seq multiplier();
+  logic [31:0] mul1_a, mul1_b;
+  logic [63:0] mul1_full_res;
+  logic mul1_stall;
+  logic mul1_begin;
+  logic mul1_finished;
+
+  logic [31:0] div1_a, div1_b;
+  logic [31:0] div1_quot, div1_rem;
+  logic div1_stall;
+  logic div1_begin;
+  logic div1_finished;
+  logic div1_div0;
+
+  assign mul1_a = '0;
+  assign mul1_b = '0;
+  assign mul1_stall = '0;
+  assign mul1_begin = '0;
+
+  assign div1_a = '0;
+  assign div1_b = '0;
+  assign div1_stall = '0;
+  assign div1_begin = '0;
+
+  DW_mult_seq #(
+    .a_width    (MUL1_A_WIDTH),
+    .b_width    (MUL1_B_WIDTH),
+    .tc_mode    (MUL1_TC_MODE),
+    .num_cyc    (MUL1_NUM_CYC),
+    .rst_mode   (MUL1_RST_MODE),
+    .input_mode (MUL1_INP_MODE),
+    .output_mode(MUL1_OUT_MODE),
+    .early_start(MUL1_EARLY_START)
+  ) multiplier1 (
+    .clk      (clk),
+    .rst_n    (!rst),
+    .hold     (mul1_stall),
+    .start    (mul1_begin),
+    .a        (mul1_a),
+    .b        (mul1_b),
+    .complete (mul1_finished),
+    .product  (mul1_full_res)
+  );
+
+  DW_div_seq #(
+    .a_width     (DIV1_A_WIDTH),
+    .b_width     (DIV1_B_WIDTH),
+    .tc_mode     (DIV1_TC_MODE),
+    .num_cyc     (DIV1_NUM_CYC),
+    .rst_mode    (DIV1_RST_MODE),
+    .input_mode  (DIV1_INP_MODE),
+    .output_mode (DIV1_OUT_MODE),
+    .early_start (DIV1_EARLY_START)
+  ) divider1 (
+    .clk         (clk),
+    .rst_n       (!rst),
+    .hold        (div1_stall),
+    .start       (div1_begin),
+    .a           (div1_a),
+    .b           (div1_b),
+    .complete    (div1_finished),
+    .divide_by_0 (div1_div0),
+    .quotient    (div1_quot),
+    .remainder   (div1_rem)
+  );
+
+
 // To avoid warning
 //
 

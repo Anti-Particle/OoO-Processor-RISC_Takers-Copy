@@ -139,6 +139,8 @@ import centralized_params::*;
 
   cache_with_serdes cache(.*);
 
+  assign rn_is_reg_next = '0;
+
   always_comb begin
     if(rst) begin
       pc_next = pc;
@@ -234,6 +236,9 @@ import centralized_params::*;
   );
 
   execute execute(
+    .clk                (clk),
+    .rst                (rst),
+
     .alu1_rsqueue_re    (alu1_rsqueue_re),
     .alu1_rsqueue_rdata (alu1_rsqueue_rdata),
     .alu1_rsqueue_empty (alu1_rsqueue_empty),
