@@ -5,7 +5,7 @@ import rv32i_types::*;
     parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we, wb_we
+    input logic rst, clk, rename_we, wb_we,
     output logic pr1_r, pr2_r,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
