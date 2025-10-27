@@ -35,6 +35,14 @@ import rv32i_types::*;
   logic div1_finished;
   logic div1_div0;
 
+  logic [31:0] alu1_a, alu1_b;
+  logic [31:0] alu1_out;
+  alu_ops      alu1_op; 
+
+  logic [31:0]    cmp1_a, cmp1_b;
+  logic [31:0]    cmp1_out;
+  branch_funct3_t cmp1_op; 
+
   assign mul1_a = '0;
   assign mul1_b = '0;
   assign mul1_stall = '0;
@@ -44,6 +52,14 @@ import rv32i_types::*;
   assign div1_b = '0;
   assign div1_stall = '0;
   assign div1_begin = '0;
+
+  assign alu1_a  = '0;
+  assign alu1_b  = '0;
+  assign alu1_op = '0;
+
+  assign cmp1_a  = '0;
+  assign cmp1_b  = '0;
+  assign cmp1_op = '0;
 
   DW_mult_seq #(
     .a_width    (MUL1_A_WIDTH),
@@ -87,35 +103,53 @@ import rv32i_types::*;
     .remainder   (div1_rem)
   );
 
+  alu alu1(
+    .a      (alu1_a),
+    .b      (alu1_b),
+    .aluop  (alu1_op),
+    .aluout (alu1_out)
+  );
 
-// To avoid warning
-//
+  cmp cmp1(
+    .a      (cmp1_a),
+    .b      (cmp1_b),
+    .cmpop  (cmp1_op),
+    .cmpout (cmp1_out)
+  );
 
-logic [ALU1_RES_Q_WIDTH-1:0] temp1;
-logic temp2;
-assign temp1 = alu1_rsqueue_rdata;
-assign temp2 = alu1_rsqueue_empty;
-//
 
-logic [MUL1_RES_Q_WIDTH-1:0] temp3;
-logic temp4;
-assign temp3 = mul1_rsqueue_rdata;
-assign temp4 = mul1_rsqueue_empty;
+  // To avoid warning
+  //
 
-logic [DIV1_RES_Q_WIDTH-1:0] temp5;
-logic temp6;
-assign temp5 = div1_rsqueue_rdata;
-assign temp6 = div1_rsqueue_empty;
+  logic [ALU1_RES_Q_WIDTH-1:0] temp1;
+  logic temp2;
+  assign temp1 = alu1_rsqueue_rdata;
+  assign temp2 = alu1_rsqueue_empty;
+  //
 
-logic [BR1_RES_Q_WIDTH-1:0] temp7;
-logic temp8;
-assign temp7 = br1_rsqueue_rdata;
-assign temp8 = br1_rsqueue_empty;
+  logic [MUL1_RES_Q_WIDTH-1:0] temp3;
+  logic temp4;
+  assign temp3 = mul1_rsqueue_rdata;
+  assign temp4 = mul1_rsqueue_empty;
 
-assign alu1_rsqueue_re = '0;  // To avoid warning
-assign mul1_rsqueue_re = '0;
-assign div1_rsqueue_re = '0;
-assign br1_rsqueue_re  = '0;
+  logic [DIV1_RES_Q_WIDTH-1:0] temp5;
+  logic temp6;
+  assign temp5 = div1_rsqueue_rdata;
+  assign temp6 = div1_rsqueue_empty;
+
+  logic [BR1_RES_Q_WIDTH-1:0] temp7;
+  logic temp8;
+  assign temp7 = br1_rsqueue_rdata;
+  assign temp8 = br1_rsqueue_empty;
+
+  assign alu1_rsqueue_re = '0;  // To avoid warning
+  assign mul1_rsqueue_re = '0;
+  assign div1_rsqueue_re = '0;
+  assign br1_rsqueue_re  = '0;
+
+  always_comb begin
+    
+  end
 
 
 endmodule : execute

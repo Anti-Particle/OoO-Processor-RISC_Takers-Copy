@@ -136,15 +136,19 @@ typedef enum logic [6:0] {
     logic [4:0]  rs2;
   } rn_is_t;
 
-  typedef struct packed {
-    logic        valid;
-    alu_ops      alu_operation;
-    logic [5:0]  paddr1;
-    logic [5:0]  paddr2;
-    logic [5:0]  pdest;
-    logic        is_alu_imm;
-    logic [11:0] alu_t_imm;
-  } alu_transaction_t;
+  typedef enum logic [1:0] {
+    sig_sig_lo = 2'b00,
+    sig_sig_hi = 2'b01,
+    sig_uns_hi = 2'b10,
+    uns_uns_hi = 2'b11
+   } mul_op;
+
+   typedef enum logic [1:0] {
+    sig_div = 2'b00,
+    uns_div = 2'b01,
+    sig_rem = 2'b10,
+    uns_rem = 2'b11
+   } div_op;
 
   typedef struct packed {
     logic        valid;
@@ -153,8 +157,36 @@ typedef enum logic [6:0] {
     logic [5:0]  paddr2;
     logic [5:0]  pdest;
     logic        is_alu_imm;
-    logic [11:0] alu_t_imm;
+    logic [19:0] alu_t_imm;   //Slice [11:0] for imm instructions, 19 for lui, auipc
+    logic        is_auipc;
+    logic        is_lui;
+    logic [31:0] pc;
+  } alu_transaction_t;
+
+  typedef struct packed {
+    logic        valid;
+    mul_op       mul_operation;
+    logic [5:0]  paddr1;
+    logic [5:0]  paddr2;
+    logic [5:0]  pdest;
   } mul_transaction_t;
+
+  typedef struct packed {
+    logic        valid;
+    div_op       div_operation;
+    logic [5:0]  paddr1;
+    logic [5:0]  paddr2;
+    logic [5:0]  pdest;
+  } div_transaction_t;
+
+  typedef struct packed {
+    logic        valid;
+    logic        is_branch;  //1 for branch, 0 for SLT/SLTU
+    div_op       div_operation;
+    logic [5:0]  paddr1;
+    logic [5:0]  paddr2;
+    logic [5:0]  pdest;
+  } br_cmp_transaction_t;
 
   typedef struct packed {
     logic valid;
@@ -222,13 +254,13 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam ALU1_RES_Q_DEPTH = 4;
     localparam ALU1_RES_Q_WIDTH = $bits(alu_transaction_t);
 
-    localparam MUL1_RES_Q_DEPTH = 8;
-    localparam MUL1_RES_Q_WIDTH = 32;
+    localparam MUL1_RES_Q_DEPTH = 4;
+    localparam MUL1_RES_Q_WIDTH = $bits(mul_transaction_t);
 
-    localparam DIV1_RES_Q_DEPTH = 8;
-    localparam DIV1_RES_Q_WIDTH = 32;
+    localparam DIV1_RES_Q_DEPTH = 4;
+    localparam DIV1_RES_Q_WIDTH = $bits(div_transaction_t);
 
-    localparam BR1_RES_Q_DEPTH = 8;
+    localparam BR1_RES_Q_DEPTH = 4;
     localparam BR1_RES_Q_WIDTH = 32;
     //End Reservation Stations
 

@@ -24,20 +24,8 @@ import rv32i_types::*;
   
 );
 
-  assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full | br1_rsqueue_full;
-
-  //assign alu1_rsqueue_we = '0;  // To avoid warning
-  //assign alu1_rsqueue_wdata = '0; // To avoid warning
-
-  //assign mul1_rsqueue_we = '0;  // To avoid warning
-  //assign mul1_rsqueue_wdata = '0; // To avoid warning
-
-  //assign div1_rsqueue_we = '0;  // To avoid warning
-  //assign div1_rsqueue_wdata = '0; // To avoid warning
-
-  //assign br1_rsqueue_we = '0;  // To avoid warning
-  //assign br1_rsqueue_wdata = '0; // To avoid warning
-
+  logic  lui_operation;
+  logic  auipc_operation;
   logic  reg_operation;
   logic  imm_operation;
   logic  arithmetic_operation;
@@ -45,6 +33,8 @@ import rv32i_types::*;
   logic  sub_sra_operation;
   logic  mult_div_operation;
   
+  assign lui_operation         = rn_is_in.opcode == op_lui;
+  assign auipc_operation       = rn_is_in.opcode == op_auipc;
   assign reg_operation         = rn_is_in.opcode == op_reg;
   assign imm_operation         = rn_is_in.opcode == op_imm;
   assign arithmetic_operation  = reg_operation || imm_operation;
@@ -52,151 +42,338 @@ import rv32i_types::*;
   assign sub_sra_operation     = rn_is_in.funct7 == sub_sra_f7;
   assign mult_div_operation    = rn_is_in.funct7 == mul_div_f7;
 
-  
-  rn_is_t temp; // To avoid warning
-  assign temp = rn_is_in;  // To avoid warning
-
   alu_transaction_t alu_transaction;
+  mul_transaction_t mul_transaction;
+  div_transaction_t div_transaction;
+
+  //assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full | br1_rsqueue_full;
+
+  logic  alu_stall;
+  logic  mul_stall;
+  logic  div_stall;
+
+  assign alu_stall = alu_transaction.valid && alu1_rsqueue_full;
+  assign mul_stall = mul_transaction.valid && mul1_rsqueue_full;
+  assign div_stall = div_transaction.valid && div1_rsqueue_full;
+
+  assign issue_stall = alu_stall || mul_stall || div_stall; 
+  //can be optimized if compared individual bits of opcode
 
   
   always_comb begin
     alu1_rsqueue_we    = '0;
-    alu1_rsqueue_wdata = '0;
+    alu1_rsqueue_wdata = alu_transaction;
     mul1_rsqueue_we    = '0;
-    mul1_rsqueue_wdata = '0;
+    mul1_rsqueue_wdata = mul_transaction;
     div1_rsqueue_we    = '0;
-    div1_rsqueue_wdata = '0;
+    div1_rsqueue_wdata = div_transaction;
     br1_rsqueue_we     = '0;
     br1_rsqueue_wdata  = '0;
 
     alu_transaction = '0;
+    mul_transaction = '0;
+    mul_transaction = '0;
 
 
-    if(imm_operation) begin
+    if(lui_operation) begin   //LUI
+      alu_transaction.valid           = 1'b1;
+      alu_transaction.alu_operation   = '0;
+      alu_transaction.paddr1          = '0;
+      alu_transaction.paddr2          = '0;
+      alu_transaction.pdest           = rn_is_in.pdest;
+      alu_transaction.is_alu_imm      = 1'b0;
+      alu_transaction.alu_t_imm       = rn_is_in.imm;
+      alu_transaction.is_auipc        = 1'b0;
+      alu_transaction.is_lui          = 1'b1;
+      alu_transaction.pc              = '0;
+    end
+    else if(auipc_operation) begin  //AUIPC
+      alu_transaction.valid           = 1'b1;
+      alu_transaction.alu_operation   = '0;
+      alu_transaction.paddr1          = '0;
+      alu_transaction.paddr2          = '0;
+      alu_transaction.pdest           = rn_is_in.pdest;
+      alu_transaction.is_alu_imm      = 1'b0;
+      alu_transaction.alu_t_imm       = rn_is_in.imm;
+      alu_transaction.is_auipc        = 1'b1;
+      alu_transaction.is_lui          = 1'b0;
+      alu_transaction.pc              = rn_is_in.pc;
+    end
+    else if(imm_operation) begin
       unique case({rn_is_in.funct3, rn_is_in.funct7})
-        {add, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_add;
+        {add, base_f7}: begin   //ADDI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_add;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {sll, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sll;
+        {sll, base_f7}: begin   //SLLI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_sll;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {sr, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_srl;
+        {sr, base_f7}: begin   //SRLI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_srl;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {sr, sub_sra_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sra;
+        {sr, sub_sra_f7}: begin   //SRAI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_sra;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {axor, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_xor;
+        {axor, base_f7}: begin   //XORI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_xor;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {aor, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_or;
+        {aor, base_f7}: begin   //ORI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_or;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {aand, base_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_or;
+        {aand, base_f7}: begin   //ANDI
+          alu_transaction.valid           = 1'b1;
+          alu_transaction.alu_operation   = alu_and;
+          alu_transaction.paddr1          = rn_is_in.paddr1;
+          alu_transaction.paddr2          = '0;
+          alu_transaction.pdest           = rn_is_in.pdest;
+          alu_transaction.is_alu_imm      = 1'b1;
+          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm;
+          alu_transaction.is_auipc        = 1'b0;
+          alu_transaction.is_lui          = 1'b0;
+          alu_transaction.pc              = '0;
         end
-        {slt, base_f7}: begin
+        {slt, base_f7}: begin   //SLTI
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_or; //cmp
         end
-        {sltu, base_f7}: begin
+        {sltu, base_f7}: begin   //SLTIU
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_or; //also cmp
         end
-        default: begin
+        default: begin   //INVALID
           alu_transaction.valid = 1'b0;
         end
       endcase
     end
-
-    /*
-    typedef struct packed {
-      logic        valid;
-      alu_ops      alu_operation;
-      logic [5:0]  paddr1;
-      logic [5:0]  paddr2;
-      logic [5:0]  pdest;
-      logic        is_alu_imm;
-      logic [11:0] alu_t_imm;
-    } alu_transaction_t;
-
-    typedef enum logic [2:0] {
-      add  = 3'b000, //check logic 30 for sub if op_reg opcode (funct7)
-      sll  = 3'b001,
-      slt  = 3'b010,
-      sltu = 3'b011,
-      axor = 3'b100,
-      sr   = 3'b101, //check logic 30 for logical/arithmetic (funct7)
-      aor  = 3'b110,
-      aand = 3'b111
-    } arith_funct3_t;
-
-    typedef enum logic [6:0] {
-      base_f7    = 7'b0000000,
-      sub_sra_f7 = 7'b0100000,
-      mul_div_f7 = 7'b0000001  // check funct3 for mul/div specifics
-    } arith_funct7_t;
-    */
     else if(reg_operation) begin
       unique case({rn_is_in.funct3, rn_is_in.funct7})
-        {add, base_f7}: begin
+        {add, base_f7}: begin   //ADD
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_add;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {add, sub_sra_f7}: begin
+        {add, sub_sra_f7}: begin   //SUB
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sub;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {sll, base_f7}: begin
+        {sll, base_f7}: begin   //SLL
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sll;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {sr, base_f7}: begin
+        {sr, base_f7}: begin   //SRL
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_srl;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {sr, sub_sra_f7}: begin
+        {sr, sub_sra_f7}: begin   //SRA
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sra;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {axor, base_f7}: begin
+        {axor, base_f7}: begin   //XOR
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_xor;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {aor, base_f7}: begin
+        {aor, base_f7}: begin   //OR
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_or;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {aand, base_f7}: begin
+        {aand, base_f7}: begin   //AND
           alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_or;
+          alu_transaction.alu_operation = alu_and;
+          alu_transaction.paddr1        = rn_is_in.paddr1;
+          alu_transaction.paddr2        = rn_is_in.paddr2;
+          alu_transaction.pdest         = rn_is_in.pdest;
+          alu_transaction.is_alu_imm    = 1'b0;
+          alu_transaction.alu_t_imm     = '0;
+          alu_transaction.is_auipc      = 1'b0;
+          alu_transaction.is_lui        = 1'b0;
+          alu_transaction.pc            = '0;
         end
-        {slt, base_f7}: begin
+        {slt, base_f7}: begin   //SLT
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sll; //cmp
         end
-        {sltu, base_f7}: begin
+        {sltu, base_f7}: begin   //SLTU
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sll;//also cmp
         end
         //MUL and DIV
-        {mul, mul_div_f7}: begin
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sll;//also cmp
+        {mul, mul_div_f7}: begin   //MUL
+          mul_transaction.valid         = 1'b1;
+          mul_transaction.mul_operation = sig_sig_lo;
+          mul_transaction.paddr1        = rn_is_in.paddr1;
+          mul_transaction.paddr2        = rn_is_in.paddr2;
+          mul_transaction.pdest         = rn_is_in.pdest;
         end
-        default: begin
+        {mulh, mul_div_f7}: begin   //MULH
+          mul_transaction.valid         = 1'b1;
+          mul_transaction.mul_operation = sig_sig_hi;
+          mul_transaction.paddr1        = rn_is_in.paddr1;
+          mul_transaction.paddr2        = rn_is_in.paddr2;
+          mul_transaction.pdest         = rn_is_in.pdest;
+        end
+        {mulhsu, mul_div_f7}: begin   //MULHSU
+          mul_transaction.valid         = 1'b1;
+          mul_transaction.mul_operation = sig_uns_hi;
+          mul_transaction.paddr1        = rn_is_in.paddr1;
+          mul_transaction.paddr2        = rn_is_in.paddr2;
+          mul_transaction.pdest         = rn_is_in.pdest;
+        end
+        {mulhu, mul_div_f7}: begin   //MULHU
+          mul_transaction.valid         = 1'b1;
+          mul_transaction.mul_operation = uns_uns_hi;
+          mul_transaction.paddr1        = rn_is_in.paddr1;
+          mul_transaction.paddr2        = rn_is_in.paddr2;
+          mul_transaction.pdest         = rn_is_in.pdest;
+        end
+        {div, mul_div_f7}: begin   //DIV
+          div_transaction.valid         = 1'b1;
+          div_transaction.div_operation = sig_div;
+          div_transaction.paddr1        = rn_is_in.paddr1;
+          div_transaction.paddr2        = rn_is_in.paddr2;
+          div_transaction.pdest         = rn_is_in.pdest;
+        end
+        {divu, mul_div_f7}: begin   //DIVU
+          div_transaction.valid         = 1'b1;
+          div_transaction.div_operation = uns_div;
+          div_transaction.paddr1        = rn_is_in.paddr1;
+          div_transaction.paddr2        = rn_is_in.paddr2;
+          div_transaction.pdest         = rn_is_in.pdest;
+        end
+        {rem, mul_div_f7}: begin   //REM
+          div_transaction.valid         = 1'b1;
+          div_transaction.div_operation = sig_rem;
+          div_transaction.paddr1        = rn_is_in.paddr1;
+          div_transaction.paddr2        = rn_is_in.paddr2;
+          div_transaction.pdest         = rn_is_in.pdest;
+        end
+        {remu, mul_div_f7}: begin   //REMU
+          div_transaction.valid         = 1'b1;
+          div_transaction.div_operation = uns_rem;
+          div_transaction.paddr1        = rn_is_in.paddr1;
+          div_transaction.paddr2        = rn_is_in.paddr2;
+          div_transaction.pdest         = rn_is_in.pdest;
+        end
+        default: begin    //INVALID
           alu_transaction.valid = 1'b0;
+          mul_transaction.valid = 1'b0;
+          div_transaction.valid = 1'b0;
         end
       endcase
     end
 
+    alu1_rsqueue_we = alu_transaction.valid && !alu1_rsqueue_full;
+    mul1_rsqueue_we = mul_transaction.valid && !mul1_rsqueue_full;
+    div1_rsqueue_we = div_transaction.valid && !div1_rsqueue_full;
+    
+    br1_rsqueue_we     = '0;
 
   end
 
