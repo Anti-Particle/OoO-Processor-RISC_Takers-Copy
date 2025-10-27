@@ -144,6 +144,16 @@ typedef enum logic [6:0] {
   } alu_transaction_t;
 
   typedef struct packed {
+    logic        valid;
+    alu_ops      alu_operation;
+    logic [5:0]  paddr1;
+    logic [5:0]  paddr2;
+    logic [5:0]  pdest;
+    logic        is_alu_imm;
+    logic [11:0] alu_t_imm;
+  } mul_transaction_t;
+
+  typedef struct packed {
     logic valid;
     logic [31:0] rd_v;
     logic [5:0]  pdest;  //rd paddr     5 or bits?   paddr vs pdest
@@ -198,12 +208,14 @@ typedef enum logic [6:0] {
     logic br_result;
   } rob_type;
 
+
+
 endpackage : rv32i_types
 
 package centralized_params; // Synth warning when using parameter and not localparam
     import rv32i_types::*;
 
-    //FU's
+    //Reservation Stations
     localparam ALU1_RES_Q_DEPTH = 4;
     localparam ALU1_RES_Q_WIDTH = $bits(alu_transaction_t);
 
@@ -215,6 +227,26 @@ package centralized_params; // Synth warning when using parameter and not localp
 
     localparam BR1_RES_Q_DEPTH = 8;
     localparam BR1_RES_Q_WIDTH = 32;
+    //End Reservation Stations
+
+    //FU's
+    localparam MUL1_A_WIDTH     = 32;
+    localparam MUL1_B_WIDTH     = 32;
+    localparam MUL1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
+    localparam MUL1_NUM_CYC     = 5; // between 3 and a_width
+    localparam MUL1_RST_MODE    = 1; // 0 async, 1 sync reset
+    localparam MUL1_INP_MODE    = 1; // Registered inputs?
+    localparam MUL1_OUT_MODE    = 1; // Registered outputs?
+    localparam MUL1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
+
+    localparam DIV1_A_WIDTH     = 32;
+    localparam DIV1_B_WIDTH     = 32;
+    localparam DIV1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
+    localparam DIV1_NUM_CYC     = 5; // between 3 and a_width
+    localparam DIV1_RST_MODE    = 1; // 0 async, 1 sync reset
+    localparam DIV1_INP_MODE    = 1; // Registered inputs?
+    localparam DIV1_OUT_MODE    = 1; // Registered outputs?
+    localparam DIV1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
     //End FU's
 
 

@@ -98,7 +98,8 @@ VCS_HVL_DRAM := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/dram \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'improved_fsm_cache_tb.sv' \
-	! -name 'queue_tb.sv')
+	! -name 'queue_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_DRAM      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_DRAM := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_DRAM) $(SRAM_SRCS) $(DW_IP)
 
@@ -126,7 +127,8 @@ VCS_HVL_CACHE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/improved_fsm_cache \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
-	! -name 'queue_tb.sv')
+	! -name 'queue_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_CACHE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_CACHE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_CACHE) $(SRAM_SRCS) $(DW_IP)
 
@@ -154,7 +156,8 @@ VCS_HVL_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
-	! -name 'improved_fsm_cache_tb.sv')
+	! -name 'improved_fsm_cache_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_QUEUE) $(SRAM_SRCS) $(DW_IP)
 
@@ -176,11 +179,12 @@ run_vcs_queue_tb: vcs/queue_tb $(MEM)
 		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
 
 #PARAM INDEXING_QUEUE
-VCS_FLAGS_INDEXING_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_queue.config -xprop=flowctrl -assert svaext
-VCS_HVL_INDEXING_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
+VCS_FLAGS_INDEXING_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_indexing_queue.config -xprop=flowctrl -assert svaext
+VCS_HVL_INDEXING_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/indexing_queue \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
+	! -name 'queue_tb.sv' \
 	! -name 'improved_fsm_cache_tb.sv')
 HDRS_INDEXING_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_INDEXING_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_INDEXING_QUEUE) $(SRAM_SRCS) $(DW_IP)

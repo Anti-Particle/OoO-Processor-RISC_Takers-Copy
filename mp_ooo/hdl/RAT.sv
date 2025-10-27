@@ -1,11 +1,11 @@
 module RAT
 import rv32i_types::*;
 # (
-    parameter NUM_P_REG = 64;
-    parameter NUM_A_REG = 32;
+    parameter NUM_P_REG = 64,
+    parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we, wb_we
+    input logic rst, clk, rename_we, wb_we,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s, rs2_s, rd_s,  // comes from rename

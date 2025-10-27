@@ -26,17 +26,17 @@ import rv32i_types::*;
 
   assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full | br1_rsqueue_full;
 
-  assign alu1_rsqueue_we = '0;  // To avoid warning
-  assign alu1_rsqueue_wdata = '0; // To avoid warning
+  //assign alu1_rsqueue_we = '0;  // To avoid warning
+  //assign alu1_rsqueue_wdata = '0; // To avoid warning
 
-  assign mul1_rsWAR (write-after-read). Younger write clobbers an older read.queue_we = '0;  // To avoid warning
-  assign mul1_rsqueue_wdata = '0; // To avoid warning
+  //assign mul1_rsqueue_we = '0;  // To avoid warning
+  //assign mul1_rsqueue_wdata = '0; // To avoid warning
 
-  assign div1_rsqueue_we = '0;  // To avoid warning
-  assign div1_rsqueue_wdata = '0; // To avoid warning
+  //assign div1_rsqueue_we = '0;  // To avoid warning
+  //assign div1_rsqueue_wdata = '0; // To avoid warning
 
-  assign br1_rsqueue_we = '0;  // To avoid warning
-  assign br1_rsqueue_wdata = '0; // To avoid warning
+  //assign br1_rsqueue_we = '0;  // To avoid warning
+  //assign br1_rsqueue_wdata = '0; // To avoid warning
 
   logic  reg_operation;
   logic  imm_operation;
@@ -69,7 +69,52 @@ import rv32i_types::*;
     br1_rsqueue_we     = '0;
     br1_rsqueue_wdata  = '0;
 
-    alu_transaction = '0
+    alu_transaction = '0;
+
+
+    if(imm_operation) begin
+      unique case({rn_is_in.funct3, rn_is_in.funct7})
+        {add, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_add;
+        end
+        {sll, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sll;
+        end
+        {sr, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_srl;
+        end
+        {sr, sub_sra_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sra;
+        end
+        {axor, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_xor;
+        end
+        {aor, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or;
+        end
+        {aand, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or;
+        end
+        {slt, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or; //cmp
+        end
+        {sltu, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or; //also cmp
+        end
+        default: begin
+          alu_transaction.valid = 1'b0;
+        end
+      endcase
+    end
 
     /*
     typedef struct packed {
@@ -99,24 +144,60 @@ import rv32i_types::*;
       mul_div_f7 = 7'b0000001  // check funct3 for mul/div specifics
     } arith_funct7_t;
     */
-
-
-    if(imm_operation) begin
+    else if(reg_operation) begin
       unique case({rn_is_in.funct3, rn_is_in.funct7})
         {add, base_f7}: begin
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_add;
         end
+        {add, sub_sra_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sub;
+        end
         {sll, base_f7}: begin
           alu_transaction.valid = 1'b1;
           alu_transaction.alu_operation = alu_sll;
         end
+        {sr, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_srl;
+        end
+        {sr, sub_sra_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sra;
+        end
+        {axor, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_xor;
+        end
+        {aor, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or;
+        end
+        {aand, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_or;
+        end
         {slt, base_f7}: begin
           alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sll;
+          alu_transaction.alu_operation = alu_sll; //cmp
+        end
+        {sltu, base_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sll;//also cmp
+        end
+        //MUL and DIV
+        {mul, mul_div_f7}: begin
+          alu_transaction.valid = 1'b1;
+          alu_transaction.alu_operation = alu_sll;//also cmp
+        end
+        default: begin
+          alu_transaction.valid = 1'b0;
         end
       endcase
     end
+
+
   end
 
 endmodule : issue
