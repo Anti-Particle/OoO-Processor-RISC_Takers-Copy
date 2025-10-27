@@ -7,8 +7,8 @@ import rv32i_types::*;
 (   
     input logic rst, clk, 
     input logic we, re,
-    input rn_dp_t wdata,
-    output rn_dp_t rdata,
+    input logic [WIDTH-1:0] wdata,
+    output logic [WIDTH-1:0] rdata,
     output logic full, not_ready
 );
 
@@ -23,6 +23,7 @@ integer w_i;
 always_comb begin
     // w_i logic -> look for valid v == 0
     w_i = -1;
+    full = '0;
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b0) begin
             w_i = i;
@@ -55,11 +56,13 @@ always_ff @(posedge clk) begin
         end
     end
     else begin
+        not_ready <= '0;
         // potentially pop
         if (r_i != -1) begin
             if(re) begin
                 rdata <= data[r_i];
                 v[r_i] <= 1'b0;
+                not_ready <= 1'b1;
             end
         end
         else begin

@@ -37,11 +37,14 @@ import rv32i_types::*;
 
   logic [31:0] alu1_a, alu1_b;
   logic [31:0] alu1_out;
-  alu_ops      alu1_op; 
+  // alu_ops      alu1_op; 
+  logic [2:0] alu1_op;
 
   logic [31:0]    cmp1_a, cmp1_b;
-  logic [31:0]    cmp1_out;
-  branch_funct3_t cmp1_op; 
+  // logic [31:0]    cmp1_out;
+  logic cmp1_out;
+  // branch_funct3_t cmp1_op; 
+  logic [2:0] cmp1_op;
 
   assign mul1_a = '0;
   assign mul1_b = '0;

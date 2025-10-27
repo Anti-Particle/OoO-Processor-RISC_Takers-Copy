@@ -152,7 +152,8 @@ typedef enum logic [6:0] {
 
   typedef struct packed {
     logic        valid;
-    alu_ops      alu_operation;
+    // alu_ops      alu_operation;
+    logic [2:0]  alu_operation;
     logic [5:0]  paddr1;
     logic [5:0]  paddr2;
     logic [5:0]  pdest;
@@ -165,7 +166,8 @@ typedef enum logic [6:0] {
 
   typedef struct packed {
     logic        valid;
-    mul_op       mul_operation;
+    // mul_op       mul_operation;
+    logic [1:0]  mul_operation;
     logic [5:0]  paddr1;
     logic [5:0]  paddr2;
     logic [5:0]  pdest;

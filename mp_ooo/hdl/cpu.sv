@@ -256,8 +256,6 @@ import centralized_params::*;
     .br1_rsqueue_empty (br1_rsqueue_empty)
   );
 
-
-
   reservation_queue #(
     .DEPTH(ALU1_RES_Q_DEPTH),
     .WIDTH(ALU1_RES_Q_WIDTH))
