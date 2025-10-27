@@ -256,7 +256,9 @@ import centralized_params::*;
     .br1_rsqueue_empty (br1_rsqueue_empty)
   );
 
-  buffer_queue #(
+
+
+  reservation_queue #(
     .DEPTH(ALU1_RES_Q_DEPTH),
     .WIDTH(ALU1_RES_Q_WIDTH))
   alu1_reservation_queue(
@@ -268,10 +270,10 @@ import centralized_params::*;
     .re       (alu1_rsqueue_re),
     .rdata    (alu1_rsqueue_rdata),
     .full     (alu1_rsqueue_full),
-    .empty    (alu1_rsqueue_empty)
+    .not_ready    (alu1_rsqueue_empty)
   );
 
-  buffer_queue #(
+  reservation_queue #(
     .DEPTH(MUL1_RES_Q_DEPTH),
     .WIDTH(MUL1_RES_Q_WIDTH))
   mul1_reservation_queue(
@@ -283,10 +285,10 @@ import centralized_params::*;
     .re       (mul1_rsqueue_re),
     .rdata    (mul1_rsqueue_rdata),
     .full     (mul1_rsqueue_full),
-    .empty    (mul1_rsqueue_empty)
+    .not_ready    (mul1_rsqueue_empty)
   );
 
-  buffer_queue #(
+  reservation_queue #(
     .DEPTH(DIV1_RES_Q_DEPTH),
     .WIDTH(DIV1_RES_Q_WIDTH))
   div1_reservation_queue(
@@ -298,10 +300,10 @@ import centralized_params::*;
     .re       (div1_rsqueue_re),
     .rdata    (div1_rsqueue_rdata),
     .full     (div1_rsqueue_full),
-    .empty    (div1_rsqueue_empty)
+    .not_ready    (div1_rsqueue_empty)
   );
 
-  buffer_queue #(
+  reservation_queue #(
     .DEPTH(BR1_RES_Q_DEPTH),
     .WIDTH(BR1_RES_Q_WIDTH))
   br1_reservation_queue(
@@ -313,7 +315,7 @@ import centralized_params::*;
     .re       (br1_rsqueue_re),
     .rdata    (br1_rsqueue_rdata),
     .full     (br1_rsqueue_full),
-    .empty    (br1_rsqueue_empty)
+    .not_ready    (br1_rsqueue_empty)
   );
 
   //=========================================================================
