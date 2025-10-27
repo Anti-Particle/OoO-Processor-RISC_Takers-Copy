@@ -5,7 +5,8 @@ import rv32i_types::*;
     parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we, wb_we,
+    input logic rst, clk, rename_we, wb_we
+    output logic pr1_r, pr2_r,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s, rs2_s, rd_s,  // comes from rename
@@ -13,7 +14,7 @@ import rv32i_types::*;
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s, pr2_s   // To rename
 );
 
-logic ready[NUM_P_REG];
+logic ready[NUM_A_REG];
 logic [6:0] paddr[NUM_A_REG];
 integer i;
 
@@ -21,6 +22,8 @@ integer i;
 always_comb begin
     pr1_s = paddr[rs1_s];
     pr2_s = paddr[rs2_s];
+    pr1_r = ready[rs1_s];
+    pr2_r = ready[rs2_s];
 end
 
 

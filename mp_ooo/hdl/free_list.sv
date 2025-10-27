@@ -34,7 +34,7 @@ end
 
 always_ff @ (posedge clk) begin
     if (rst) begin
-        wptr <= DEPTH[5:0];      // Mark free list full open rst
+        wptr <= {1'b1, DEPTH'b0};      // Mark free list full open rst       CHECK
         //wptr <= '0; // If want to test commit even without allocating
         rptr <= '0;
         queue[0]  <= 6'd32; 
