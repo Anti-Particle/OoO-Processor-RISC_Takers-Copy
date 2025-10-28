@@ -42,17 +42,15 @@ always_comb begin
     end
 
     // Indexing logic, look for valid register where paddr matches paddr_index
-    index_i = -1;
-    make_ready = 0;
+
+    logic [1:0] set_ready [DEPTH];
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
             if(data[i].rs1 == paddr_index) begin        // What if same paddr in two spots in reservation queue? (update all?)
-                index_i = i;
-                make_ready = 1;
+                set_ready[i][0] = 1'b1;
             end
             else if(data[i].rs2 == paddr_index) begin
-                index_i = i;
-                make_ready = 2;
+                set_ready[i][1] = 1'b1;
             end
         end
     end
@@ -94,14 +92,14 @@ always_ff @(posedge clk) begin
 
         // potentially index
         if(index_enable) begin
-            if(index_i != -1) begin
-                if(make_ready == 1) begin
-                    ready[index_i][0] = 1'b1;        //rs1_ready
+            for(integer i = 0; i < DEPTH; i++) begin
+                if(set_ready[i][0] == 1'b1) begin
+                    ready[i][0] = 1'b1;        //rs1_ready
                 end
-                else if(make_ready == 2) begin
-                    data[index_i][1] = 1'b1;        // rs2_ready
-                end     
-            end
+                else if(set_ready[i][1] == 1'b1) begin
+                    ready[i][1] = 1'b1;        // rs2_ready
+                 end     
+        end
         end
     end
     ready_output <= ready;
