@@ -2,7 +2,7 @@ module reservation_queue
 import rv32i_types::*;
 # (
     parameter DEPTH = 4,
-    parameter WIDTH = 32
+    parameter WIDTH = 32,
     parameter ADDR_WIDTH = $clog2(DEPTH)
 )
 (   
@@ -17,6 +17,7 @@ import rv32i_types::*;
 
 logic v[DEPTH];
 logic [WIDTH-1:0] data[DEPTH];
+logic [1:0] ready[DEPTH];
 integer r_i;
 integer w_i;
 integer index_i;
@@ -43,7 +44,7 @@ always_comb begin
     // r_i logic -> look for v == 1 and operands ready
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
-            if(data[i][0] == 1'b1 && data[i][1] == 1'b1) begin      // Will eventually be rs1_ready and rs2_ready
+            if(ready[i][0] == 1'b1 && ready[i][1] == 1'b1) begin      // Will eventually be rs1_ready and rs2_ready
                 r_i = i;
                 break;
             end
@@ -55,15 +56,13 @@ always_comb begin
     make_ready = 0;
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
-            if(data[i].rs1 == paddr_index) begin
+            if(data[i].rs1 == paddr_index) begin        // What if same paddr in two spots in reservation queue? (update all?)
                 index_i = i;
                 make_ready = 1;
-                break;
             end
             else if(data[i].rs2 == paddr_index) begin
                 index_i = i;
-                make_ready = 2
-                break;
+                make_ready = 2;
             end
         end
     end
@@ -76,6 +75,7 @@ always_ff @(posedge clk) begin
         for (integer i = 0; i < DEPTH; ++i) begin
             v[i] <= 1'b0;
             data[i] <= '0;
+            ready[i] <= '0;
         end
     end
     else begin
@@ -86,6 +86,7 @@ always_ff @(posedge clk) begin
                 rdata <= data[r_i];
                 v[r_i] <= 1'b0;
                 not_ready <= 1'b1;
+                ready[r_i] <= '0;
             end
         end
         else begin
@@ -96,6 +97,8 @@ always_ff @(posedge clk) begin
             if(we) begin
                 v[w_i] <= 1'b1;
                 data[w_i] <= wdata;
+                ready[r_i][0] <= wdata.rs1_ready;
+                ready[r_i][1] <= wdata.rs2_ready;
             end
         end
 
@@ -103,7 +106,7 @@ always_ff @(posedge clk) begin
         if(index_enable) begin
             if(index_i != -1) begin
                 if(make_ready == 1) begin
-                    data[index_i][0] = 1'b1;        //rs1_ready
+                    ready[index_i][0] = 1'b1;        //rs1_ready
                 end
                 else if(make_ready == 2) begin
                     data[index_i][1] = 1'b1;        // rs2_ready
