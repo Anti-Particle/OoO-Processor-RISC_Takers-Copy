@@ -8,6 +8,7 @@ import rv32i_types::*;
   output logic                         alu1_rsqueue_re,
   input  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata,
   input  logic                         alu1_rsqueue_empty,
+  input  logic [1:0]                   alu1_rsqueue_readys [ALU1_RES_Q_DEPTH],
 
   output logic                         mul1_rsqueue_re,
   input  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata,
@@ -45,6 +46,14 @@ import rv32i_types::*;
   logic cmp1_out;
   // branch_funct3_t cmp1_op; 
   logic [2:0] cmp1_op;
+
+
+  logic [ALU1_RES_Q_DEPTH] alu1_rs1_readys;
+  logic [ALU1_RES_Q_DEPTH] alu1_rs2_readys;
+
+  always_ff @(posedge clk) begin
+    
+  end
 
   assign mul1_a = '0;
   assign mul1_b = '0;

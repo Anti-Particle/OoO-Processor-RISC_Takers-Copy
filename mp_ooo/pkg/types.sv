@@ -150,6 +150,13 @@ typedef enum logic [6:0] {
     uns_rem = 2'b11
    } div_op;
 
+   typedef enum logic [1:0] {
+    slti  = 2'b00,
+    sltiu = 2'b01,
+    slt   = 2'b10,
+    sltu  = 2'b11
+   } slt_type_t;
+
   typedef struct packed {
     logic        valid;
     // alu_ops      alu_operation;
@@ -183,11 +190,14 @@ typedef enum logic [6:0] {
 
   typedef struct packed {
     logic        valid;
-    logic        is_branch;  //1 for branch, 0 for SLT/SLTU
-    div_op       div_operation;
+    logic        is_branch; // 1 - branch, 0 - slt[u]
+    logic [1:0]  slt_type;  // 0 - slti, 1 - sltiu, 2 - slt, 3 - sltu
     logic [5:0]  paddr1;
     logic [5:0]  paddr2;
     logic [5:0]  pdest;
+    logic [11:0] br_cmp_imm;
+    logic [31:0] pc;
+    logic [12:0] br_offset;
   } br_cmp_transaction_t;
 
   typedef struct packed {
@@ -262,8 +272,8 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam DIV1_RES_Q_DEPTH = 4;
     localparam DIV1_RES_Q_WIDTH = $bits(div_transaction_t);
 
-    localparam BR1_RES_Q_DEPTH = 4;
-    localparam BR1_RES_Q_WIDTH = 32;
+    localparam BR1_RES_Q_DEPTH  = 4;
+    localparam BR1_RES_Q_WIDTH  = $bits(br_cmp_transaction_t);
     //End Reservation Stations
 
     //FU's
