@@ -109,12 +109,13 @@ import centralized_params::*;
 
   // Reservation Stations wires for Issue
   // ALU1
-  logic                         alu1_rsqueue_we;
-  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_wdata;
-  logic                         alu1_rsqueue_re;
-  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata;
-  logic                         alu1_rsqueue_full;
-  logic                         alu1_rsqueue_empty;
+  logic                                    alu1_rsqueue_we;
+  logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_wdata;
+  logic                                    alu1_rsqueue_re;
+  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] alu1_rsqueue_read_index;
+  logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_rdata;
+  logic                                    alu1_rsqueue_full;
+  logic                                    alu1_rsqueue_empty;
   // MUL1
   logic                         mul1_rsqueue_we;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata;
@@ -251,6 +252,7 @@ import centralized_params::*;
     .rst                       (rst),
 
     .alu1_rsqueue_re           (alu1_rsqueue_re),
+    .alu1_rsqueue_read_index   (alu1_rsqueue_read_index),
     .alu1_rsqueue_rdata        (alu1_rsqueue_rdata),
     .alu1_rsqueue_empty        (alu1_rsqueue_empty),
     .alu1_rsqueue_ready_input  (alu1_rsqueue_ready_output),
@@ -284,13 +286,19 @@ import centralized_params::*;
     .clk           (clk),
     .rst           (rst),
 
-    .we            (alu1_rsqueue_we),
+    .we            (alu1_rsqueue_we), //Issue
     .wdata         (alu1_rsqueue_wdata),
-    .re            (alu1_rsqueue_re),
+    .re            (alu1_rsqueue_re), //Execute
+    .read_index    (alu1_rsqueue_read_index),
     .rdata         (alu1_rsqueue_rdata),
-    .full          (alu1_rsqueue_full),
-    .not_ready     (alu1_rsqueue_empty),
-    .ready_output  (alu1_rsqueue_ready_output),
+
+    .full          (alu1_rsqueue_full), //Issue
+    .not_ready     (alu1_rsqueue_empty), //Execute
+
+    .paddr_index   (),  //Writeback
+    .index_enable  (),
+
+    .ready_output  (alu1_rsqueue_ready_output), //Execute
     .valid_signals (alu1_rsqueue_valid_outputs)
   );
 
