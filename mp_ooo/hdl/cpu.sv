@@ -137,6 +137,17 @@ import centralized_params::*;
   logic                         br1_rsqueue_full;
   logic                         br1_rsqueue_empty;
 
+  //EXECUTE
+  logic [1:0] alu1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
+  logic [1:0] mul1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
+  logic [1:0] div1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
+  logic [1:0] br1_rsqueue_ready_output [ALU1_RES_Q_DEPTH];
+
+  logic alu1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
+  logic mul1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
+  logic div1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
+  logic br1_rsqueue_valid_outputs [ALU1_RES_Q_DEPTH];
+
   cache_with_serdes cache(.*);
 
   assign rn_is_reg_next = '0;
@@ -236,96 +247,102 @@ import centralized_params::*;
   );
 
   execute execute(
-    .clk                (clk),
-    .rst                (rst),
+    .clk                       (clk),
+    .rst                       (rst),
 
-    .alu1_rsqueue_re    (alu1_rsqueue_re),
-    .alu1_rsqueue_rdata (alu1_rsqueue_rdata),
-    .alu1_rsqueue_empty (alu1_rsqueue_empty),
+    .alu1_rsqueue_re           (alu1_rsqueue_re),
+    .alu1_rsqueue_rdata        (alu1_rsqueue_rdata),
+    .alu1_rsqueue_empty        (alu1_rsqueue_empty),
+    .alu1_rsqueue_ready_input  (alu1_rsqueue_ready_output),
+    .alu1_rsqueue_valid_inputs (alu1_rsqueue_valid_outputs),
 
-    .mul1_rsqueue_re    (mul1_rsqueue_re),
-    .mul1_rsqueue_rdata (mul1_rsqueue_rdata),
-    .mul1_rsqueue_empty (mul1_rsqueue_empty),
+    .mul1_rsqueue_re           (mul1_rsqueue_re),
+    .mul1_rsqueue_rdata        (mul1_rsqueue_rdata),
+    .mul1_rsqueue_empty        (mul1_rsqueue_empty),
+    .mul1_rsqueue_ready_input  (mul1_rsqueue_ready_output),
+    .mul1_rsqueue_valid_inputs (mul1_rsqueue_valid_outputs),
 
-    .div1_rsqueue_re    (div1_rsqueue_re),
-    .div1_rsqueue_rdata (div1_rsqueue_rdata),
-    .div1_rsqueue_empty (div1_rsqueue_empty),
+    .div1_rsqueue_re           (div1_rsqueue_re),
+    .div1_rsqueue_rdata        (div1_rsqueue_rdata),
+    .div1_rsqueue_empty        (div1_rsqueue_empty),
+    .div1_rsqueue_ready_input  (div1_rsqueue_ready_output),
+    .div1_rsqueue_valid_inputs (div1_rsqueue_valid_outputs),
 
-    .br1_rsqueue_re    (br1_rsqueue_re),
-    .br1_rsqueue_rdata (br1_rsqueue_rdata),
-    .br1_rsqueue_empty (br1_rsqueue_empty)
+    .br1_rsqueue_re            (br1_rsqueue_re),
+    .br1_rsqueue_rdata         (br1_rsqueue_rdata),
+    .br1_rsqueue_empty         (br1_rsqueue_empty),
+    .br1_rsqueue_ready_input   (br1_rsqueue_ready_output),
+    .br1_rsqueue_valid_inputs  (br1_rsqueue_valid_outputs)
   );
 
-  logic [1:0] alu1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
+  
 
   improved_reservation_queue #(
     .DEPTH(ALU1_RES_Q_DEPTH),
     .WIDTH(ALU1_RES_Q_WIDTH))
   alu1_reservation_queue(
-    .clk      (clk),
-    .rst      (rst),
+    .clk           (clk),
+    .rst           (rst),
 
-    .we       (alu1_rsqueue_we),
-    .wdata    (alu1_rsqueue_wdata),
-    .re       (alu1_rsqueue_re),
-    .rdata    (alu1_rsqueue_rdata),
-    .full     (alu1_rsqueue_full),
-    .not_ready    (alu1_rsqueue_empty),
-    .ready_output (alu1_rsqueue_ready_output)
+    .we            (alu1_rsqueue_we),
+    .wdata         (alu1_rsqueue_wdata),
+    .re            (alu1_rsqueue_re),
+    .rdata         (alu1_rsqueue_rdata),
+    .full          (alu1_rsqueue_full),
+    .not_ready     (alu1_rsqueue_empty),
+    .ready_output  (alu1_rsqueue_ready_output),
+    .valid_signals (alu1_rsqueue_valid_outputs)
   );
-
-  logic [1:0] mul1_rsqueue_ready_output[MUL1_RES_Q_DEPTH];
 
   improved_reservation_queue #(
     .DEPTH(MUL1_RES_Q_DEPTH),
     .WIDTH(MUL1_RES_Q_WIDTH))
   mul1_reservation_queue(
-    .clk      (clk),
-    .rst      (rst),
+    .clk           (clk),
+    .rst           (rst),
 
-    .we       (mul1_rsqueue_we),
-    .wdata    (mul1_rsqueue_wdata),
-    .re       (mul1_rsqueue_re),
-    .rdata    (mul1_rsqueue_rdata),
-    .full     (mul1_rsqueue_full),
-    .not_ready    (mul1_rsqueue_empty),
-    .ready_output (mul1_rsqueue_ready_output)
+    .we            (mul1_rsqueue_we),
+    .wdata         (mul1_rsqueue_wdata),
+    .re            (mul1_rsqueue_re),
+    .rdata         (mul1_rsqueue_rdata),
+    .full          (mul1_rsqueue_full),
+    .not_ready     (mul1_rsqueue_empty),
+    .ready_output  (mul1_rsqueue_ready_output),
+    .valid_signals (mul1_rsqueue_valid_outputs)
   );
-
-  logic [1:0] div1_rsqueue_ready_output[DIV1_RES_Q_DEPTH];
 
   improved_reservation_queue #(
     .DEPTH(DIV1_RES_Q_DEPTH),
     .WIDTH(DIV1_RES_Q_WIDTH))
   div1_reservation_queue(
-    .clk      (clk),
-    .rst      (rst),
+    .clk           (clk),
+    .rst           (rst),
 
-    .we       (div1_rsqueue_we),
-    .wdata    (div1_rsqueue_wdata),
-    .re       (div1_rsqueue_re),
-    .rdata    (div1_rsqueue_rdata),
-    .full     (div1_rsqueue_full),
-    .not_ready    (div1_rsqueue_empty),
-    .ready_output (div1_rsqueue_ready_output)
+    .we            (div1_rsqueue_we),
+    .wdata         (div1_rsqueue_wdata),
+    .re            (div1_rsqueue_re),
+    .rdata         (div1_rsqueue_rdata),
+    .full          (div1_rsqueue_full),
+    .not_ready     (div1_rsqueue_empty),
+    .ready_output  (div1_rsqueue_ready_output),
+    .valid_signals (div1_rsqueue_valid_outputs)
   );
-
-  logic [1:0] br1_rsqueue_ready_output[BR1_RES_Q_DEPTH];
 
   improved_reservation_queue #(
     .DEPTH(BR1_RES_Q_DEPTH),
     .WIDTH(BR1_RES_Q_WIDTH))
   br1_reservation_queue(
-    .clk      (clk),
-    .rst      (rst),
+    .clk           (clk),
+    .rst           (rst),
 
-    .we       (br1_rsqueue_we),
-    .wdata    (br1_rsqueue_wdata),
-    .re       (br1_rsqueue_re),
-    .rdata    (br1_rsqueue_rdata),
-    .full     (br1_rsqueue_full),
-    .not_ready    (br1_rsqueue_empty),
-    .ready_output (br1_rsqueue_ready_output)
+    .we            (br1_rsqueue_we),
+    .wdata         (br1_rsqueue_wdata),
+    .re            (br1_rsqueue_re),
+    .rdata         (br1_rsqueue_rdata),
+    .full          (br1_rsqueue_full),
+    .not_ready     (br1_rsqueue_empty),
+    .ready_output  (br1_rsqueue_ready_output),
+    .valid_signals (br1_rsqueue_valid_outputs)
   );
 
   //=========================================================================

@@ -8,19 +8,26 @@ import rv32i_types::*;
   output logic                         alu1_rsqueue_re,
   input  logic [ALU1_RES_Q_WIDTH-1:0]  alu1_rsqueue_rdata,
   input  logic                         alu1_rsqueue_empty,
-  input  logic [1:0]                   alu1_rsqueue_readys [ALU1_RES_Q_DEPTH],
+  input  logic [1:0]                   alu1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
+  input  logic                         alu1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
 
   output logic                         mul1_rsqueue_re,
   input  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata,
   input  logic                         mul1_rsqueue_empty,
+  input  logic [1:0]                   mul1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
+  input  logic                         mul1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
 
   output logic                         div1_rsqueue_re,
   input  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_rdata,
   input  logic                         div1_rsqueue_empty,
+  input  logic [1:0]                   div1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
+  input  logic                         div1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
 
   output logic                         br1_rsqueue_re,
   input  logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_rdata,
-  input  logic                         br1_rsqueue_empty
+  input  logic                         br1_rsqueue_empty,
+  input  logic [1:0]                   br1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
+  input  logic                         br1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH]
 );
 
   logic [31:0] mul1_a, mul1_b;
@@ -50,9 +57,14 @@ import rv32i_types::*;
 
   logic [ALU1_RES_Q_DEPTH] alu1_rs1_readys;
   logic [ALU1_RES_Q_DEPTH] alu1_rs2_readys;
+  logic [ALU1_RES_Q_DEPTH] alu1_valids;
 
-  always_ff @(posedge clk) begin
-    
+  always_comb begin
+    for(integer i = 0; i < ALU1_RES_Q_DEPTH; i++) begin
+      alu1_rs1_readys[i] = alu1_rsqueue_ready_input [i][0];
+      alu1_rs2_readys[i] = alu1_rsqueue_ready_input [i][1];
+      alu1_valids    [i] = alu1_rsqueue_valid_inputs[i];
+    end
   end
 
   assign mul1_a = '0;

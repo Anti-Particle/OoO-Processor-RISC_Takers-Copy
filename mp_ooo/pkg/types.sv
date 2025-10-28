@@ -158,11 +158,33 @@ typedef enum logic [6:0] {
    } slt_type_t;
 
   typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
     logic        valid;
-    // alu_ops      alu_operation;
-    logic [2:0]  alu_operation;
+    logic        rs1_ready;
+    logic        rs2_ready;
     logic [5:0]  paddr1;
+    logic        paddr2_exists;
     logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] inst;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [2:0]  alu_operation; // alu_ops
     logic [5:0]  pdest;
     logic        is_alu_imm;
     logic [19:0] alu_t_imm;   //Slice [11:0] for imm instructions, 19 for lui, auipc
@@ -172,33 +194,102 @@ typedef enum logic [6:0] {
   } alu_transaction_t;
 
   typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
     logic        valid;
-    // mul_op       mul_operation;
-    logic [1:0]  mul_operation;
+    logic        rs1_ready;
+    logic        rs2_ready;
     logic [5:0]  paddr1;
+    logic        paddr2_exists;
     logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] inst;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [1:0]  mul_operation; // mul_op
     logic [5:0]  pdest;
   } mul_transaction_t;
 
   typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
     logic        valid;
-    div_op       div_operation;
+    logic        rs1_ready;
+    logic        rs2_ready;
     logic [5:0]  paddr1;
+    logic        paddr2_exists;
     logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] inst;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [1:0]  div_operation;  // div_op
     logic [5:0]  pdest;
   } div_transaction_t;
 
   typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
     logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] inst;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
     logic        is_branch; // 1 - branch, 0 - slt[u]
     logic [1:0]  slt_type;  // 0 - slti, 1 - sltiu, 2 - slt, 3 - sltu
-    logic [5:0]  paddr1;
-    logic [5:0]  paddr2;
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
     logic [31:0] pc;
     logic [12:0] br_offset;
   } br_cmp_transaction_t;
+
 
   typedef struct packed {
     logic valid;
