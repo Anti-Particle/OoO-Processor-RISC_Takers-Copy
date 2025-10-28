@@ -256,7 +256,7 @@ import centralized_params::*;
     .br1_rsqueue_empty (br1_rsqueue_empty)
   );
 
-  logic [1:0] alu_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
+  logic [1:0] alu1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
 
   improved_reservation_queue #(
     .DEPTH(ALU1_RES_Q_DEPTH),

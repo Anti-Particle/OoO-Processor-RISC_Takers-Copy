@@ -3,13 +3,13 @@ import rv32i_types::*;
 # (
     parameter DEPTH = 4,
     parameter WIDTH = 32,
-    parameter ADDR_WIDTH = $clog2(DEPTH)
+    parameter ADDR_WIDTH = $clog2(WIDTH)
 )
 (   
     input logic rst, clk, 
     input logic we, re,
     input logic [WIDTH-1:0] wdata,
-    input logic read_index,
+    input logic [ADDR_WIDTH:0] read_index,
     output logic [WIDTH-1:0] rdata,
     output logic full, not_ready,
     input logic [5:0] paddr_index,
@@ -23,6 +23,11 @@ logic[1:0] ready[DEPTH];
 integer w_i;
 integer index_i;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
+
+logic [1:0] set_ready [DEPTH];
+
+integer int_read_index;
+assign int_read_index[ADDR_WIDTH:0] = read_index;
 
 
 
@@ -43,18 +48,19 @@ always_comb begin
 
     // Indexing logic, look for valid register where paddr matches paddr_index
 
-    logic [1:0] set_ready [DEPTH];
+    set_ready = '{default: '0};
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
-            if(data[i].rs1 == paddr_index) begin        // What if same paddr in two spots in reservation queue? (update all?)
+            if(data[i][WIDTH-4:WIDTH-9] == paddr_index) begin        // paddr1 == paddr_index
                 set_ready[i][0] = 1'b1;
             end
-            else if(data[i].rs2 == paddr_index) begin
+            else if(data[i][WIDTH-11:WIDTH-16] == paddr_index) begin    // paddr2 == paddr_index
                 set_ready[i][1] = 1'b1;
             end
         end
     end
 end
+
 
 
 always_ff @(posedge clk) begin
@@ -71,22 +77,29 @@ always_ff @(posedge clk) begin
         // potentially pop
         if(re) begin
                 rdata <= data[read_index];
-                for(integer i = read_index; i < DEPTH-1; i++) begin
+                for(integer i = 0; i < DEPTH-1; i++) begin
+                    if(i >= int_read_index) begin
                     v[i] <= v[i+1];
                     ready[i] <= ready[i+1];
                     data[i] <= data[i+1];
+                    end
                 end
             end
         else begin
             not_ready <= 1'b0;
         end
         // potentially push
-        if (w_i != -1) begin
-            if(we) begin
-                v[w_i] <= 1'b1;
+        if(we) begin
+            if (w_i != -1) begin
+                v[w_i] <= wdata[WIDTH-1];   // valid
                 data[w_i] <= wdata;
-                ready[w_i][0] <= wdata.rs1_ready;
-                ready[w_i][1] <= wdata.rs2_ready;
+                ready[w_i][0] <= wdata[WIDTH-2];    // paddr1
+                if(wdata[WIDTH-10]) begin       // if paddr2_exists
+                ready[w_i][1] <= wdata[WIDTH-3];    // paddr2
+                end
+                else begin
+                    ready[w_i][1] <= 1'b1;  // else imm
+                end
             end
         end
 
@@ -94,10 +107,10 @@ always_ff @(posedge clk) begin
         if(index_enable) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready[i][0] == 1'b1) begin
-                    ready[i][0] = 1'b1;        //rs1_ready
+                    ready[i][0] <= 1'b1;        //rs1_ready
                 end
                 else if(set_ready[i][1] == 1'b1) begin
-                    ready[i][1] = 1'b1;        // rs2_ready
+                    ready[i][1] <= 1'b1;        // rs2_ready
                  end     
         end
         end
