@@ -6,15 +6,23 @@ import rv32i_types::*;
     parameter ADDR_WIDTH = $clog2(WIDTH)
 )
 (   
-    input logic rst, clk, 
-    input logic we, re,
-    input logic [WIDTH-1:0] wdata,
-    input logic [ADDR_WIDTH:0] read_index,
-    output logic [WIDTH-1:0] rdata,
-    output logic full, not_ready,
-    input logic [5:0] paddr_index,
-    input logic index_enable,
-    output logic[1:0] ready_output[DEPTH]  // first elem is rs1, second elem is rs2
+    input  logic                clk, 
+    input  logic                rst,
+    
+    input  logic                we,
+    input  logic                re,
+    input  logic [WIDTH-1:0]    wdata,
+    input  logic [ADDR_WIDTH:0] read_index,
+    output logic [WIDTH-1:0]    rdata,
+    
+    output logic                full,
+    output logic                not_ready,
+
+    input  logic [5:0]          paddr_index,
+    input  logic                index_enable,
+
+    output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
+    output logic                valid_signals[DEPTH]
 );
 
 logic v[DEPTH];
@@ -116,6 +124,11 @@ always_ff @(posedge clk) begin
         end
     end
     ready_output <= ready;
+
+    //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
+    for(integer i = 0; i < DEPTH; i++) begin
+      valid_signals[i] <= data[i][0];
+    end
 end
 
 endmodule
