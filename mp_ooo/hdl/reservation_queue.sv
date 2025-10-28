@@ -12,7 +12,7 @@ import rv32i_types::*;
     output logic [WIDTH-1:0] rdata,
     output logic full, not_ready,
     input logic [5:0] paddr_index,
-    input logic index_enable,
+    input logic index_enable
 );
 
 logic v[DEPTH];
