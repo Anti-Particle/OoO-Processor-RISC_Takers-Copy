@@ -34,7 +34,7 @@ integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
 logic [1:0] set_ready [DEPTH];
 
-integer int_read_index;
+integer unsigned int_read_index;
 assign int_read_index[ADDR_WIDTH-1:0] = read_index;
 assign int_read_index[31:ADDR_WIDTH] = '0;
 
