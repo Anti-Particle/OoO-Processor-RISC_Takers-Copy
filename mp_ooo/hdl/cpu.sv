@@ -368,10 +368,10 @@ import centralized_params::*;
     .ex_wb_reg_next(ex_wb_reg_next)
   );
 
-  writeback writeback #(
+  writeback #(
     .DEPTH(ROB_DEPTH), .WIDTH(ROB_WIDTH)
     )
-    (
+    writeback (
     // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
     .ex_wb_reg(ex_wb_reg),
     .wb_rob_index(wb_rob_index),  // Index into ROB

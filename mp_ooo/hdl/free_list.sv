@@ -1,10 +1,11 @@
-module free_list #(
+module free_list 
+import centralized_params::*;
+#(
     parameter   DEPTH = 32,
     parameter   WIDTH = 6,  // Width of paddr
     parameter ADDR_WIDTH = $clog2(DEPTH)
 
 ) 
-import centralized_params::*;
 (
     input  logic             clk,
     input  logic             rst,
