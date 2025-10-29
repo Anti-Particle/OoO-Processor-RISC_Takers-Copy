@@ -120,6 +120,7 @@ import centralized_params::*;
   logic                         mul1_rsqueue_we;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata;
   logic                         mul1_rsqueue_re;
+  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] mul1_rsqueue_read_index;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata;
   logic                         mul1_rsqueue_full;
   logic                         mul1_rsqueue_empty;
@@ -127,6 +128,7 @@ import centralized_params::*;
   logic                         div1_rsqueue_we;
   logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata;
   logic                         div1_rsqueue_re;
+  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index;
   logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_rdata;
   logic                         div1_rsqueue_full;
   logic                         div1_rsqueue_empty;
@@ -134,6 +136,7 @@ import centralized_params::*;
   logic                         br1_rsqueue_we;
   logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata;
   logic                         br1_rsqueue_re;
+  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] br1_rsqueue_read_index;
   logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_rdata;
   logic                         br1_rsqueue_full;
   logic                         br1_rsqueue_empty;
@@ -247,6 +250,34 @@ import centralized_params::*;
     .issue_stall        (issue_stall)
   );
 
+  // for lint
+
+  logic [31:0]  br1_pdata1;
+  logic [31:0]  br1_pdata2;
+  logic [31:0]  div1_pdata1;
+  logic [31:0]  div1_pdata2;
+  logic [31:0]  mul1_pdata1;
+  logic [31:0]  mul1_pdata2;
+  logic [31:0]  alu1_pdata1;
+  logic [31:0]  alu1_pdata2;
+  logic br1_writeback_busy;
+  logic div1_writeback_busy;
+  logic mul1_writeback_busy;
+  logic alu1_writeback_busy;
+
+  assign br1_pdata1 = '0;
+  assign br1_pdata2 = '0;
+  assign div1_pdata1 = '0;
+  assign div1_pdata2 = '0;
+  assign mul1_pdata1 = '0;
+  assign mul1_pdata2 = '0;
+  assign alu1_pdata1 = '0;
+  assign alu1_pdata2 = '0;
+  assign br1_writeback_busy = '0;
+  assign div1_writeback_busy = '0;
+  assign mul1_writeback_busy = '0;
+  assign alu1_writeback_busy = '0;
+
   execute execute(
     .clk                       (clk),
     .rst                       (rst),
@@ -258,23 +289,42 @@ import centralized_params::*;
     .alu1_rsqueue_ready_input  (alu1_rsqueue_ready_output),
     .alu1_rsqueue_valid_inputs (alu1_rsqueue_valid_outputs),
 
+    .alu1_pdata1(alu1_pdata1),
+    .alu1_pdata2(alu1_pdata2),
+    .alu1_writeback_busy(alu1_writeback_busy),
+
     .mul1_rsqueue_re           (mul1_rsqueue_re),
+    .mul1_rsqueue_read_index   (mul1_rsqueue_read_index),
     .mul1_rsqueue_rdata        (mul1_rsqueue_rdata),
     .mul1_rsqueue_empty        (mul1_rsqueue_empty),
     .mul1_rsqueue_ready_input  (mul1_rsqueue_ready_output),
     .mul1_rsqueue_valid_inputs (mul1_rsqueue_valid_outputs),
 
+    .mul1_pdata1(mul1_pdata1),
+    .mul1_pdata2(mul1_pdata2),
+    .mul1_writeback_busy(mul1_writeback_busy),
+
     .div1_rsqueue_re           (div1_rsqueue_re),
+    .div1_rsqueue_read_index   (div1_rsqueue_read_index),
     .div1_rsqueue_rdata        (div1_rsqueue_rdata),
     .div1_rsqueue_empty        (div1_rsqueue_empty),
     .div1_rsqueue_ready_input  (div1_rsqueue_ready_output),
     .div1_rsqueue_valid_inputs (div1_rsqueue_valid_outputs),
 
+    .div1_pdata1(div1_pdata1),
+    .div1_pdata2(div1_pdata2),
+    .div1_writeback_busy(div1_writeback_busy),
+
     .br1_rsqueue_re            (br1_rsqueue_re),
+    .br1_rsqueue_read_index   (br1_rsqueue_read_index),
     .br1_rsqueue_rdata         (br1_rsqueue_rdata),
     .br1_rsqueue_empty         (br1_rsqueue_empty),
     .br1_rsqueue_ready_input   (br1_rsqueue_ready_output),
-    .br1_rsqueue_valid_inputs  (br1_rsqueue_valid_outputs)
+    .br1_rsqueue_valid_inputs  (br1_rsqueue_valid_outputs),
+
+    .br1_pdata1(br1_pdata1),
+    .br1_pdata2(br1_pdata2),
+    .br1_writeback_busy(br1_writeback_busy)
   );
 
   
@@ -295,8 +345,8 @@ import centralized_params::*;
     .full          (alu1_rsqueue_full), //Issue
     .not_ready     (alu1_rsqueue_empty), //Execute
 
-    .paddr_index   (),  //Writeback
-    .index_enable  (),
+    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rd_status), //Writeback - Needs changed
 
     .ready_output  (alu1_rsqueue_ready_output), //Execute
     .valid_signals (alu1_rsqueue_valid_outputs)
@@ -312,7 +362,10 @@ import centralized_params::*;
     .we            (mul1_rsqueue_we),
     .wdata         (mul1_rsqueue_wdata),
     .re            (mul1_rsqueue_re),
+    .read_index    (mul1_rsqueue_read_index),
     .rdata         (mul1_rsqueue_rdata),
+    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rd_status), //Writeback - Needs changed
     .full          (mul1_rsqueue_full),
     .not_ready     (mul1_rsqueue_empty),
     .ready_output  (mul1_rsqueue_ready_output),
@@ -330,10 +383,13 @@ import centralized_params::*;
     .wdata         (div1_rsqueue_wdata),
     .re            (div1_rsqueue_re),
     .rdata         (div1_rsqueue_rdata),
+    .read_index     (div1_rsqueue_read_index),
     .full          (div1_rsqueue_full),
     .not_ready     (div1_rsqueue_empty),
     .ready_output  (div1_rsqueue_ready_output),
-    .valid_signals (div1_rsqueue_valid_outputs)
+    .valid_signals (div1_rsqueue_valid_outputs),
+    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rd_status) //Writeback - Needs changed
   );
 
   improved_reservation_queue #(
@@ -346,11 +402,15 @@ import centralized_params::*;
     .we            (br1_rsqueue_we),
     .wdata         (br1_rsqueue_wdata),
     .re            (br1_rsqueue_re),
+    .read_index     (br1_rsqueue_read_index),
     .rdata         (br1_rsqueue_rdata),
     .full          (br1_rsqueue_full),
     .not_ready     (br1_rsqueue_empty),
     .ready_output  (br1_rsqueue_ready_output),
-    .valid_signals (br1_rsqueue_valid_outputs)
+    .valid_signals (br1_rsqueue_valid_outputs),
+
+    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rd_status) //Writeback - Needs changed
   );
 
   //=========================================================================
