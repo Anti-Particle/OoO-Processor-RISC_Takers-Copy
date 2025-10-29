@@ -4,9 +4,9 @@ import centralized_params::*;
 (
   input ex_wb_t      ex_wb_reg,
   
-  output logic [ROB_ADDR_WIDTH:0] wb_rob_index,  
+  output logic [ROB_ADDR_WIDTH-1:0] wb_rob_index,  
   output logic wb_rob_status,
-  output logic [PADDR_WIDTH:0] wb_rd_paddr,
+  output logic [PADDR_WIDTH-1:0] wb_rd_paddr,
   output logic [31:0] wb_rd_data,
   output logic wb_rd_status
 );

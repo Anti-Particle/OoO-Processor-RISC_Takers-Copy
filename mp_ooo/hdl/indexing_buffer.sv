@@ -14,7 +14,7 @@ import centralized_params::*;
     input  logic             clk,
     input  logic             rst,
 
-    input logic [ADDR_WIDTH:0] index,
+    input logic [ADDR_WIDTH-1:0] index,
     input logic index_enable,
     input logic [WIDTH-1:0] index_data,
 

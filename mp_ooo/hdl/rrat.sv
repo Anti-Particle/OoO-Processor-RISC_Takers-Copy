@@ -4,11 +4,11 @@ import centralized_params::*;
   input logic         clk,
   input logic         rst,
   input logic         rrat_enable,
-  input logic [PADDR_WIDTH:0]   new_paddr,
+  input logic [PADDR_WIDTH-1:0]   new_paddr,
   input logic [4:0]   rd,
-  output logic [PADDR_WIDTH:0]  old_paddr
+  output logic [PADDR_WIDTH-1:0]  old_paddr
 );
-  logic   [PADDR_WIDTH:0]  data [32];  // paramaterize number of regs    // 6 bits data - + PRF index (paramaterize)
+  logic   [PADDR_WIDTH-1:0]  data [32];  // paramaterize number of regs    // 6 bits data - + PRF index (paramaterize)
 
   always_comb begin
     old_paddr = data[rd];

@@ -64,15 +64,15 @@ import centralized_params::*;
   assign rn_rob_status = '0; // until rename implemented
 
   logic fl_rn_valid;  // Input into free list, set when trying to pop value from free list
-  logic [PADDR_WIDTH:0] fl_rn_paddr;  // output from free list, paddr for rename to use
+  logic [PADDR_WIDTH-1:0] fl_rn_paddr;  // output from free list, paddr for rename to use
   
   assign fl_rn_valid = '0;  // Until rename implemented
   assign rename_stall = rob_rn_stall || fl_rn_stall;  // Could be other reasons that rename stalls?
 
   // Writeback signals
-  logic [ROB_ADDR_WIDTH:0] wb_rob_index;
+  logic [ROB_ADDR_WIDTH-1:0] wb_rob_index;
   logic wb_rob_status;
-  logic [PADDR_WIDTH:0] wb_rd_paddr;
+  logic [PADDR_WIDTH-1:0] wb_rd_paddr;
   logic [31:0] wb_rd_data;
   logic wb_rd_status;
 
@@ -83,10 +83,10 @@ import centralized_params::*;
 
   // Commit signals
   logic comm_rrat_valid;
-  logic [PADDR_WIDTH:0] comm_rrat_pdest;
+  logic [PADDR_WIDTH-1:0] comm_rrat_pdest;
   logic [4:0] comm_rrat_rd;
   logic rrat_fl_valid;
-  logic [PADDR_WIDTH:0] rrat_fl_paddr;
+  logic [PADDR_WIDTH-1:0] rrat_fl_paddr;
 
   assign ufp_wmask = '0;  // Not writing to cache
   assign ufp_wdata = '0;  // Not writing to cache
@@ -368,10 +368,7 @@ import centralized_params::*;
     .ex_wb_reg_next(ex_wb_reg_next)
   );
 
-  writeback #(
-    .DEPTH(ROB_DEPTH), .WIDTH(ROB_WIDTH)
-    )
-    writeback (
+  writeback writeback (
     // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
     .ex_wb_reg(ex_wb_reg),
     .wb_rob_index(wb_rob_index),  // Index into ROB

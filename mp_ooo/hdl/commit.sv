@@ -6,7 +6,7 @@ import centralized_params::*;
     input rob_type commit_rob_output,
     input logic commit_rob_status,
     output logic comm_rrat_valid,
-    output logic [PADDR_WIDTH:0] comm_rrat_pdest,
+    output logic [PADDR_WIDTH-1:0] comm_rrat_pdest,
     output logic [4:0] comm_rrat_rd,
     output logic rrat_fl_valid
 );
