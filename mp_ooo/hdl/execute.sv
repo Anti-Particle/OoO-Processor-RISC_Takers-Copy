@@ -269,10 +269,10 @@ import rv32i_types::*;
 
     //ALU1
     if(!alu1_writeback_busy && !alu1_rsqueue_empty) begin
-      for(integer i = ALU1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!alu1_can_pop && alu1_valids[i] && alu1_rs1_readys[i] && alu1_rs2_readys[i]) begin
+      for(integer unsigned i = ALU1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!alu1_can_pop && alu1_valids[i-1] && alu1_rs1_readys[i-1] && alu1_rs2_readys[i-1]) begin
           alu1_can_pop      = 1'b1;
-          alu1_index_to_pop = $clog2(ALU1_RES_Q_DEPTH)' (i); 
+          alu1_index_to_pop = $clog2(ALU1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -286,10 +286,10 @@ import rv32i_types::*;
 
     //MUL1
     if(!mul1_writeback_busy && !mul1_rsqueue_empty && mul1_finished) begin
-      for(integer i = MUL1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!mul1_can_pop && mul1_valids[i] && mul1_rs1_readys[i] && mul1_rs2_readys[i]) begin
+      for(integer unsigned i = MUL1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!mul1_can_pop && mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
           mul1_can_pop      = 1'b1;
-          mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i); 
+          mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -302,10 +302,10 @@ import rv32i_types::*;
 
     //DIV1
     if(!div1_writeback_busy && !div1_rsqueue_empty && div1_finished) begin
-      for(integer i = DIV1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!div1_can_pop && div1_valids[i] && div1_rs1_readys[i] && div1_rs2_readys[i]) begin
+      for(integer unsigned i = DIV1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!div1_can_pop && div1_valids[i-1] && div1_rs1_readys[i-1] && div1_rs2_readys[i-1]) begin
           div1_can_pop      = 1'b1;
-          div1_index_to_pop = $clog2(DIV1_RES_Q_DEPTH)' (i); 
+          div1_index_to_pop = $clog2(DIV1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -318,10 +318,10 @@ import rv32i_types::*;
 
     //BR1
     if(!br1_writeback_busy && !br1_rsqueue_empty) begin
-      for(integer i = BR1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!br1_can_pop && br1_valids[i] && br1_rs1_readys[i] && br1_rs2_readys[i]) begin
+      for(integer unsigned i = BR1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!br1_can_pop && br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
           br1_can_pop      = 1'b1;
-          br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i); 
+          br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
