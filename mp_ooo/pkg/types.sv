@@ -395,8 +395,13 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam DIV1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
     //End FU's
 
-
-    localparam ROB_DEPTH = 16;
+    // ROB
+    localparam ROB_DEPTH = 32;
     localparam ROB_WIDTH = $bits(rob_type);
     localparam ROB_ADDR_WIDTH = $clog2(ROB_DEPTH);
+
+    // CPU Stats
+    localparam NUM_PHYS_REGS = 64;
+    localparam PADDR_WIDTH = $clog2(NUM_PHYS_REGS);
+
 endpackage : centralized_params

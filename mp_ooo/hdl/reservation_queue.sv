@@ -1,5 +1,6 @@
 module reservation_queue
 import rv32i_types::*;
+import centralized_params::*;
 # (
     parameter DEPTH = 4,
     parameter WIDTH = 32,
@@ -11,7 +12,7 @@ import rv32i_types::*;
     input logic [WIDTH-1:0] wdata,
     output logic [WIDTH-1:0] rdata,
     output logic full, not_ready,
-    input logic [5:0] paddr_index,
+    input logic [PADDR_WIDTH:0] paddr_index,
     input logic index_enable
 );
 

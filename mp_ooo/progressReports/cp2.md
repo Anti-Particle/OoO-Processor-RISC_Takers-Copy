@@ -1,9 +1,11 @@
-Sam - worked on decode, ex_wb_bus -> made design decision for order of selection functional units that are ready (based on ...), writeback, top-level implementation (cpu.sv), indexing buffer + test cases 
-For now using single CDB out of execute, all functional units go to one CDB (for easy one port into ROB), may change based on performance/results
+Sam:
 
-Created ROB -> changed implementation of indexing_buffer (assign queue val in always_comb, update on next clock cycle). Unit tested bus (trying different funct unit regs). Unit tested writeback (essentially writethrough)
-Unit tested ROB (Set funct unit regs and saw values propogate through and update ROB as they should)
-
-Can edit index buffer through index and write at same time, instead of one or other
-
-Next, set local params for defined quantities
+I first worked on implementing decode, taking the stage register from fetch and breaking down the instruction, similar to mp_pipeline. Next was working on the values that would be sent on the ex_wb_bus.
+As a design decision, I decided to only have one bus coming out of the functional unit, meaning that
+the rest of the functional units must stall if they are ready and not selected. Since multiply/divide
+takes more cycles, I chose that functional unit to be selected before the other ALU. Implementing
+the writeback stage was another relatively simple, pass-through like file that puts data onto
+the CDB to be sent back into the ROB/RAT/reservastion stations. I created simple test cases
+to test the functionality of each register, observing the data passing through as expected. I then
+created the ROB, which was essentially a modified version of the buffer already in place, in which
+the any element in the queue can be edited (to be set as ready to commit), but only the head can be popped. I was able to then test the ROB within the context of the writeback stage, as I was able to set functional unit registers and see the values propogate through to the ROB and update the commit values as necessary. With the ROB, it is possible to index into the buffer and write to it in the same cycle, since rename and writeback could both be editing the ROB in the same clock cycle. It is okay for this to be implemented since writeback should always be editing an element already in the ROB, so the rename and writeback edits will not conflict. My next step was to implement the Free List, which was a simple queue with unique reset behavior, as it is full on rst with physical registers 32-63 set in the list. I then created the RRAT, a register file which holds the commited mappings from architectural to physical. This register file was similiar to the mp_pipeline register file, but upon reset architectural registers 0-31 are mapped to physical registers 0-31. This behavior needs to be consistent across all reg files, to ensure that the OOO implementation is aware of the state of the reg files at all times, including during reset. The next step for me to make was the reservation queue, which is yet another modification of the original queue file. With the reservation queue, the elements in the queue can be edited, and any element in the queue can be popped. After discussing the design decision with the team, we decided that the logic for which element to pop is to be done outside of the queue, and once an element is popped, the other elements are shifted up one spot to keep the queue behavior the same. The next step was to wire all of the files together and set all of the local parameters. 
