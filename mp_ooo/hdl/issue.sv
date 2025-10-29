@@ -42,9 +42,10 @@ import rv32i_types::*;
   assign sub_sra_operation     = rn_is_in.funct7 == sub_sra_f7;
   assign mult_div_operation    = rn_is_in.funct7 == mul_div_f7;
 
-  alu_transaction_t alu_transaction;
-  mul_transaction_t mul_transaction;
-  div_transaction_t div_transaction;
+  alu_transaction_t    alu_transaction;
+  mul_transaction_t    mul_transaction;
+  div_transaction_t    div_transaction;
+  br_cmp_transaction_t br_cmp_transaction;
 
   //assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full | br1_rsqueue_full;
 
@@ -190,15 +191,30 @@ import rv32i_types::*;
           alu_transaction.pc              = '0;
         end
         {slt, base_f7}: begin   //SLTI
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_or; //cmp
+          br_cmp_transaction.valid            = 1'b1;
+          br_cmp_transaction.is_branch        = 1'b0; //cmp
+          br_cmp_transaction.slt_type         = slti_oper;
+          br_cmp_transaction.cmp_operation    = blt;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = '0;
+          br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
         end
         {sltu, base_f7}: begin   //SLTIU
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_or; //also cmp
+          br_cmp_transaction.valid            = 1'b1;
+          br_cmp_transaction.is_branch        = 1'b0; //cmp
+          br_cmp_transaction.slt_type         = sltiu_oper;
+          br_cmp_transaction.cmp_operation    = bltu;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = '0;
+          br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
         end
         default: begin   //INVALID
-          alu_transaction.valid = 1'b0;
+          alu_transaction.valid    = 1'b0;
+          mul_transaction.valid    = 1'b0;
+          div_transaction.valid    = 1'b0;
+          br_cmp_transaction.valid = 1'b0;
         end
       endcase
     end
@@ -301,12 +317,24 @@ import rv32i_types::*;
           alu_transaction.pc            = '0;
         end
         {slt, base_f7}: begin   //SLT
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sll; //cmp
+          br_cmp_transaction.valid            = 1'b1;
+          br_cmp_transaction.is_branch        = 1'b0; //cmp
+          br_cmp_transaction.slt_type         = slt_oper;
+          br_cmp_transaction.cmp_operation    = blt;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
         end
         {sltu, base_f7}: begin   //SLTU
-          alu_transaction.valid = 1'b1;
-          alu_transaction.alu_operation = alu_sll;//also cmp
+          br_cmp_transaction.valid            = 1'b1;
+          br_cmp_transaction.is_branch        = 1'b0; //cmp
+          br_cmp_transaction.slt_type         = sltu_oper;
+          br_cmp_transaction.cmp_operation    = bltu;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
         end
         //MUL and DIV
         {mul, mul_div_f7}: begin   //MUL
@@ -366,9 +394,10 @@ import rv32i_types::*;
           div_transaction.pdest         = rn_is_in.pdest;
         end
         default: begin    //INVALID
-          alu_transaction.valid = 1'b0;
-          mul_transaction.valid = 1'b0;
-          div_transaction.valid = 1'b0;
+          alu_transaction.valid    = 1'b0;
+          mul_transaction.valid    = 1'b0;
+          div_transaction.valid    = 1'b0;
+          br_cmp_transaction.valid = 1'b0;
         end
       endcase
     end

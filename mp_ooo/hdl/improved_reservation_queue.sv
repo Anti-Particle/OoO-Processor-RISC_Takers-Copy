@@ -3,7 +3,7 @@ import rv32i_types::*;
 # (
     parameter DEPTH = 4,
     parameter WIDTH = 32,
-    parameter ADDR_WIDTH = $clog2(WIDTH)
+    parameter ADDR_WIDTH = $clog2(DEPTH)
 )
 (   
     input  logic                clk, 
@@ -12,7 +12,7 @@ import rv32i_types::*;
     input  logic                we,
     input  logic                re,
     input  logic [WIDTH-1:0]    wdata,
-    input  logic [ADDR_WIDTH:0] read_index,
+    input  logic [ADDR_WIDTH-1:0] read_index,
     output logic [WIDTH-1:0]    rdata,
     
     output logic                full,

@@ -151,10 +151,10 @@ typedef enum logic [6:0] {
    } div_op;
 
    typedef enum logic [1:0] {
-    slti  = 2'b00,
-    sltiu = 2'b01,
-    slt   = 2'b10,
-    sltu  = 2'b11
+    slti_oper  = 2'b00,
+    sltiu_oper = 2'b01,
+    slt_oper   = 2'b10,
+    sltu_oper  = 2'b11
    } slt_type_t;
 
   typedef struct packed {
@@ -191,6 +191,7 @@ typedef enum logic [6:0] {
     logic        is_auipc;
     logic        is_lui;
     logic [31:0] pc;
+    logic [4:0] rob_index;
   } alu_transaction_t;
 
   typedef struct packed {
@@ -222,6 +223,7 @@ typedef enum logic [6:0] {
     //Rest
     logic [1:0]  mul_operation; // mul_op
     logic [5:0]  pdest;
+    logic [4:0] rob_index;
   } mul_transaction_t;
 
   typedef struct packed {
@@ -253,6 +255,7 @@ typedef enum logic [6:0] {
     //Rest
     logic [1:0]  div_operation;  // div_op
     logic [5:0]  pdest;
+    logic [4:0] rob_index;
   } div_transaction_t;
 
   typedef struct packed {
@@ -284,10 +287,12 @@ typedef enum logic [6:0] {
     //Rest
     logic        is_branch; // 1 - branch, 0 - slt[u]
     logic [1:0]  slt_type;  // 0 - slti, 1 - sltiu, 2 - slt, 3 - sltu
+    logic [2:0]  cmp_operation;
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
     logic [31:0] pc;
     logic [12:0] br_offset;
+    logic [4:0] rob_index;
   } br_cmp_transaction_t;
 
 
@@ -350,6 +355,7 @@ typedef enum logic [6:0] {
 
 endpackage : rv32i_types
 
+
 package centralized_params; // Synth warning when using parameter and not localparam
     import rv32i_types::*;
 
@@ -368,8 +374,9 @@ package centralized_params; // Synth warning when using parameter and not localp
     //End Reservation Stations
 
     //FU's
-    localparam MUL1_A_WIDTH     = 32;
-    localparam MUL1_B_WIDTH     = 32;
+    localparam MUL1_A_WIDTH     = 33;
+    localparam MUL1_B_WIDTH     = 33;
+    localparam MUL1_WIDTH       = 33;
     localparam MUL1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
     localparam MUL1_NUM_CYC     = 5; // between 3 and a_width
     localparam MUL1_RST_MODE    = 1; // 0 async, 1 sync reset
@@ -377,8 +384,9 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam MUL1_OUT_MODE    = 1; // Registered outputs?
     localparam MUL1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
 
-    localparam DIV1_A_WIDTH     = 32;
-    localparam DIV1_B_WIDTH     = 32;
+    localparam DIV1_A_WIDTH     = 33;
+    localparam DIV1_B_WIDTH     = 33;
+    localparam DIV1_WIDTH       = 33;
     localparam DIV1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
     localparam DIV1_NUM_CYC     = 5; // between 3 and a_width
     localparam DIV1_RST_MODE    = 1; // 0 async, 1 sync reset
