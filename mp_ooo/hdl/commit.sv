@@ -1,11 +1,12 @@
 module commit
 import rv32i_types::*;
+import centralized_params::*;
 (
     // Take in ROB from rob output
     input rob_type commit_rob_output,
     input logic commit_rob_status,
     output logic comm_rrat_valid,
-    output logic [5:0] comm_rrat_pdest,
+    output logic [PADDR_WIDTH:0] comm_rrat_pdest,
     output logic [4:0] comm_rrat_rd,
     output logic rrat_fl_valid
 );

@@ -4,6 +4,7 @@ module indexing_buffer_queue #(
     parameter ADDR_WIDTH = $clog2(DEPTH)
 
 ) 
+import centralized_params::*;
 // Same as buffer_queue, but allows for indexing into queue using index when index_enable is high
 // Performs a bitmask OR on the current value of the queue and index_data
 // Use wptr_index as ROB index when allocating, so that can later access proper index into queue

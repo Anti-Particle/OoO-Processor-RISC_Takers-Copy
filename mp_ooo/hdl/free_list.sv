@@ -3,7 +3,9 @@ module free_list #(
     parameter   WIDTH = 6,  // Width of paddr
     parameter ADDR_WIDTH = $clog2(DEPTH)
 
-) (
+) 
+import centralized_params::*;
+(
     input  logic             clk,
     input  logic             rst,
 
@@ -37,6 +39,7 @@ always_ff @ (posedge clk) begin
         wptr <= 6'b111111;     // Mark free list full open rst       hardcoding for now, fix shortly
         //wptr <= '0; // If want to test commit even without allocating
         rptr <= '0;
+        // for i = 0 to DEPTH - 1...
         queue[0]  <= 6'd32; 
         queue[1]  <= 6'd33;  
         queue[2]  <= 6'd34;  
