@@ -13,8 +13,8 @@ import rv32i_types::*;
   input  logic [1:0]                   alu1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
   input  logic                         alu1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
   input  logic                         alu1_writeback_busy,
-  output logic [5:0]                   alu1_paddr1,
-  output logic [5:0]                   alu1_paddr2,
+  output logic [PADDR_WIDTH-1:0]                   alu1_paddr1,
+  output logic [PADDR_WIDTH-1:0]                   alu1_paddr2,
   input  logic [31:0]                  alu1_pdata1,
   input  logic [31:0]                  alu1_pdata2,
 
@@ -26,8 +26,8 @@ import rv32i_types::*;
   input  logic [1:0]                   mul1_rsqueue_ready_input  [MUL1_RES_Q_DEPTH],
   input  logic                         mul1_rsqueue_valid_inputs [MUL1_RES_Q_DEPTH],
   input  logic                         mul1_writeback_busy,
-  output logic [5:0]                   mul1_paddr1,
-  output logic [5:0]                   mul1_paddr2,
+  output logic [PADDR_WIDTH-1:0]                   mul1_paddr1,
+  output logic [PADDR_WIDTH-1:0]                   mul1_paddr2,
   input  logic [31:0]                  mul1_pdata1,
   input  logic [31:0]                  mul1_pdata2,
 
@@ -39,8 +39,8 @@ import rv32i_types::*;
   input  logic [1:0]                   div1_rsqueue_ready_input  [DIV1_RES_Q_DEPTH],
   input  logic                         div1_rsqueue_valid_inputs [DIV1_RES_Q_DEPTH],
   input  logic                         div1_writeback_busy,
-  output logic [5:0]                   div1_paddr1,
-  output logic [5:0]                   div1_paddr2,
+  output logic [PADDR_WIDTH-1:0]                   div1_paddr1,
+  output logic [PADDR_WIDTH-1:0]                   div1_paddr2,
   input  logic [31:0]                  div1_pdata1,
   input  logic [31:0]                  div1_pdata2,
 
@@ -52,8 +52,8 @@ import rv32i_types::*;
   input  logic [1:0]                   br1_rsqueue_ready_input  [BR1_RES_Q_DEPTH],
   input  logic                         br1_rsqueue_valid_inputs [BR1_RES_Q_DEPTH],
   input  logic                         br1_writeback_busy,
-  output logic [5:0]                   br1_paddr1,
-  output logic [5:0]                   br1_paddr2,
+  output logic [PADDR_WIDTH-1:0]                   br1_paddr1,
+  output logic [PADDR_WIDTH-1:0]                   br1_paddr2,
   input  logic [31:0]                  br1_pdata1,
   input  logic [31:0]                  br1_pdata2,
 
@@ -269,10 +269,10 @@ import rv32i_types::*;
 
     //ALU1
     if(!alu1_writeback_busy && !alu1_rsqueue_empty) begin
-      for(integer i = ALU1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!alu1_can_pop && alu1_valids[i] && alu1_rs1_readys[i] && alu1_rs2_readys[i]) begin
+      for(integer unsigned i = ALU1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!alu1_can_pop && alu1_valids[i-1] && alu1_rs1_readys[i-1] && alu1_rs2_readys[i-1]) begin
           alu1_can_pop      = 1'b1;
-          alu1_index_to_pop = $clog2(ALU1_RES_Q_DEPTH)' (i); 
+          alu1_index_to_pop = $clog2(ALU1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -286,10 +286,10 @@ import rv32i_types::*;
 
     //MUL1
     if(!mul1_writeback_busy && !mul1_rsqueue_empty && mul1_finished) begin
-      for(integer i = MUL1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!mul1_can_pop && mul1_valids[i] && mul1_rs1_readys[i] && mul1_rs2_readys[i]) begin
+      for(integer unsigned i = MUL1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!mul1_can_pop && mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
           mul1_can_pop      = 1'b1;
-          mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i); 
+          mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -302,10 +302,10 @@ import rv32i_types::*;
 
     //DIV1
     if(!div1_writeback_busy && !div1_rsqueue_empty && div1_finished) begin
-      for(integer i = DIV1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!div1_can_pop && div1_valids[i] && div1_rs1_readys[i] && div1_rs2_readys[i]) begin
+      for(integer unsigned i = DIV1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!div1_can_pop && div1_valids[i-1] && div1_rs1_readys[i-1] && div1_rs2_readys[i-1]) begin
           div1_can_pop      = 1'b1;
-          div1_index_to_pop = $clog2(DIV1_RES_Q_DEPTH)' (i); 
+          div1_index_to_pop = $clog2(DIV1_RES_Q_DEPTH)' (i-1);  
         end
       end
     end
@@ -318,10 +318,10 @@ import rv32i_types::*;
 
     //BR1
     if(!br1_writeback_busy && !br1_rsqueue_empty) begin
-      for(integer i = BR1_RES_Q_DEPTH - 1; i >= 0; i--) begin  //choose oldest instruction
-        if(!br1_can_pop && br1_valids[i] && br1_rs1_readys[i] && br1_rs2_readys[i]) begin
+      for(integer unsigned i = BR1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
+        if(!br1_can_pop && br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
           br1_can_pop      = 1'b1;
-          br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i); 
+          br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i-1); 
         end
       end
     end
@@ -337,6 +337,7 @@ import rv32i_types::*;
   //                      ALU1
   // ===================================================
   always_comb begin : ALU1_OPERANDS
+    alu1_wb_out = '0;
 
     alu1_paddr1     = alu1_rsqueue_rdata.paddr1;
     alu1_paddr2     = '0;
@@ -368,13 +369,23 @@ import rv32i_types::*;
     alu1_wb_out.pdest     = alu1_rsqueue_rdata.pdest;
     alu1_wb_out.rd        = alu1_rsqueue_rdata.rd_addr;
     alu1_wb_out.rob_index = alu1_rsqueue_rdata.rob_index;
+
+    alu1_wb_out.order = alu1_rsqueue_rdata.order;
+    alu1_wb_out.instr = alu1_rsqueue_rdata.instr;
+    alu1_wb_out.rs1_addr = alu1_rsqueue_rdata.rs1_addr;
+    alu1_wb_out.rs2_addr = alu1_rsqueue_rdata.rs2_addr;
+    alu1_wb_out.rs1_rdata = alu1_pdata1;
+    alu1_wb_out.rs2_rdata = alu1_pdata2;
+    alu1_wb_out.pc = alu1_rsqueue_rdata.pc;
+    alu1_wb_out.pc_next = alu1_rsqueue_rdata.pc_next;
   end
 
   // ===================================================
   //                      BR1
   // ===================================================
   always_comb begin : BR1_OPERANDS
-
+    br1_wb_out = '0;
+    
     br1_paddr1      = br1_rsqueue_rdata.paddr1;
     br1_paddr2      = '0;
     cmp1_a          = br1_pdata1;
@@ -394,11 +405,21 @@ import rv32i_types::*;
       end
     end
 
-    br1_wb_out.valid     = br1_rsqueue_rdata.valid;
+    // br1_wb_out.valid     = br1_rsqueue_rdata.valid;
+    br1_wb_out.valid = '0;  // Just for cp1, will eventually change
     br1_wb_out.rd_v      = cmp1_out_router;
     br1_wb_out.pdest     = br1_rsqueue_rdata.pdest;
     br1_wb_out.rd        = br1_rsqueue_rdata.rd_addr;
     br1_wb_out.rob_index = br1_rsqueue_rdata.rob_index;
+
+    br1_wb_out.order = br1_rsqueue_rdata.order;
+    br1_wb_out.instr = br1_rsqueue_rdata.instr;
+    br1_wb_out.rs1_addr = br1_rsqueue_rdata.rs1_addr;
+    br1_wb_out.rs2_addr = br1_rsqueue_rdata.rs2_addr;
+    br1_wb_out.rs1_rdata = br1_pdata1;
+    br1_wb_out.rs2_rdata = br1_pdata2;
+    br1_wb_out.pc = br1_rsqueue_rdata.pc;
+    br1_wb_out.pc_next = br1_rsqueue_rdata.pc_next;
   end
 
   // ===================================================
@@ -458,8 +479,14 @@ import rv32i_types::*;
       end
     endcase
 
-    if(mul1_rsqueue_rdata.valid && !mul1_busy && !mul1_rsqueue_empty && mul1_rsqueue_rdata.rs1_ready && mul1_rsqueue_rdata.rs2_ready)
-      mul1_begin_pulse = 1'b1;
+    // if(mul1_rsqueue_rdata.valid && !mul1_busy && !mul1_rsqueue_empty && mul1_rsqueue_rdata.rs1_ready && mul1_rsqueue_rdata.rs2_ready)
+    if(!mul1_busy && !mul1_rsqueue_empty)
+      if(mul1_rsqueue_rdata.valid && mul1_rsqueue_rdata.rs1_ready && mul1_rsqueue_rdata.rs2_ready) begin
+        mul1_begin_pulse = 1'b1;
+      end
+      else begin
+        mul1_begin_pulse = 1'b0;
+      end
     else
       mul1_begin_pulse = 1'b0;
   end
@@ -479,6 +506,15 @@ import rv32i_types::*;
     else begin
       if(mul1_finished && remember_mul1_valid && !mul1_writeback_busy) begin
         mul1_wb_out.valid <= 1'b1;
+
+        mul1_wb_out.order <= mul1_rsqueue_rdata.order;
+        mul1_wb_out.instr <= mul1_rsqueue_rdata.instr;
+        mul1_wb_out.rs1_addr <= mul1_rsqueue_rdata.rs1_addr;
+        mul1_wb_out.rs2_addr <= mul1_rsqueue_rdata.rs2_addr;
+        mul1_wb_out.rs1_rdata <= mul1_pdata1;
+        mul1_wb_out.rs2_rdata <= mul1_pdata2;
+        mul1_wb_out.pc <= mul1_rsqueue_rdata.pc;
+        mul1_wb_out.pc_next <= mul1_rsqueue_rdata.pc_next;
 
         unique case(remember_mul1_op)
           sig_sig_lo: begin
@@ -559,8 +595,15 @@ import rv32i_types::*;
       end
     endcase
 
-    if(div1_rsqueue_rdata.valid && !div1_busy && !div1_rsqueue_empty && div1_rsqueue_rdata.rs1_ready && div1_rsqueue_rdata.rs2_ready)
-      div1_begin_pulse = 1'b1;
+    // if(div1_rsqueue_rdata.valid && !div1_busy && !div1_rsqueue_empty && div1_rsqueue_rdata.rs1_ready && div1_rsqueue_rdata.rs2_ready)
+    if(!div1_busy && !div1_rsqueue_empty) begin
+      if(div1_rsqueue_rdata.valid && div1_rsqueue_rdata.rs1_ready && div1_rsqueue_rdata.rs2_ready) begin
+        div1_begin_pulse = 1'b1;
+      end
+      else begin
+        div1_begin_pulse = 1'b0;
+      end
+    end
     else
       div1_begin_pulse = 1'b0;
   end
@@ -586,6 +629,15 @@ import rv32i_types::*;
     else begin
       if(div1_finished && remember_div1_valid && !div1_writeback_busy) begin
         div1_wb_out.valid <= 1'b1;
+
+        div1_wb_out.order <= div1_rsqueue_rdata.order;
+        div1_wb_out.instr <= div1_rsqueue_rdata.instr;
+        div1_wb_out.rs1_addr <= div1_rsqueue_rdata.rs1_addr;
+        div1_wb_out.rs2_addr <= div1_rsqueue_rdata.rs2_addr;
+        div1_wb_out.rs1_rdata <= div1_pdata1;
+        div1_wb_out.rs2_rdata <= div1_pdata2;
+        div1_wb_out.pc <= div1_rsqueue_rdata.pc;
+        div1_wb_out.pc_next <= div1_rsqueue_rdata.pc_next;
 
         unique case(remember_div1_op)
           sig_div: begin

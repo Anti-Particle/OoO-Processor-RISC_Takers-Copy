@@ -1,5 +1,6 @@
 module RAT
 import rv32i_types::*;
+import centralized_params::*;
 # (
     parameter NUM_P_REG = 64,
     parameter NUM_A_REG = 32
@@ -15,7 +16,7 @@ import rv32i_types::*;
 );
 
 logic ready[NUM_A_REG];
-logic [6:0] paddr[NUM_A_REG];
+logic [$clog2(NUM_P_REG)-1:0] paddr[NUM_A_REG];
 integer i;
 
 // Convert architectural registers to physical ones
@@ -31,17 +32,53 @@ always_ff @(posedge clk) begin
     // On reset, assign architectural registers to physical ones in order
     if (rst) begin
         for (i = 0; i < NUM_A_REG; ++i) begin
-            paddr[i] <= i;
+            // paddr[i] <= i[$clog2(NUM_P_REG)-1:0];
+            paddr[0]  <= 6'd0;
+            paddr[1]  <= 6'd1;
+            paddr[2]  <= 6'd2; 
+            paddr[3]  <= 6'd3;
+            paddr[4]  <= 6'd4;
+            paddr[5]  <= 6'd5;
+            paddr[6]  <= 6'd6;
+            paddr[7]  <= 6'd7;
+            paddr[8]  <= 6'd8;
+            paddr[9]  <= 6'd9;
+            paddr[10] <= 6'd10;
+            paddr[11] <= 6'd11;
+            paddr[12] <= 6'd12;
+            paddr[13] <= 6'd13;
+            paddr[14] <= 6'd14;
+            paddr[15] <= 6'd15;
+            paddr[16] <= 6'd16;
+            paddr[17] <= 6'd17;
+            paddr[18] <= 6'd18;
+            paddr[19] <= 6'd19;
+            paddr[20] <= 6'd20;
+            paddr[21] <= 6'd21;
+            paddr[22] <= 6'd22;
+            paddr[23] <= 6'd23;
+            paddr[24] <= 6'd24;
+            paddr[25] <= 6'd25;
+            paddr[26] <= 6'd26;
+            paddr[27] <= 6'd27;
+            paddr[28] <= 6'd28;
+            paddr[29] <= 6'd29;
+            paddr[30] <= 6'd30;
+            paddr[31] <= 6'd31;
+            // To avoid lint error
         end
-        for (i = 0; i < NUM_P_REG; ++i) begin
+        for (i = 0; i < NUM_A_REG; ++i) begin
             ready[i] <= 1'b1;
         end
     end
     else begin
         // Writes destination register and de-asserts ready
         if (rename_we) begin
+            if(rd_s != '0) begin
+            // special case - don't write to x0
             ready[rd_s] <= 1'b0;
             paddr[rd_s] <= prd_s;
+            end
         end
         // If writeback architectural address's correspoding physical address hasn't changed
         if (wb_we) begin

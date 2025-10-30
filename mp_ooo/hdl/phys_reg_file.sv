@@ -15,6 +15,7 @@ import rv32i_types::*;
 
 logic [31:0] data[FILE_SIZE];
 integer i;
+integer otherI;
 
 
 // Assiging Outputs for Resevoir queues
@@ -34,8 +35,8 @@ end
 // Writes to reg file
 always_ff @(posedge clk) begin
     if (rst) begin
-        for (i = 0; i < FILE_SIZE; ++i) begin
-            data[i] <= 32'b0;
+        for (otherI = 0; otherI < FILE_SIZE; ++otherI) begin
+            data[otherI] <= 32'b0;
         end
     end
     else begin

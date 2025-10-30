@@ -37,7 +37,7 @@ end
 
 always_ff @ (posedge clk) begin
     if (rst) begin
-        wptr <= 6'b111111;     // Mark free list full open rst       hardcoding for now, fix shortly
+        wptr <= DEPTH[ADDR_WIDTH:0];     // Mark free list full open rst       hardcoding for now, fix shortly
         //wptr <= '0; // If want to test commit even without allocating
         rptr <= '0;
         // for i = 0 to DEPTH - 1...

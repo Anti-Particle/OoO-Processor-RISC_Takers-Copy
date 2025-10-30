@@ -21,7 +21,7 @@ import centralized_params::*;
     input  logic             we,
     input  logic [WIDTH-1:0] wdata,
     input  logic             re,
-    output logic [ADDR_WIDTH:0] wptr_index,
+    output logic [ADDR_WIDTH-1:0] wptr_index,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
     output logic             empty
@@ -73,6 +73,6 @@ end
 assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
 assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
 assign empty = (wptr == rptr);
-assign wptr_index = wptr;
+assign wptr_index = wptr[ADDR_WIDTH-1:0];
 
 endmodule

@@ -18,6 +18,7 @@ import centralized_params::*;
 
   logic [31:0] pc;
   logic [31:0] pc_next;
+  logic [63:0] order;
 
   // Cache CPU side signals
   logic   [31:0]  ufp_addr;
@@ -31,8 +32,7 @@ import centralized_params::*;
   logic dfp_resp;
 
   // Instruction Queue signals
-  logic [31:0] instr;
-  logic [63:0] instruction_queue_i;
+  i_queue_t i_queue_input, i_queue_output;
   logic instruction_queue_empty;
   logic instr_valid;
 
@@ -52,23 +52,17 @@ import centralized_params::*;
   logic cache_mem_stall;
   logic issue_stall;
   logic rob_rn_stall;
-  logic rename_stall;
   logic decode_stall;
   logic fl_rn_stall;  // Free list is empty
-  logic stall_branch, stall_mem, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
+  logic stall_branch, stall_div, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
   logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
   rob_type rn_rob_input;  // Output from rename, struct with necessary fields set
-  assign rn_rob_input = '0; // until rename implemented
-  assign rn_rob_status = '0; // until rename implemented
 
   logic fl_rn_valid;  // Input into free list, set when trying to pop value from free list
   logic [PADDR_WIDTH-1:0] fl_rn_paddr;  // output from free list, paddr for rename to use
   
-  assign fl_rn_valid = '0;  // Until rename implemented
-  assign rename_stall = rob_rn_stall || fl_rn_stall;  // Could be other reasons that rename stalls?
-
   // Writeback signals
   logic [ROB_ADDR_WIDTH-1:0] wb_rob_index;
   logic wb_rob_status;
@@ -77,7 +71,7 @@ import centralized_params::*;
   logic wb_rd_status;
 
   // WB/ROB signals
-  logic [ROB_ADDR_WIDTH:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
+  logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
   logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
   rob_type commit_rob_output;  // Head of ROB
 
@@ -154,8 +148,6 @@ import centralized_params::*;
 
   cache_with_serdes cache(.*);
 
-  assign rn_is_reg_next = '0;
-
   always_comb begin
     if(rst) begin
       pc_next = pc;
@@ -171,6 +163,7 @@ import centralized_params::*;
       id_rn_reg <= '0;
       ex_wb_reg <= '0;
       rn_is_reg <= '0;
+      order <= '0;
     end
     else begin
       id_rn_reg <= id_rn_reg_next;
@@ -181,6 +174,7 @@ import centralized_params::*;
     end
       else begin
         pc <= pc_next;
+        order <= order + 'd1;
       end
     end
   end
@@ -194,36 +188,142 @@ import centralized_params::*;
     .fetch_stall(fetch_stall),
     .pc(pc),
     .pc_next(pc_next),
+    .order(order),
     
     // outputs
     .ufp_rmask(ufp_rmask),
     .ufp_addr(ufp_addr),
-    .instr(instr),
+    .i_queue_input(i_queue_input),
     .instr_valid(instr_valid),
     .cache_mem_stall(cache_mem_stall)
   );
 
-  assign instruction_queue_i = {instr, pc};
-
-  buffer_queue #(.WIDTH(64)) instruction_queue(
+  buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
     .clk(clk),
     .rst(rst),
     .we(instr_valid),
-    .wdata(instruction_queue_i),
+    .wdata(i_queue_input),
     .re(decode_valid),
-    .rdata(decode_instr),
+    .rdata(i_queue_output),
     .full(fetch_stall),
     .empty(instruction_queue_empty)
   );
 
-  assign decode_stall = ~instruction_queue_empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
+  assign decode_stall = instruction_queue_empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
 
   decode decode(
-    .instr(decode_instr[63:32]),
-    .pc(decode_instr[31:0]),  // change to instr_pc eventually
+    .i_queue_output(i_queue_output),
     .decode_stall(decode_stall),
     .decode_reg(id_rn_reg_next)
   );
+
+  logic [4:0] rn_rat_rs1_s, rn_rat_rs2_s;
+  logic [PADDR_WIDTH-1:0] rn_rat_prd_s;
+  logic [4:0] rn_rat_rd_s;
+  logic rn_RAT_we;
+  logic [PADDR_WIDTH-1:0] rn_rat_pr1_s, rn_rat_pr2_s;
+  logic rn_rat_pr1_r, rn_rat_pr2_r;
+
+
+  rename rename(
+    .decode_reg(id_rn_reg),
+    .free_reg(fl_rn_paddr), // from free list
+    .rob_rn_stall(rob_rn_stall),  // stall signals
+    .fl_rn_stall(fl_rn_stall),
+    .re(fl_rn_valid), // to free list
+    .rs1_s(rn_rat_rs1_s), // to rat
+    .rs2_s(rn_rat_rs2_s), // to rat
+    .rd_s(rn_rat_rd_s),
+    .prd_s(rn_rat_prd_s),
+    .RAT_we(rn_RAT_we), // to rat,
+    .pr1_s(rn_rat_pr1_s), // from rat
+    .pr2_s(rn_rat_pr2_s), // from rat
+    .pr1_r(rn_rat_pr1_r),
+    .pr2_r(rn_rat_pr2_r),
+    .rename_reg(rn_is_reg_next), // to dispatch
+    .rob_wenable(rn_rob_status),        // To ROB
+    .rob_wdata(rn_rob_input),
+    .rn_rob_index(rn_rob_index)
+  );
+
+  logic [4:0] wb_rd_rd;
+
+  RAT #(.NUM_P_REG(NUM_PHYS_REGS)) RAT (
+    .rst(rst),
+    .clk(clk),
+    .rename_we(rn_RAT_we),
+    .wb_we(wb_rd_status),
+    .pr1_r(rn_rat_pr1_r),
+    .pr2_r(rn_rat_pr2_r),
+    .wb_rd_s(wb_rd_rd),   // should be wb_rn_rd, need to add
+    .wb_prd_s(wb_rd_paddr),
+    .rs1_s(rn_rat_rs1_s),
+    .rs2_s(rn_rat_rs2_s),
+    .rd_s(rn_rat_rd_s),
+    .prd_s(rn_rat_prd_s),
+    .pr1_s(rn_rat_pr1_s),
+    .pr2_s(rn_rat_pr2_s)
+  );
+
+  logic [31:0] pdata1 [4];  
+  logic [31:0] pdata2 [4];  
+  logic [PADDR_WIDTH-1:0] paddr1[4];
+  logic [PADDR_WIDTH-1:0] paddr2[4];
+
+  logic [PADDR_WIDTH-1:0] alu1_paddr1;
+  logic [PADDR_WIDTH-1:0] alu1_paddr2;
+  logic [PADDR_WIDTH-1:0] mul1_paddr1;
+  logic [PADDR_WIDTH-1:0] mul1_paddr2;
+  logic [PADDR_WIDTH-1:0] div1_paddr1;
+  logic [PADDR_WIDTH-1:0] div1_paddr2;
+  logic [PADDR_WIDTH-1:0] br1_paddr1;
+  logic [PADDR_WIDTH-1:0] br1_paddr2;
+
+  logic [31:0]  br1_pdata1;
+  logic [31:0]  br1_pdata2;
+  logic [31:0]  div1_pdata1;
+  logic [31:0]  div1_pdata2;
+  logic [31:0]  mul1_pdata1;
+  logic [31:0]  mul1_pdata2;
+  logic [31:0]  alu1_pdata1;
+  logic [31:0]  alu1_pdata2;
+  logic br1_writeback_busy;
+  logic div1_writeback_busy;
+  logic mul1_writeback_busy;
+  logic alu1_writeback_busy;
+
+  assign alu1_pdata1 = pdata1[0];
+  assign alu1_pdata2 = pdata2[0];
+  assign mul1_pdata1 = pdata1[1];
+  assign mul1_pdata2 = pdata2[1];
+  assign div1_pdata1 = pdata1[2];
+  assign div1_pdata2 = pdata2[2];
+  assign br1_pdata1 = pdata1[3];
+  assign br1_pdata2 = pdata2[3];
+
+  assign paddr1[0] = alu1_paddr1;
+  assign paddr2[0] = alu1_paddr2;
+  assign paddr1[1] = mul1_paddr1;
+  assign paddr2[1] = mul1_paddr2;
+  assign paddr1[2] = div1_paddr1;
+  assign paddr2[2] = div1_paddr2;
+  assign paddr1[3] = br1_paddr1;
+  assign paddr2[3] = br1_paddr2;
+
+  PRF #(
+    .NUM_EXEC_UNITS(4),
+    .FILE_SIZE(NUM_PHYS_REGS)
+  ) PRF (   
+    .rst(rst),
+    .clk(clk),
+    .paddr1(paddr1),
+    .paddr2(paddr2),
+    .pdata1(pdata1),
+    .pdata2(pdata2),
+    .we(wb_rd_status),
+    .waddr(wb_rd_paddr),
+    .wdata(wb_rd_data)
+);
 
   //=========================================================================
   //        IN-ORDER ---> OUT_OF_ORDER
@@ -252,31 +352,18 @@ import centralized_params::*;
 
   // for lint
 
-  logic [31:0]  br1_pdata1;
-  logic [31:0]  br1_pdata2;
-  logic [31:0]  div1_pdata1;
-  logic [31:0]  div1_pdata2;
-  logic [31:0]  mul1_pdata1;
-  logic [31:0]  mul1_pdata2;
-  logic [31:0]  alu1_pdata1;
-  logic [31:0]  alu1_pdata2;
-  logic br1_writeback_busy;
-  logic div1_writeback_busy;
-  logic mul1_writeback_busy;
-  logic alu1_writeback_busy;
+  // Let 0 = alu1, 1 = mul1, 2 = div1, 3 = br1
 
-  assign br1_pdata1 = '0;
-  assign br1_pdata2 = '0;
-  assign div1_pdata1 = '0;
-  assign div1_pdata2 = '0;
-  assign mul1_pdata1 = '0;
-  assign mul1_pdata2 = '0;
-  assign alu1_pdata1 = '0;
-  assign alu1_pdata2 = '0;
   assign br1_writeback_busy = '0;
   assign div1_writeback_busy = '0;
   assign mul1_writeback_busy = '0;
   assign alu1_writeback_busy = '0;
+
+  ex_wb_t alu1_wb_out;
+  ex_wb_t mul1_wb_out;
+  ex_wb_t div1_wb_out;
+  ex_wb_t br1_wb_out;
+
 
   execute execute(
     .clk                       (clk),
@@ -293,6 +380,9 @@ import centralized_params::*;
     .alu1_pdata2(alu1_pdata2),
     .alu1_writeback_busy(alu1_writeback_busy),
 
+    .alu1_paddr1(alu1_paddr1),
+    .alu1_paddr2(alu1_paddr2),    
+
     .mul1_rsqueue_re           (mul1_rsqueue_re),
     .mul1_rsqueue_read_index   (mul1_rsqueue_read_index),
     .mul1_rsqueue_rdata        (mul1_rsqueue_rdata),
@@ -303,6 +393,9 @@ import centralized_params::*;
     .mul1_pdata1(mul1_pdata1),
     .mul1_pdata2(mul1_pdata2),
     .mul1_writeback_busy(mul1_writeback_busy),
+
+    .mul1_paddr1(mul1_paddr1),
+    .mul1_paddr2(mul1_paddr2), 
 
     .div1_rsqueue_re           (div1_rsqueue_re),
     .div1_rsqueue_read_index   (div1_rsqueue_read_index),
@@ -315,6 +408,9 @@ import centralized_params::*;
     .div1_pdata2(div1_pdata2),
     .div1_writeback_busy(div1_writeback_busy),
 
+    .div1_paddr1(div1_paddr1),
+    .div1_paddr2(div1_paddr2), 
+
     .br1_rsqueue_re            (br1_rsqueue_re),
     .br1_rsqueue_read_index   (br1_rsqueue_read_index),
     .br1_rsqueue_rdata         (br1_rsqueue_rdata),
@@ -324,7 +420,15 @@ import centralized_params::*;
 
     .br1_pdata1(br1_pdata1),
     .br1_pdata2(br1_pdata2),
-    .br1_writeback_busy(br1_writeback_busy)
+    .br1_writeback_busy(br1_writeback_busy),
+
+    .br1_paddr1(br1_paddr1),
+    .br1_paddr2(br1_paddr2), 
+
+    .alu1_wb_out(alu1_wb_out),
+    .mul1_wb_out(mul1_wb_out),
+    .div1_wb_out(div1_wb_out),
+    .br1_wb_out(br1_wb_out)
   );
 
   
@@ -418,15 +522,17 @@ import centralized_params::*;
   //=========================================================================
 
   ex_wb_bus ex_wb_bus(
-    .mult_out(mult_out),
-    .branch_out(branch_out),
-    .mem_out(mem_out),
-    .alu_out(alu_out),
+    .mul1_wb_out(mul1_wb_out),
+    .br1_wb_out(br1_wb_out),
+    .div1_wb_out(div1_wb_out),
+    .alu1_wb_out(alu1_wb_out),
     .stall_branch(stall_branch),
-    .stall_mem(stall_mem),
+    .stall_div(stall_div),
     .stall_alu(stall_alu),
     .ex_wb_reg_next(ex_wb_reg_next)
   );
+
+  rob_type rvfi_signals;
 
   writeback writeback (
     // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
@@ -434,13 +540,15 @@ import centralized_params::*;
     .wb_rob_index(wb_rob_index),  // Index into ROB
     .wb_rob_status(wb_rob_status),  // If high, then index into ROB and set status to rdy to commit
     .wb_rd_paddr(wb_rd_paddr), // p_addr information for wb_bus
-    .wb_rd_data(wb_rd_data), // data information for wb_bus
-    .wb_rd_status(wb_rd_status) // indicates that wb_bus contains valid information
+    .wb_rd_data(wb_rd_data), // data information for wb_bus -> goes to prf
+    .wb_rd_status(wb_rd_status), // indicates that wb_bus contains valid information
+    .wb_rd_rd(wb_rd_rd),
+    .rvfi_signals(rvfi_signals)
   );
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.status == 1'b1) begin
+    if(commit_rob_output.commit == 1'b1) begin
       commit_rob_status = 1'b1;
     end
     else begin
@@ -448,13 +556,14 @@ import centralized_params::*;
     end
   end
 
+
   indexing_buffer_queue #(.DEPTH(ROB_DEPTH), .WIDTH(ROB_WIDTH)) reorder_buffer(
     // Will need logic for index data depending on if changing status to "commit", setting branch taken/predicted, etc.
     .clk(clk),
     .rst(rst),
     .index(wb_rob_index),
     .index_enable(wb_rob_status),
-    .index_data(27'b1 << 20),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
+    .index_data(rvfi_signals),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
     .we(rn_rob_status),
     .wdata(rn_rob_input),
     .wptr_index(rn_rob_index),
@@ -496,5 +605,65 @@ rrat_regfile rrat(
     // first allocated in rename (and thus a spot in the free list was made available)
     // If empty - rename needs to wait until commit pushes entry
   );
+
+  
+// Monitor Signals
+
+    logic           monitor_valid;
+    logic   [63:0]  monitor_order;
+    logic   [31:0]  monitor_inst;
+    logic   [4:0]   monitor_rs1_addr;
+    logic   [4:0]   monitor_rs2_addr;
+    logic   [31:0]  monitor_rs1_rdata;
+    logic   [31:0]  monitor_rs2_rdata;
+    logic           monitor_regf_we;
+    logic   [4:0]   monitor_rd_addr;
+    logic   [31:0]  monitor_rd_wdata;
+    logic   [31:0]  monitor_pc_rdata;
+    logic   [31:0]  monitor_pc_wdata;
+    logic   [31:0]  monitor_mem_addr;
+    logic   [3:0]   monitor_mem_rmask;
+    logic   [3:0]   monitor_mem_wmask;
+    logic   [31:0]  monitor_mem_rdata;
+    logic   [31:0]  monitor_mem_wdata;
+
+    always_comb begin
+      if(commit_rob_status) begin
+        monitor_valid     = commit_rob_output.valid;
+        monitor_order     = commit_rob_output.order;
+        monitor_inst      = commit_rob_output.instr;
+        monitor_rs1_addr  = commit_rob_output.rs1_addr;
+        monitor_rs2_addr  = commit_rob_output.rs2_addr;
+        monitor_rs1_rdata = commit_rob_output.rs1_rdata;
+        monitor_rs2_rdata = commit_rob_output.rs2_rdata;
+        monitor_rd_addr   = commit_rob_output.rd;
+        monitor_rd_wdata  = commit_rob_output.rd_wdata;
+        monitor_pc_rdata  = commit_rob_output.pc;
+        monitor_pc_wdata  = commit_rob_output.pc_next;
+        monitor_mem_addr  = '0;
+        monitor_mem_rmask = '0;
+        monitor_mem_wmask = '0;
+        monitor_mem_rdata = '0;
+        monitor_mem_wdata = '0;
+      end
+      else begin
+        monitor_valid     = '0;
+        monitor_order     = '0;
+        monitor_inst      = '0;
+        monitor_rs1_addr  = '0;
+        monitor_rs2_addr  = '0;
+        monitor_rs1_rdata = '0;
+        monitor_rs2_rdata = '0;
+        monitor_rd_addr   = '0;
+        monitor_rd_wdata  = '0;
+        monitor_pc_rdata  = '0;
+        monitor_pc_wdata  = '0;
+        monitor_mem_addr  = '0;
+        monitor_mem_rmask = '0;
+        monitor_mem_wmask = '0;
+        monitor_mem_rdata = '0;
+        monitor_mem_wdata = '0;
+      end
+    end
 
 endmodule : cpu

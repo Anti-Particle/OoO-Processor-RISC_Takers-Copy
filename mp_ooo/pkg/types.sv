@@ -104,6 +104,13 @@ typedef enum logic [6:0] {
   } arith_funct7_t;
 
   typedef struct packed {
+    logic [31:0] instr;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [63:0] order;
+  } i_queue_t;
+
+  typedef struct packed {
     logic        valid;
     rv32i_opcode opcode;
     logic [31:0] pc;
@@ -116,6 +123,9 @@ typedef enum logic [6:0] {
     logic [4:0]  rs2;
     //logic [31:0] rs1_v;
     //logic [31:0] rs2_v;
+
+    logic [63:0] order;
+    logic [31:0] pc_next;
   } id_rn_t;
 
   typedef struct packed {
@@ -134,6 +144,13 @@ typedef enum logic [6:0] {
     logic [4:0]  rd;
     logic [4:0]  rs1;
     logic [4:0]  rs2;
+    logic pdest_ready;
+    logic paddr1_ready;
+    logic paddr2_ready;
+    logic [4:0] rob_index;
+
+    logic [63:0] order;
+    logic [31:0] pc_next;
   } rn_is_t;
 
   typedef enum logic [1:0] {
@@ -168,7 +185,8 @@ typedef enum logic [6:0] {
 
     //RVFI
     logic [63:0] order;
-    logic [31:0] inst;
+    logic [31:0] instr;
+    logic [31:0] pc_next;
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
@@ -205,7 +223,9 @@ typedef enum logic [6:0] {
 
     //RVFI
     logic [63:0] order;
-    logic [31:0] inst;
+    logic [31:0] pc_next;
+    logic [31:0] pc;
+    logic [31:0] instr;
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
@@ -237,7 +257,9 @@ typedef enum logic [6:0] {
 
     //RVFI
     logic [63:0] order;
-    logic [31:0] inst;
+    logic [31:0] instr;
+    logic [31:0] pc_next;
+    logic [31:0] pc;
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
@@ -269,7 +291,9 @@ typedef enum logic [6:0] {
 
     //RVFI
     logic [63:0] order;
-    logic [31:0] inst;
+    logic [31:0] instr;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
@@ -290,7 +314,6 @@ typedef enum logic [6:0] {
     logic [2:0]  cmp_operation;
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
-    logic [31:0] pc;
     logic [12:0] br_offset;
     logic [4:0] rob_index;
   } br_cmp_transaction_t;
@@ -298,10 +321,19 @@ typedef enum logic [6:0] {
 
   typedef struct packed {
     logic valid;
-    logic [31:0] rd_v;
-    logic [5:0]  pdest;  //rd paddr     5 or bits?   paddr vs pdest
+    logic [31:0] rd_v;    // output of funct unit
+    logic [5:0]  pdest;  
     logic [4:0]  rd;
     logic [4:0]  rob_index;
+
+    logic [63:0] order;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [4:0] rs1_addr;
+    logic [4:0] rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [31:0] instr;
   } ex_wb_t;
 
   typedef union packed {
@@ -341,14 +373,24 @@ typedef enum logic [6:0] {
   } instr_t;
 
   typedef struct packed {
+    logic commit;     
     logic [4:0] index;
     logic valid;
-    logic status;
     rv32i_opcode opcode;
     logic [5:0] pdest;
     logic [4:0] rd;
     logic br_pred;
     logic br_result;
+
+    logic [63:0] order;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [31:0] instr;
+    logic [4:0] rs1_addr;
+    logic [4:0] rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [31:0] rd_wdata;
   } rob_type;
 
 

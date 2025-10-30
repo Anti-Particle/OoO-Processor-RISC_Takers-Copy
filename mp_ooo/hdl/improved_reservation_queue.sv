@@ -21,6 +21,7 @@ import rv32i_types::*;
     input  logic [5:0]          paddr_index,
     input  logic                index_enable,
 
+    // Need these to be ready one clock cycle earlier
     output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
     output logic                valid_signals[DEPTH]
 );
@@ -68,25 +69,36 @@ always_comb begin
             end
         end
     end
+
+    //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
+    for(integer i = 0; i < DEPTH; i++) begin
+      valid_signals[i] = data[i][WIDTH-1];
+    end
+    ready_output = ready;
 end
 
 
 
 always_ff @(posedge clk) begin
     // On reset, assign architectural registers to physical ones in order
+    // Zero everything
     if (rst) begin
-        for (integer i = 0; i < DEPTH; ++i) begin
-            v[i] <= 1'b0;
-            data[i] <= '0;
-            ready[i] <= '0;
-        end
+        // for (integer i = 0; i < DEPTH; ++i) begin
+        //     v[i] <= 1'b0;
+        //     data[i] <= '0;
+        //     ready[i] <= '0;
+        // end
+        v <= '{default: '0};
+        data <= '{default: '0};
+        ready <= '{default: '0};
+        rdata <= '0;
     end
     else begin
         not_ready <= '0;
         // potentially pop
         if(re) begin
                 rdata <= data[read_index];
-                for(integer i = 0; i < DEPTH-1; i++) begin
+                for(integer unsigned i = 0; i < DEPTH-1; i++) begin
                     if(i >= int_read_index) begin
                     v[i] <= v[i+1];
                     ready[i] <= ready[i+1];
@@ -123,12 +135,6 @@ always_ff @(posedge clk) begin
                  end     
         end
         end
-    end
-    ready_output <= ready;
-
-    //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
-    for(integer i = 0; i < DEPTH; i++) begin
-      valid_signals[i] <= data[i][0];
     end
 end
 
