@@ -38,14 +38,12 @@ import centralized_params::*;
 
   // Decode signals
   logic [63:0] decode_instr;
-  logic decode_valid;
 
   // Stage registers
   id_rn_t id_rn_reg, id_rn_reg_next;
   rn_is_t rn_is_reg, rn_is_reg_next; // From Rename to Isuue
   //Issue -> Queues -> Exec pulls from Queues, no Pipeline Reg
   ex_wb_t ex_wb_reg, ex_wb_reg_next;
-  ex_wb_t mult_out, branch_out, mem_out, alu_out;   // Outputs of functional units, assume set at same clock cycle as when unit output is ready
 
   // Stall signals
   logic fetch_stall;
@@ -86,20 +84,6 @@ import centralized_params::*;
   assign ufp_wdata = '0;  // Not writing to cache
 
   assign dfp_resp = '0;
-  assign decode_valid = 1'b1; // For now assume can always, will not necessarily be true due to hardware (link to decode stall)
-  
-  assign mult_out = '0; // Will eventually be output of functional unit
-  // To test WB -> Commit
-  // always_comb begin
-  //   mult_out.valid = 1'b1;
-  //   mult_out.rd_v = 32'h0004;
-  //   mult_out.pdest = 6'b101010;
-  //   mult_out.rd = 5'b00011;
-  //   mult_out.rob_index = 5'b00000;
-  // end
-  assign branch_out = '0; // Will eventually be output of functional unit
-  assign mem_out = '0;  // Will eventually be output of functional unit
-  assign alu_out = '0;  // Will eventually be output of functional unit
 
   // Reservation Stations wires for Issue
   // ALU1
@@ -166,7 +150,12 @@ import centralized_params::*;
       order <= '0;
     end
     else begin
+      if(rob_rn_stall || fl_rn_stall) begin
+        id_rn_reg <= id_rn_reg;
+      end
+      else begin
       id_rn_reg <= id_rn_reg_next;
+      end
       ex_wb_reg <= ex_wb_reg_next;
       rn_is_reg <= rn_is_reg_next;
     if(cache_mem_stall) begin
@@ -203,17 +192,15 @@ import centralized_params::*;
     .rst(rst),
     .we(instr_valid),
     .wdata(i_queue_input),
-    .re(decode_valid),
+    .re((!fl_rn_stall) && (!rob_rn_stall)),
     .rdata(i_queue_output),
     .full(fetch_stall),
     .empty(instruction_queue_empty)
   );
 
-  assign decode_stall = instruction_queue_empty;  // Eventually use comb. logic if decode needs to stall for any reason (hardware full, etc.)
-
   decode decode(
     .i_queue_output(i_queue_output),
-    .decode_stall(decode_stall),
+    .decode_stall(instruction_queue_empty),
     .decode_reg(id_rn_reg_next)
   );
 
@@ -354,10 +341,10 @@ import centralized_params::*;
 
   // Let 0 = alu1, 1 = mul1, 2 = div1, 3 = br1
 
-  assign br1_writeback_busy = '0;
-  assign div1_writeback_busy = '0;
-  assign mul1_writeback_busy = '0;
-  assign alu1_writeback_busy = '0;
+  assign br1_writeback_busy = stall_branch;
+  assign div1_writeback_busy = stall_div;
+  assign mul1_writeback_busy = '0;    // Mul can always move to writeback when finished
+  assign alu1_writeback_busy = stall_alu;
 
   ex_wb_t alu1_wb_out;
   ex_wb_t mul1_wb_out;
