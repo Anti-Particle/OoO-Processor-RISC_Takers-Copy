@@ -120,8 +120,8 @@ import rv32i_types::*;
       alu_transaction.pc_next = rn_is_in.pc_next;
     end
     else if(imm_operation) begin
-      unique case({rn_is_in.funct3, rn_is_in.funct7})
-        {add, base_f7}: begin   //ADDI
+      unique case(rn_is_in.funct3)
+        add: begin   //ADDI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_add;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -143,7 +143,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {sll, base_f7}: begin   //SLLI
+        sll: begin   //SLLI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_sll;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -165,7 +165,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {sr, base_f7}: begin   //SRLI
+        sr: begin   //SRLI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_srl;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -187,7 +187,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;     
         end
-        {sr, sub_sra_f7}: begin   //SRAI
+        sr: begin   //SRAI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_sra;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -209,7 +209,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {axor, base_f7}: begin   //XORI
+        axor: begin   //XORI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_xor;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -231,7 +231,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {aor, base_f7}: begin   //ORI
+        aor: begin   //ORI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_or;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -253,7 +253,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {aand, base_f7}: begin   //ANDI
+        aand: begin   //ANDI
           alu_transaction.valid           = 1'b1;
           alu_transaction.alu_operation   = alu_and;
           alu_transaction.paddr1          = rn_is_in.paddr1;
@@ -275,7 +275,7 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        {slt, base_f7}: begin   //SLTI
+        slt: begin   //SLTI
           br_cmp_transaction.valid            = 1'b1;
           br_cmp_transaction.is_branch        = 1'b0; //cmp
           br_cmp_transaction.slt_type         = slti_oper;
@@ -295,7 +295,7 @@ import rv32i_types::*;
           br_cmp_transaction.pc = rn_is_in.pc;
           br_cmp_transaction.pc_next = rn_is_in.pc_next;
         end
-        {sltu, base_f7}: begin   //SLTIU
+        sltu: begin   //SLTIU
           br_cmp_transaction.valid            = 1'b1;
           br_cmp_transaction.is_branch        = 1'b0; //cmp
           br_cmp_transaction.slt_type         = sltiu_oper;
