@@ -165,20 +165,25 @@ import rv32i_types::*;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;
         end
-        sr: begin   //SRLI
+        sr: begin   //SRLI,//SRAI
           alu_transaction.valid           = 1'b1;
-          alu_transaction.alu_operation   = alu_srl;
+          
           alu_transaction.paddr1          = rn_is_in.paddr1;
           alu_transaction.rs1_ready       = rn_is_in.paddr1_ready;
           alu_transaction.paddr2          = '0;
           alu_transaction.pdest           = rn_is_in.pdest;
           alu_transaction.rd_addr         = rn_is_in.rd;
           alu_transaction.is_alu_imm      = 1'b1;
-          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm[11:0];
+          alu_transaction.alu_t_imm[4:0] = rn_is_in.imm[4:0];
           alu_transaction.is_auipc        = 1'b0;
           alu_transaction.is_lui          = 1'b0;
           alu_transaction.rob_index       = rn_is_in.rob_index;
           // alu_transaction.pc              = '0;
+
+          if(rn_is_in.funct7 == sub_sra_f7) //SRAI
+            alu_transaction.alu_operation   = alu_sra;
+          else                              //SRLI
+            alu_transaction.alu_operation   = alu_srl;
 
           alu_transaction.order = rn_is_in.order;
           alu_transaction.instr = rn_is_in.instr;
@@ -186,28 +191,6 @@ import rv32i_types::*;
           alu_transaction.rs2_addr = rn_is_in.rs2;
           alu_transaction.pc = rn_is_in.pc;
           alu_transaction.pc_next = rn_is_in.pc_next;     
-        end
-        sr: begin   //SRAI
-          alu_transaction.valid           = 1'b1;
-          alu_transaction.alu_operation   = alu_sra;
-          alu_transaction.paddr1          = rn_is_in.paddr1;
-          alu_transaction.rs1_ready       = rn_is_in.paddr1_ready;
-          alu_transaction.paddr2          = '0;
-          alu_transaction.pdest           = rn_is_in.pdest;
-          alu_transaction.rd_addr         = rn_is_in.rd;
-          alu_transaction.is_alu_imm      = 1'b1;
-          alu_transaction.alu_t_imm[11:0] = rn_is_in.imm[11:0];
-          alu_transaction.is_auipc        = 1'b0;
-          alu_transaction.is_lui          = 1'b0;
-          alu_transaction.rob_index       = rn_is_in.rob_index;
-          // alu_transaction.pc              = '0;
-
-          alu_transaction.order = rn_is_in.order;
-          alu_transaction.instr = rn_is_in.instr;
-          alu_transaction.rs1_addr = rn_is_in.rs1;
-          alu_transaction.rs2_addr = rn_is_in.rs2;
-          alu_transaction.pc = rn_is_in.pc;
-          alu_transaction.pc_next = rn_is_in.pc_next;
         end
         axor: begin   //XORI
           alu_transaction.valid           = 1'b1;
