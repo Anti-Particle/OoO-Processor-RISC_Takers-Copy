@@ -56,12 +56,14 @@ import rv32i_types::*;
   logic  alu_stall;
   logic  mul_stall;
   logic  div_stall;
+  logic br_stall;
 
   assign alu_stall = alu_transaction.valid && alu1_rsqueue_full;
   assign mul_stall = mul_transaction.valid && mul1_rsqueue_full;
   assign div_stall = div_transaction.valid && div1_rsqueue_full;
+  assign br_stall = br_cmp_transaction.valid && br1_rsqueue_full;
 
-  assign issue_stall = alu_stall || mul_stall || div_stall; 
+  assign issue_stall = alu_stall || mul_stall || div_stall || br_stall; 
   //can be optimized if compared individual bits of opcode
 
   
@@ -75,6 +77,7 @@ import rv32i_types::*;
     alu_transaction = '0;
     mul_transaction = '0;
     div_transaction = '0;
+    br_cmp_transaction = '0;
 
 
     if(lui_operation) begin   //LUI
@@ -281,7 +284,8 @@ import rv32i_types::*;
           br_cmp_transaction.slt_type         = slti_oper;
           br_cmp_transaction.cmp_operation    = blt;
           br_cmp_transaction.paddr1           = rn_is_in.paddr1;
-          alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          // alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          br_cmp_transaction.rs1_ready           = rn_is_in.paddr1_ready;
           br_cmp_transaction.paddr2           = '0;
           br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
           br_cmp_transaction.pdest            = rn_is_in.pdest;
@@ -301,7 +305,8 @@ import rv32i_types::*;
           br_cmp_transaction.slt_type         = sltiu_oper;
           br_cmp_transaction.cmp_operation    = bltu;
           br_cmp_transaction.paddr1           = rn_is_in.paddr1;
-          alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          // alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          br_cmp_transaction.rs1_ready           = rn_is_in.paddr1_ready;
           br_cmp_transaction.paddr2           = '0;
           br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
           br_cmp_transaction.pdest            = rn_is_in.pdest;
@@ -515,9 +520,11 @@ import rv32i_types::*;
           br_cmp_transaction.slt_type         = slt_oper;
           br_cmp_transaction.cmp_operation    = blt;
           br_cmp_transaction.paddr1           = rn_is_in.paddr1;
-          alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          // alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          br_cmp_transaction.rs1_ready           = rn_is_in.paddr1_ready;
           br_cmp_transaction.paddr2           = rn_is_in.paddr2;
-          alu_transaction.rs2_ready           = rn_is_in.paddr2_ready;
+          // alu_transaction.rs2_ready           = rn_is_in.paddr2_ready;
+          br_cmp_transaction.rs2_ready           = rn_is_in.paddr2_ready;
           br_cmp_transaction.br_cmp_imm[11:0] = '0;
           br_cmp_transaction.pdest            = rn_is_in.pdest;
           br_cmp_transaction.rob_index        = rn_is_in.rob_index;
@@ -536,9 +543,11 @@ import rv32i_types::*;
           br_cmp_transaction.slt_type         = sltu_oper;
           br_cmp_transaction.cmp_operation    = bltu;
           br_cmp_transaction.paddr1           = rn_is_in.paddr1;
-          alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          // alu_transaction.rs1_ready           = rn_is_in.paddr1_ready;
+          br_cmp_transaction.rs1_ready           = rn_is_in.paddr1_ready;
           br_cmp_transaction.paddr2           = rn_is_in.paddr2;
-          alu_transaction.rs2_ready           = rn_is_in.paddr2_ready;
+          // alu_transaction.rs2_ready           = rn_is_in.paddr2_ready;
+          br_cmp_transaction.rs2_ready           = rn_is_in.paddr2_ready;
           br_cmp_transaction.br_cmp_imm[11:0] = '0;
           br_cmp_transaction.pdest            = rn_is_in.pdest;
           br_cmp_transaction.rob_index        = rn_is_in.rob_index;
@@ -707,12 +716,14 @@ import rv32i_types::*;
     alu1_rsqueue_wdata = alu_transaction;
     mul1_rsqueue_wdata = mul_transaction;
     div1_rsqueue_wdata = div_transaction;
+    br1_rsqueue_wdata = br_cmp_transaction;
 
     alu1_rsqueue_we = alu_transaction.valid && !alu1_rsqueue_full;
     mul1_rsqueue_we = mul_transaction.valid && !mul1_rsqueue_full;
     div1_rsqueue_we = div_transaction.valid && !div1_rsqueue_full;
+    br1_rsqueue_we = br_cmp_transaction.valid && !br1_rsqueue_full;
     
-    br1_rsqueue_we     = '0;
+    //br1_rsqueue_we     = '0;
 
   end
 

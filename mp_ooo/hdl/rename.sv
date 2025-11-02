@@ -63,7 +63,13 @@ always_comb begin
             
             
             rename_reg.paddr1_ready = pr1_r;
+            if(pr1_s == '0) begin
+                rename_reg.paddr1_ready = 1'b1;
+            end
             rename_reg.paddr2_ready = pr2_r;
+            if(pr2_s == '0) begin
+                rename_reg.paddr2_ready = 1'b1;
+            end
 
             rename_reg.rd = decode_reg.rd;
             rename_reg.rs1 = decode_reg.rs1;

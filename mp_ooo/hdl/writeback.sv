@@ -25,12 +25,7 @@ import centralized_params::*;
         wb_rob_index = ex_wb_reg.rob_index;
         wb_rob_status = 1'b1;
         wb_rd_paddr = ex_wb_reg.pdest;
-        if(ex_wb_reg.rd == '0) begin
-          wb_rd_data = '0;
-        end
-        else begin
-          wb_rd_data = ex_wb_reg.rd_v;
-        end
+        wb_rd_data = ex_wb_reg.rd_v;
         wb_rd_status = 1'b1;
         wb_rd_rd = ex_wb_reg.rd;
 

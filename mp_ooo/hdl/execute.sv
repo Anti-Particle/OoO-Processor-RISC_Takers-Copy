@@ -405,8 +405,8 @@ import rv32i_types::*;
       end
     end
 
-    // br1_wb_out.valid     = br1_rsqueue_rdata.valid;
-    br1_wb_out.valid = '0;  // Just for cp1, will eventually change
+    br1_wb_out.valid     = br1_rsqueue_rdata.valid;
+    // br1_wb_out.valid = '0;  // Just for cp1, will eventually change
     br1_wb_out.rd_v      = cmp1_out_router;
     br1_wb_out.pdest     = br1_rsqueue_rdata.pdest;
     br1_wb_out.rd        = br1_rsqueue_rdata.rd_addr;
