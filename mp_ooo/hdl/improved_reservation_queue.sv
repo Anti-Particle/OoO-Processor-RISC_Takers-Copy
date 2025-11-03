@@ -17,6 +17,7 @@ import rv32i_types::*;
     
     output logic                full,
     output logic                not_ready,
+    output logic                empty,
 
     input  logic [5:0]          paddr_index,
     input  logic                index_enable,
@@ -40,6 +41,14 @@ assign int_read_index[ADDR_WIDTH-1:0] = read_index;
 assign int_read_index[31:ADDR_WIDTH] = '0;
 
 
+always_comb begin
+    empty = 1'b1;
+    for(integer i = 0; i < DEPTH; i++) begin
+        if(v[i] != '0) begin
+            empty = 1'b0;
+        end
+    end
+end
 
 // always comb logic to select potential read pointer and potential write pointer (use for loop)
 always_comb begin
@@ -103,12 +112,21 @@ always_ff @(posedge clk) begin
 
             
             rdata <= data[read_index];
+
+            // if i[size:0] == 
             
-                for(integer unsigned i = 0; i < DEPTH-1; i++) begin
+                for(integer unsigned i = 0; i < DEPTH; i++) begin
                     if(i >= int_read_index) begin
-                    v[i] <= v[i+1];
-                    ready[i] <= ready[i+1];
-                    data[i] <= data[i+1];
+                    if(i == DEPTH-1) begin
+                        v[i] <= '0;
+                        ready[i] <= '0;
+                        data[i] <= '0;
+                    end
+                    else begin
+                        v[i] <= v[i+1];
+                        ready[i] <= ready[i+1];
+                        data[i] <= data[i+1];
+                    end
                     end
                 end
             
