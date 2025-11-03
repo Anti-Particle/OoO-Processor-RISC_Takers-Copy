@@ -1,5 +1,6 @@
 module indexing_buffer_queue
 import centralized_params::*;
+import rv32i_types::*;
 #(
     parameter   DEPTH = 16,
     parameter   WIDTH = 32,
@@ -31,6 +32,14 @@ logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
 logic [WIDTH-1 : 0] queue_next[DEPTH];
+
+rob_type rob_type_debug[DEPTH];
+
+always_comb begin
+    for(integer i = 0; i < DEPTH; i++) begin
+        rob_type_debug[i] = queue[i];
+    end
+end
   
 always_comb begin
     wptr_next = wptr;
