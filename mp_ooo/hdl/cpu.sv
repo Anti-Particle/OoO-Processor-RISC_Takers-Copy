@@ -434,7 +434,7 @@ import centralized_params::*;
     .rdata         (alu1_rsqueue_rdata),
 
     .full          (alu1_rsqueue_full), //Issue
-    .empty     (alu1_rsqueue_empty), //Execute
+    .not_ready     (alu1_rsqueue_empty), //Execute
 
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rd_status), //Writeback - Needs changed
@@ -458,7 +458,7 @@ import centralized_params::*;
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rd_status), //Writeback - Needs changed
     .full          (mul1_rsqueue_full),
-    .empty     (mul1_rsqueue_empty),
+    .not_ready     (mul1_rsqueue_empty),
     .ready_output  (mul1_rsqueue_ready_output),
     .valid_signals (mul1_rsqueue_valid_outputs)
   );
@@ -476,7 +476,7 @@ import centralized_params::*;
     .rdata         (div1_rsqueue_rdata),
     .read_index     (div1_rsqueue_read_index),
     .full          (div1_rsqueue_full),
-    .empty     (div1_rsqueue_empty),
+    .not_ready     (div1_rsqueue_empty),
     .ready_output  (div1_rsqueue_ready_output),
     .valid_signals (div1_rsqueue_valid_outputs),
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
@@ -496,7 +496,7 @@ import centralized_params::*;
     .read_index     (br1_rsqueue_read_index),
     .rdata         (br1_rsqueue_rdata),
     .full          (br1_rsqueue_full),
-    .empty     (br1_rsqueue_empty),
+    .not_ready     (br1_rsqueue_empty),
     .ready_output  (br1_rsqueue_ready_output),
     .valid_signals (br1_rsqueue_valid_outputs),
 
