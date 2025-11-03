@@ -25,7 +25,7 @@ _start:
         addi x7,  x0,  2        # +2
 
         ########################################################
-        # 1️⃣ Fill MUL reservation queue
+        # 1 Fill MUL reservation queue
         # (Assume depth=4 → one extra triggers full stall)
         ########################################################
         mul     x10, x1, x2      # 10 * -10 = -100
@@ -35,7 +35,7 @@ _start:
         mul     x14, x6, x7      # pushes queue full
 
         ########################################################
-        # 2️⃣ Fill DIV reservation queue
+        # 2 Fill DIV reservation queue
         ########################################################
         div     x15, x1, x6      # 10 / 3 = 3
         divu    x16, x1, x7      # 10 / 2 = 5
@@ -55,7 +55,7 @@ _start:
         nop
 
         ########################################################
-        # 3️⃣ Simultaneous finish: interleave MUL & DIV
+        # 3 Simultaneous finish: interleave MUL & DIV
         ########################################################
         mul     x20, x6, x7      # 3*2
         div     x21, x6, x7      # 3/2 → expect 1
@@ -64,7 +64,7 @@ _start:
         divu    x24, x6, x7      # unsigned pair with same timing
 
         ########################################################
-        # 4️⃣ Edge cases
+        # 4 Edge cases
         ########################################################
         div     x25, x1, x5      # 10 / 0  -> -1
         rem     x26, x1, x5      # 10 % 0  -> 10
@@ -74,7 +74,7 @@ _start:
         remu    x30, x2, x4
 
         ########################################################
-        # 5️⃣ Drain pipeline
+        # 5 Drain pipeline
         ########################################################
 done:
         addi x0, x0, 0           # NOP
