@@ -21,10 +21,23 @@ integer i;
 
 // Convert architectural registers to physical ones
 always_comb begin
-    pr1_s = paddr[rs1_s];
-    pr2_s = paddr[rs2_s];
-    pr1_r = ready[rs1_s];
-    pr2_r = ready[rs2_s];
+    // using forwading logic
+    if(rs1_s == wb_rd_s) begin
+        pr1_s = wb_prd_s;
+        pr1_r = 1'b1;
+    end
+    else begin
+        pr1_s = paddr[rs1_s];
+        pr1_r = ready[rs1_s];
+    end
+    if(rs2_s == wb_rd_s) begin
+        pr2_s = wb_prd_s;
+        pr2_r = 1'b1;
+    end
+    else begin
+        pr2_s = paddr[rs2_s];
+        pr2_r = ready[rs2_s];
+    end
 end
 
 
