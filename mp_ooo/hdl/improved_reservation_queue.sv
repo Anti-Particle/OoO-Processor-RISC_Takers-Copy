@@ -163,9 +163,11 @@ always_ff @(posedge clk) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready
+                    data[i][WIDTH-2] <= 1'b1;
                 end
                 else if(set_ready[i][1] == 1'b1) begin
                     ready[i][1] <= 1'b1;        // rs2_ready
+                    data[i][WIDTH-3] <= 1'b1;
                  end     
         end
         end
