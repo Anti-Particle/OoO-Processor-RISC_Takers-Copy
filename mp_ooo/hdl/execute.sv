@@ -272,6 +272,27 @@ import rv32i_types::*;
   end
 
 
+  logic alu1_was_busy;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      alu1_was_busy <= 1'b0;
+    else if(alu1_writeback_busy)
+      alu1_was_busy <= 1'b1;
+    else if(!alu1_writeback_busy && alu1_was_busy)
+      alu1_was_busy <= 1'b0;
+  end
+
+  alu_transaction_t alu1_rsdata_hold;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      alu1_rsdata_hold <= '0;
+    else if(alu1_writeback_busy)
+      alu1_rsdata_hold <= alu1_rsqueue_rdata;
+  end
+
+
   always_comb begin : POPPING_FROM_QUEUES
 
     alu1_can_pop      = 1'b0;
@@ -361,48 +382,53 @@ import rv32i_types::*;
   // ===================================================
   //                      ALU1
   // ===================================================
+
+  alu_transaction_t alu1_correct_rdata;
+
+  assign alu1_correct_rdata = alu1_was_busy ? alu1_rsdata_hold : alu1_rsqueue_rdata;
+
   always_comb begin : ALU1_OPERANDS
     alu1_wb_out = '0;
 
-    alu1_paddr1     = alu1_rsqueue_rdata.paddr1;
+    alu1_paddr1     = alu1_correct_rdata.paddr1;
     alu1_paddr2     = '0;
     alu1_a          = alu1_pdata1;
     alu1_b          = '0;
-    alu1_op         = alu1_rsqueue_rdata.alu_operation;
+    alu1_op         = alu1_correct_rdata.alu_operation;
     alu1_out_router = '0;
 
-    if(alu1_rsqueue_rdata.is_lui) begin
-      alu1_out_router = {(alu1_rsqueue_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
+    if(alu1_correct_rdata.is_lui) begin
+      alu1_out_router = {(alu1_correct_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
     end
-    else if(alu1_rsqueue_rdata.is_auipc) begin
-      alu1_out_router = alu1_rsqueue_rdata.pc + {(alu1_rsqueue_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
+    else if(alu1_correct_rdata.is_auipc) begin
+      alu1_out_router = alu1_correct_rdata.pc + {(alu1_correct_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
     end
-    else if(alu1_rsqueue_rdata.is_alu_imm) begin
-      alu1_b  = {{20{alu1_rsqueue_rdata.alu_t_imm[11]}}, alu1_rsqueue_rdata.alu_t_imm[11:0]}; 
+    else if(alu1_correct_rdata.is_alu_imm) begin
+      alu1_b  = {{20{alu1_correct_rdata.alu_t_imm[11]}}, alu1_correct_rdata.alu_t_imm[11:0]}; 
       //Change for SHIFTS if illegal instructions will be allowed
 
       alu1_out_router = alu1_out;
     end
     else begin
-      alu1_paddr2     = alu1_rsqueue_rdata.paddr2;
+      alu1_paddr2     = alu1_correct_rdata.paddr2;
       alu1_b          = alu1_pdata2;
       alu1_out_router = alu1_out;
     end
 
-    alu1_wb_out.valid     = alu1_rsqueue_rdata.valid;
+    alu1_wb_out.valid     = alu1_correct_rdata.valid;
     alu1_wb_out.rd_v      = alu1_out_router;
-    alu1_wb_out.pdest     = alu1_rsqueue_rdata.pdest;
-    alu1_wb_out.rd        = alu1_rsqueue_rdata.rd_addr;
-    alu1_wb_out.rob_index = alu1_rsqueue_rdata.rob_index;
+    alu1_wb_out.pdest     = alu1_correct_rdata.pdest;
+    alu1_wb_out.rd        = alu1_correct_rdata.rd_addr;
+    alu1_wb_out.rob_index = alu1_correct_rdata.rob_index;
 
-    alu1_wb_out.order = alu1_rsqueue_rdata.order;
-    alu1_wb_out.instr = alu1_rsqueue_rdata.instr;
-    alu1_wb_out.rs1_addr = alu1_rsqueue_rdata.rs1_addr;
-    alu1_wb_out.rs2_addr = alu1_rsqueue_rdata.rs2_addr;
+    alu1_wb_out.order = alu1_correct_rdata.order;
+    alu1_wb_out.instr = alu1_correct_rdata.instr;
+    alu1_wb_out.rs1_addr = alu1_correct_rdata.rs1_addr;
+    alu1_wb_out.rs2_addr = alu1_correct_rdata.rs2_addr;
     alu1_wb_out.rs1_rdata = alu1_pdata1;
     alu1_wb_out.rs2_rdata = alu1_pdata2;
-    alu1_wb_out.pc = alu1_rsqueue_rdata.pc;
-    alu1_wb_out.pc_next = alu1_rsqueue_rdata.pc_next;
+    alu1_wb_out.pc = alu1_correct_rdata.pc;
+    alu1_wb_out.pc_next = alu1_correct_rdata.pc_next;
   end
 
   // ===================================================
