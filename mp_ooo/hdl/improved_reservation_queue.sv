@@ -73,7 +73,7 @@ always_comb begin
             if(data[i][WIDTH-4:WIDTH-9] == paddr_index) begin        // paddr1 == paddr_index
                 set_ready[i][0] = 1'b1;
             end
-            else if(data[i][WIDTH-11:WIDTH-16] == paddr_index) begin    // paddr2 == paddr_index
+            if(data[i][WIDTH-11:WIDTH-16] == paddr_index) begin    // paddr2 == paddr_index
                 set_ready[i][1] = 1'b1;
             end
         end
@@ -166,7 +166,7 @@ always_ff @(posedge clk) begin
                     ready[i][0] <= 1'b1;        //rs1_ready
                     data[i][WIDTH-2] <= 1'b1;
                 end
-                else if(set_ready[i][1] == 1'b1) begin
+                if(set_ready[i][1] == 1'b1) begin
                     ready[i][1] <= 1'b1;        // rs2_ready
                     data[i][WIDTH-3] <= 1'b1;
                  end     
