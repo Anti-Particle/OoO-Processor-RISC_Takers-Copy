@@ -66,8 +66,14 @@ always_comb begin
             if(pr1_s == '0) begin
                 rename_reg.paddr1_ready = 1'b1;
             end
+            else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
+                rename_reg.paddr1_ready = 1'b1;
+            end
             rename_reg.paddr2_ready = pr2_r;
             if(pr2_s == '0) begin
+                rename_reg.paddr2_ready = 1'b1;
+            end
+            else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
                 rename_reg.paddr2_ready = 1'b1;
             end
 

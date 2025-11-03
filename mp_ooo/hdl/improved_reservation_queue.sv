@@ -97,7 +97,13 @@ always_ff @(posedge clk) begin
         not_ready <= '0;
         // potentially pop
         if(re) begin
-                rdata <= data[read_index];
+
+            // Review below
+
+
+            
+            rdata <= data[read_index];
+            
                 for(integer unsigned i = 0; i < DEPTH-1; i++) begin
                     if(i >= int_read_index) begin
                     v[i] <= v[i+1];
@@ -105,9 +111,19 @@ always_ff @(posedge clk) begin
                     data[i] <= data[i+1];
                     end
                 end
+            
+                // rdata <= data[read_index];
+                // for(integer unsigned i = DEPTH - 1; i > 0; i--) begin
+                //     if(i > int_read_index) begin
+                //     v[i-1] <= v[i];
+                //     ready[i-1] <= ready[i];
+                //     data[i-1] <= data[i];
+                //     end
+                // end
             end
         else begin
             not_ready <= 1'b0;
+            rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
         if(we) begin

@@ -41,6 +41,9 @@ always_ff @ (posedge clk) begin
         //wptr <= '0; // If want to test commit even without allocating
         rptr <= '0;
         // for i = 0 to DEPTH - 1...
+        
+        // for loop
+        // = DEPTH'(i)
         queue[0]  <= 6'd32; 
         queue[1]  <= 6'd33;  
         queue[2]  <= 6'd34;  
