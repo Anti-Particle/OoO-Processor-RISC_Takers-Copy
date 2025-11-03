@@ -45,7 +45,7 @@ _start:
 
         nop
         nop
-        nop
+        nop #20
         nop
         nop
         nop
@@ -60,7 +60,7 @@ _start:
         mul     x20, x6, x7      # 3*2
         div     x21, x6, x7      # 3/2 → expect 1
         rem     x22, x6, x7      # 3%2 → 1
-        mul     x23, x7, x6      # 2*3  → triggers same-cycle finish
+        mul     x23, x7, x6      # 2*3  → triggers same-cycle finish   #31
         divu    x24, x6, x7      # unsigned pair with same timing
 
         ########################################################
