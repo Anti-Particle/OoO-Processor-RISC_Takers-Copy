@@ -66,7 +66,6 @@ import centralized_params::*;
   logic wb_rob_status;
   logic [PADDR_WIDTH-1:0] wb_rd_paddr;
   logic [31:0] wb_rd_data;
-  logic wb_rd_status;
 
   // WB/ROB signals
   logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
@@ -130,6 +129,11 @@ import centralized_params::*;
   logic div1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
   logic br1_rsqueue_valid_outputs [ALU1_RES_Q_DEPTH];
 
+  // WB
+
+  logic [4:0] wb_rd_rd;
+  logic wb_rd_status;
+
   cache_with_serdes cache(.*);
 
   always_comb begin
@@ -162,11 +166,17 @@ import centralized_params::*;
       ex_wb_reg <= ex_wb_reg_next;
       if(issue_stall) begin
         rn_is_reg <= rn_is_reg;
+        if(wb_rd_status && wb_rd_rd == rn_is_reg.rs1) begin
+          rn_is_reg.paddr1_ready <= 1'b1;
+        end
+        if(wb_rd_status && wb_rd_rd == rn_is_reg.rs2) begin
+          rn_is_reg.paddr2_ready <= 1'b1;
+        end
       end 
       else begin
       rn_is_reg <= rn_is_reg_next;
       end
-    if(cache_mem_stall) begin
+    if(cache_mem_stall || fetch_stall) begin
       pc <= pc;
     end
       else begin
@@ -239,10 +249,11 @@ import centralized_params::*;
     .rename_reg(rn_is_reg_next), // to dispatch
     .rob_wenable(rn_rob_status),        // To ROB
     .rob_wdata(rn_rob_input),
-    .rn_rob_index(rn_rob_index)
+    .rn_rob_index(rn_rob_index),
+    .ex_wb_status(wb_rd_status),
+    .ex_wb_rd(wb_rd_rd)
   );
 
-  logic [4:0] wb_rd_rd;
 
   RAT #(.NUM_P_REG(NUM_PHYS_REGS)) RAT (
     .rst(rst),
@@ -343,7 +354,9 @@ import centralized_params::*;
     .br1_rsqueue_wdata (br1_rsqueue_wdata),
     .br1_rsqueue_full  (br1_rsqueue_full),
 
-    .issue_stall        (issue_stall)
+    .issue_stall        (issue_stall),
+    .wb_rd_status(wb_rd_status),
+    .wb_rd_rd(wb_rd_rd)
   );
 
   // for lint
