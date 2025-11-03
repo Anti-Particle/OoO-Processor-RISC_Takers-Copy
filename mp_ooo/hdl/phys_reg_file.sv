@@ -40,9 +40,7 @@ always_ff @(posedge clk) begin
         end
     end
     else begin
-        if(waddr != '0) begin
-            if (we) data[waddr] <= wdata;
-        end
+        if (we) data[waddr] <= wdata;
     end
 end
 

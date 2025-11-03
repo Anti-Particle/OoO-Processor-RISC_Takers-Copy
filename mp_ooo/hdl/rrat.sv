@@ -50,7 +50,7 @@ import centralized_params::*;
           data[29] <= 6'd29;
           data[30] <= 6'd30;
           data[31] <= 6'd31;
-      end else if (rrat_enable && (rd != 5'd0)) begin
+      end else if (rrat_enable) begin
           data[rd] <= new_paddr;
       end
   end

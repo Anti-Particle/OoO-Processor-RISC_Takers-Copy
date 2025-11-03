@@ -33,6 +33,8 @@ logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
 logic [WIDTH-1 : 0] queue_next[DEPTH];
 
+
+
 rob_type rob_type_debug[DEPTH];
 
 always_comb begin
@@ -65,7 +67,7 @@ always_comb begin
     end
 
     if(re) begin
-        queue_next[rptr] = '0;
+        queue_next[rptr[ADDR_WIDTH-1:0]] = '0;
     end
 end
 

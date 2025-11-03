@@ -22,7 +22,11 @@ integer i;
 // Convert architectural registers to physical ones
 always_comb begin
     // using forwading logic
-    if(rs1_s == wb_rd_s) begin
+    if(rs1_s == '0) begin
+        pr1_s = '0;
+        pr1_r = 1'b1;
+    end
+    else if(rs1_s == wb_rd_s) begin
         pr1_s = wb_prd_s;
         pr1_r = 1'b1;
     end
@@ -30,7 +34,11 @@ always_comb begin
         pr1_s = paddr[rs1_s];
         pr1_r = ready[rs1_s];
     end
-    if(rs2_s == wb_rd_s) begin
+    if(rs2_s == '0) begin
+        pr2_s = '0;
+        pr2_r = 1'b1;
+    end
+    else if(rs2_s == wb_rd_s) begin
         pr2_s = wb_prd_s;
         pr2_r = 1'b1;
     end
@@ -87,11 +95,8 @@ always_ff @(posedge clk) begin
     else begin
         // Writes destination register and de-asserts ready
         if (rename_we) begin
-            if(rd_s != '0) begin
-            // special case - don't write to x0
             ready[rd_s] <= 1'b0;
             paddr[rd_s] <= prd_s;
-            end
         end
         // If writeback architectural address's correspoding physical address hasn't changed
         if (wb_we) begin
