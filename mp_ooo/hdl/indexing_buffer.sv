@@ -54,6 +54,10 @@ always_comb begin
     if(index_enable) begin
         queue_next[index] = queue_next[index] | index_data;
     end
+
+    if(re) begin
+        queue_next[rptr] = '0;
+    end
 end
 
 always_ff @ (posedge clk) begin
