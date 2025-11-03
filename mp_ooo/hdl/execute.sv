@@ -474,7 +474,12 @@ import rv32i_types::*;
 
     alu1_paddr1     = alu1_correct_rdata.paddr1;
     alu1_paddr2     = '0;
-    alu1_a          = alu1_pdata1;
+    if(alu1_rsqueue_rdata.rs1_addr == '0) begin
+      alu1_a = '0;
+    end
+    else begin
+      alu1_a          = alu1_pdata1;
+    end
     alu1_b          = '0;
     alu1_op         = alu1_correct_rdata.alu_operation;
     alu1_out_router = '0;
@@ -493,7 +498,12 @@ import rv32i_types::*;
     end
     else begin
       alu1_paddr2     = alu1_correct_rdata.paddr2;
-      alu1_b          = alu1_pdata2;
+      if(alu1_rsqueue_rdata.rs2_addr == '0) begin
+        alu1_b = '0;
+      end
+      else begin
+        alu1_b          = alu1_pdata2;
+      end
       alu1_out_router = alu1_out;
     end
 
@@ -521,7 +531,12 @@ import rv32i_types::*;
     
     br1_paddr1      = br1_correct_rdata.paddr1;
     br1_paddr2      = '0;
-    cmp1_a          = br1_pdata1;
+    if(br1_rsqueue_rdata.rs1_addr == '0) begin
+      cmp1_a = '0;
+    end
+    else begin
+      cmp1_a          = br1_pdata1;
+    end
     cmp1_b          = '0;
     cmp1_op         = br1_correct_rdata.cmp_operation;
     cmp1_out_router = '0;
@@ -533,7 +548,12 @@ import rv32i_types::*;
       end
       else if(br1_correct_rdata.slt_type == slt_oper || br1_correct_rdata.slt_type == sltu_oper) begin
         br1_paddr2      = br1_correct_rdata.paddr2;
-        cmp1_b          = br1_pdata2;
+        if(br1_rsqueue_rdata.rs2_addr == '0) begin
+          cmp1_b = '0;
+        end
+        else begin
+          cmp1_b          = br1_pdata2;
+        end
         cmp1_out_router = {{31{1'b0}}, cmp1_out};
       end
     end
@@ -590,8 +610,18 @@ import rv32i_types::*;
   always_comb begin : MUL1_OPERANDS
     mul1_paddr1 = mul1_correct_rdata.paddr1;
     mul1_paddr2 = mul1_correct_rdata.paddr2;
-    mul1_a[31:0] = mul1_pdata1;
+    if(mul1_rsqueue_rdata.rs1_addr == '0) begin 
+      mul1_a[31:0] = '0;
+    end
+    else begin
+     mul1_a[31:0] = mul1_pdata1;
+    end
+    if(mul1_rsqueue_rdata.rs2_addr == '0) begin
+      mul1_b[31:0] = '0;
+    end
+    else begin
     mul1_b[31:0] = mul1_pdata2;
+    end
 
     unique case(mul1_correct_rdata.mul_operation)
       sig_sig_lo, sig_sig_hi: begin
@@ -710,8 +740,18 @@ import rv32i_types::*;
   always_comb begin : DIV1_OPERANDS
     div1_paddr1 = div1_correct_rdata.paddr1;
     div1_paddr2 = div1_correct_rdata.paddr2;
+    if(div1_rsqueue_rdata.rs1_addr == '0) begin
+      div1_a[31:0] = '0;
+    end
+    else begin
     div1_a[31:0] = div1_pdata1;
+    end
+    if(div1_rsqueue_rdata.rs2_addr == '0) begin
+      div1_b[31:0] = '0;
+    end
+    else begin
     div1_b[31:0] = div1_pdata2;
+    end
 
     unique case(div1_correct_rdata.div_operation)
       sig_div, sig_rem: begin

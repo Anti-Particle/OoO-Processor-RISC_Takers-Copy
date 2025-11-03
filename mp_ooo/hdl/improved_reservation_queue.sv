@@ -112,21 +112,24 @@ always_ff @(posedge clk) begin
             rdata <= data[read_index];
             
             // if i[size:0] == 
+
+            v[read_index] <= '0;
+            ready[read_index] <= '0;
             
-                for(integer unsigned i = 0; i < DEPTH; i++) begin
-                    if(i >= int_read_index) begin
-                    if(i == DEPTH-1) begin
-                        v[i] <= '0;
-                        ready[i] <= '0;
-                        data[i] <= '0;
-                    end
-                    else begin
-                        v[i] <= v[i+1];
-                        ready[i] <= ready[i+1];
-                        data[i] <= data[i+1];
-                    end
-                    end
-                end
+                // for(integer unsigned i = 0; i < DEPTH; i++) begin
+                //     if(i >= int_read_index) begin
+                //     if(i == DEPTH-1) begin
+                //         v[i] <= '0;
+                //         ready[i] <= '0;
+                //         data[i] <= '0;
+                //     end
+                //     else begin
+                //         v[i] <= v[i+1];
+                //         ready[i] <= ready[i+1];
+                //         data[i] <= data[i+1];
+                //     end
+                //     end
+                // end
             
                 // rdata <= data[read_index];
                 // for(integer unsigned i = DEPTH - 1; i > 0; i--) begin

@@ -17,7 +17,9 @@ import centralized_params::*;
     output rn_is_t rename_reg,   // To Dispatch
     output logic rob_wenable,        // To ROB
     output rob_type rob_wdata,       // To ROB
-    input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index
+    input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index,
+    input logic ex_wb_status,
+    input logic [4:0] ex_wb_rd
 );
 
 always_comb begin
@@ -36,16 +38,9 @@ always_comb begin
         // if could pop off free list
         if(!fl_rn_stall) begin
             // To RAT
-            if(decode_reg.rd == '0) begin
-                prd_s = '0;
-                rename_reg.pdest = '0;
-                rename_reg.pdest_ready = 1'b1;
-            end
-            else begin
             prd_s = free_reg;
             rename_reg.pdest = free_reg;
             rename_reg.pdest_ready = 1'b0;      // Not ready until writeback?
-            end
             RAT_we = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
             rs1_s = decode_reg.rs1;
             rs2_s = decode_reg.rs2;
@@ -70,11 +65,18 @@ always_comb begin
             else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
                 rename_reg.paddr1_ready = 1'b1;
             end
+            // forwarding logic
+            else if(ex_wb_status && ex_wb_rd == decode_reg.rs1) begin
+                rename_reg.paddr1_ready = 1'b1;
+            end
             rename_reg.paddr2_ready = pr2_r;
             if(pr2_s == '0) begin
                 rename_reg.paddr2_ready = 1'b1;
             end
             else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
+                rename_reg.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status && ex_wb_rd == decode_reg.rs2) begin
                 rename_reg.paddr2_ready = 1'b1;
             end
 
