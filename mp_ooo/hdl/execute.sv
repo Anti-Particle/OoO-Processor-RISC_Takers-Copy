@@ -253,7 +253,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst)
       mul1_just_popped <= 1'b0;
-    else if(mul1_just_popped)
+    else if(!mul1_finished)
       mul1_just_popped <= 1'b0;
     else if(mul1_can_pop)
       mul1_just_popped <= 1'b1;
@@ -265,7 +265,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst)
       div1_just_popped <= 1'b0;
-    else if(div1_just_popped)
+    else if(!div1_finished)
       div1_just_popped <= 1'b0;
     else if(div1_can_pop)
       div1_just_popped <= 1'b1;
