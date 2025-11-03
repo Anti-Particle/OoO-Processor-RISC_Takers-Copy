@@ -153,11 +153,19 @@ import centralized_params::*;
       if(rob_rn_stall || fl_rn_stall) begin
         id_rn_reg <= id_rn_reg;
       end
+      else if(issue_stall) begin
+        id_rn_reg <= id_rn_reg;
+      end
       else begin
       id_rn_reg <= id_rn_reg_next;
       end
       ex_wb_reg <= ex_wb_reg_next;
+      if(issue_stall) begin
+        rn_is_reg <= rn_is_reg;
+      end 
+      else begin
       rn_is_reg <= rn_is_reg_next;
+      end
     if(cache_mem_stall) begin
       pc <= pc;
     end

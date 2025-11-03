@@ -60,7 +60,7 @@ always_comb begin
             w_i = i;
             break;
         end
-        else if(i == DEPTH) begin
+        else if(i == DEPTH - 1) begin
             full = 1'b1;
         end
     end
@@ -108,11 +108,9 @@ always_ff @(posedge clk) begin
         if(re) begin
 
             // Review below
-
-
             
             rdata <= data[read_index];
-
+            
             // if i[size:0] == 
             
                 for(integer unsigned i = 0; i < DEPTH; i++) begin
