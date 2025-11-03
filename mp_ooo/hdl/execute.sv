@@ -343,7 +343,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst)
       mul1_rsdata_hold <= '0;
-    else if(mul1_writeback_busy)
+    else if(mul1_writeback_busy && !mul1_was_busy)
       mul1_rsdata_hold <= mul1_rsqueue_rdata;
   end
 
@@ -368,7 +368,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst)
       div1_rsdata_hold <= '0;
-    else if(div1_writeback_busy)
+    else if(div1_writeback_busy && !div1_was_busy)
       div1_rsdata_hold <= div1_rsqueue_rdata;
   end
 
