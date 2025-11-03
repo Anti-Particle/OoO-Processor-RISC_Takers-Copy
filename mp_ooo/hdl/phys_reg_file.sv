@@ -26,8 +26,8 @@ always_comb begin
 
 
         // Forwarding
-        if (paddr1[i] == waddr) pdata1[i] = wdata;
-        if (paddr2[i] == waddr) pdata2[i] = wdata;
+        if (we && paddr1[i] == waddr) pdata1[i] = wdata;
+        if (we && paddr2[i] == waddr) pdata2[i] = wdata;
 
     end
 end

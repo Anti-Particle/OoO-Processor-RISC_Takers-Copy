@@ -166,10 +166,10 @@ import centralized_params::*;
       ex_wb_reg <= ex_wb_reg_next;
       if(issue_stall) begin
         rn_is_reg <= rn_is_reg;
-        if(wb_rd_status && wb_rd_rd == rn_is_reg.rs1) begin
+        if(wb_rd_status && wb_rd_paddr == rn_is_reg.paddr1) begin
           rn_is_reg.paddr1_ready <= 1'b1;
         end
-        if(wb_rd_status && wb_rd_rd == rn_is_reg.rs2) begin
+        if(wb_rd_status && wb_rd_paddr == rn_is_reg.paddr2) begin
           rn_is_reg.paddr2_ready <= 1'b1;
         end
       end 
@@ -251,7 +251,7 @@ import centralized_params::*;
     .rob_wdata(rn_rob_input),
     .rn_rob_index(rn_rob_index),
     .ex_wb_status(wb_rd_status),
-    .ex_wb_rd(wb_rd_rd)
+    .ex_wb_paddr(wb_rd_paddr)
   );
 
 
@@ -356,7 +356,7 @@ import centralized_params::*;
 
     .issue_stall        (issue_stall),
     .wb_rd_status(wb_rd_status),
-    .wb_rd_rd(wb_rd_rd)
+    .wb_rd_paddr(wb_rd_paddr)
   );
 
   // for lint
