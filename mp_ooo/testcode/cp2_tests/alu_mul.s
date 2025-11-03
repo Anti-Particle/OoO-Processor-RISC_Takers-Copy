@@ -21,7 +21,7 @@ _start:
         addi x7,  x0,  5
 
         ########################################################
-        # 1️⃣ Warm-up — independent ALU ops (fills ALU RS)
+        # 1 Warm-up — independent ALU ops (fills ALU RS)
         ########################################################
         add  x10, x1, x2      # 2+3=5
         sub  x11, x5, x7      # 9-5=4
@@ -30,7 +30,7 @@ _start:
         or   x14, x2, x3      # first group fills ALU RS (depth≈4)
 
         ########################################################
-        # 2️⃣ Fill MUL RS completely
+        # 2 Fill MUL RS completely
         ########################################################
         mul   x15, x1, x2
         mulh  x16, x3, x4
@@ -44,9 +44,9 @@ _start:
         nop
         nop
         nop
-        
+
         ########################################################
-        # 3️⃣ Overlap ALU + MUL to force simultaneous completion
+        # 3 Overlap ALU + MUL to force simultaneous completion
         ########################################################
         # If MUL latency = ~3–5 cycles, issue paired ALU ops 3–4 apart.
         mul   x20, x1, x5      # long op starts
@@ -56,7 +56,7 @@ _start:
         mulh  x24, x4, x5      # another long MUL overlapping short ALU
 
         ########################################################
-        # 4️⃣ Create a burst where ALU must stall multiple cycles
+        # 4 Create a burst where ALU must stall multiple cycles
         ########################################################
         # Alternate 3 MULs (long latency) with 1 ALU each
         mul   x25, x2, x3
@@ -68,7 +68,7 @@ _start:
         # ALU finishes first repeatedly while muls back-up → alu_stall high
 
         ########################################################
-        # 5️⃣ Edge arithmetic — sign/overflow corner cases
+        # 5 Edge arithmetic — sign/overflow corner cases
         ########################################################
         add   x31, x3, x3      # -1 + -1 = -2 (neg overflow)
         mulh  x8,  x3, x3      # high bits of (-1)*(-1)
