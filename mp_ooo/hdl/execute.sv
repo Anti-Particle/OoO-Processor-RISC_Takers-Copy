@@ -241,12 +241,14 @@ import rv32i_types::*;
   assign divisor_edge_case  = '1;  // -1 
 
   logic is_overflow_edge_case;
-  assign is_overflow_edge_case = (div1_rsqueue_rdata.div_operation[0] == 1'b0) && 
+  assign is_overflow_edge_case = (div1_correct_rdata.div_operation[0] == 1'b0) && 
                                  (div1_pdata1 == dividend_edge_case) &&
                                  (div1_pdata2 == divisor_edge_case);
-  //div1_rsqueue_rdata.div_operation[0] == 1'b0 for both signed div and signed rem and 1 for unsigned
+  //div1_correct_rdata.div_operation[0] == 1'b0 for both signed div and signed rem and 1 for unsigned
   logic remember_overflow_edge_case;
 
+
+  //JUST POPPED
 
   logic mul1_just_popped;
 
@@ -272,6 +274,9 @@ import rv32i_types::*;
   end
 
 
+  //WAS BUSY
+  //ALU1
+
   logic alu1_was_busy;
 
   always_ff @(posedge clk) begin
@@ -291,6 +296,87 @@ import rv32i_types::*;
     else if(alu1_writeback_busy)
       alu1_rsdata_hold <= alu1_rsqueue_rdata;
   end
+
+  alu_transaction_t alu1_correct_rdata;
+  assign alu1_correct_rdata = alu1_was_busy ? alu1_rsdata_hold : alu1_rsqueue_rdata;
+
+  //BR1
+
+  logic br1_was_busy;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      br1_was_busy <= 1'b0;
+    else if(br1_writeback_busy)
+      br1_was_busy <= 1'b1;
+    else if(!br1_writeback_busy && br1_was_busy)
+      br1_was_busy <= 1'b0;
+  end
+
+  br_cmp_transaction_t br1_rsdata_hold;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      br1_rsdata_hold <= '0;
+    else if(br1_writeback_busy)
+      br1_rsdata_hold <= br1_rsqueue_rdata;
+  end
+
+  br_cmp_transaction_t br1_correct_rdata;
+  assign br1_correct_rdata = br1_was_busy ? br1_rsdata_hold : br1_rsqueue_rdata;
+
+  //MUL1
+
+  logic mul1_was_busy;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      mul1_was_busy <= 1'b0;
+    else if(mul1_writeback_busy)
+      mul1_was_busy <= 1'b1;
+    else if(!mul1_writeback_busy && mul1_was_busy)
+      mul1_was_busy <= 1'b0;
+  end
+
+  mul_transaction_t mul1_rsdata_hold;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      mul1_rsdata_hold <= '0;
+    else if(mul1_writeback_busy)
+      mul1_rsdata_hold <= mul1_rsqueue_rdata;
+  end
+
+  mul_transaction_t mul1_correct_rdata;
+  assign mul1_correct_rdata = mul1_was_busy ? mul1_rsdata_hold : mul1_rsqueue_rdata;
+
+  //DIV1
+
+  logic div1_was_busy;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      div1_was_busy <= 1'b0;
+    else if(div1_writeback_busy)
+      div1_was_busy <= 1'b1;
+    else if(!div1_writeback_busy && div1_was_busy)
+      div1_was_busy <= 1'b0;
+  end
+
+  div_transaction_t div1_rsdata_hold;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      div1_rsdata_hold <= '0;
+    else if(div1_writeback_busy)
+      div1_rsdata_hold <= div1_rsqueue_rdata;
+  end
+
+  div_transaction_t div1_correct_rdata;
+  assign div1_correct_rdata = div1_was_busy ? div1_rsdata_hold : div1_rsqueue_rdata;
+
+  //END CORRECT RDATA
+
 
 
   always_comb begin : POPPING_FROM_QUEUES
@@ -383,10 +469,6 @@ import rv32i_types::*;
   //                      ALU1
   // ===================================================
 
-  alu_transaction_t alu1_correct_rdata;
-
-  assign alu1_correct_rdata = alu1_was_busy ? alu1_rsdata_hold : alu1_rsqueue_rdata;
-
   always_comb begin : ALU1_OPERANDS
     alu1_wb_out = '0;
 
@@ -437,40 +519,40 @@ import rv32i_types::*;
   always_comb begin : BR1_OPERANDS
     br1_wb_out = '0;
     
-    br1_paddr1      = br1_rsqueue_rdata.paddr1;
+    br1_paddr1      = br1_correct_rdata.paddr1;
     br1_paddr2      = '0;
     cmp1_a          = br1_pdata1;
     cmp1_b          = '0;
-    cmp1_op         = br1_rsqueue_rdata.cmp_operation;
+    cmp1_op         = br1_correct_rdata.cmp_operation;
     cmp1_out_router = '0;
 
-    if(!br1_rsqueue_rdata.is_branch) begin
-      if(br1_rsqueue_rdata.slt_type == slti_oper || br1_rsqueue_rdata.slt_type == sltiu_oper) begin
-        cmp1_b          = {{20{br1_rsqueue_rdata.br_cmp_imm[11]}}, br1_rsqueue_rdata.br_cmp_imm[11:0]};
+    if(!br1_correct_rdata.is_branch) begin
+      if(br1_correct_rdata.slt_type == slti_oper || br1_correct_rdata.slt_type == sltiu_oper) begin
+        cmp1_b          = {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]};
         cmp1_out_router = {{31{1'b0}}, cmp1_out};
       end
-      else if(br1_rsqueue_rdata.slt_type == slt_oper || br1_rsqueue_rdata.slt_type == sltu_oper) begin
-        br1_paddr2      = br1_rsqueue_rdata.paddr2;
+      else if(br1_correct_rdata.slt_type == slt_oper || br1_correct_rdata.slt_type == sltu_oper) begin
+        br1_paddr2      = br1_correct_rdata.paddr2;
         cmp1_b          = br1_pdata2;
         cmp1_out_router = {{31{1'b0}}, cmp1_out};
       end
     end
 
-    br1_wb_out.valid     = br1_rsqueue_rdata.valid;
+    br1_wb_out.valid     = br1_correct_rdata.valid;
     // br1_wb_out.valid = '0;  // Just for cp1, will eventually change
     br1_wb_out.rd_v      = cmp1_out_router;
-    br1_wb_out.pdest     = br1_rsqueue_rdata.pdest;
-    br1_wb_out.rd        = br1_rsqueue_rdata.rd_addr;
-    br1_wb_out.rob_index = br1_rsqueue_rdata.rob_index;
+    br1_wb_out.pdest     = br1_correct_rdata.pdest;
+    br1_wb_out.rd        = br1_correct_rdata.rd_addr;
+    br1_wb_out.rob_index = br1_correct_rdata.rob_index;
 
-    br1_wb_out.order = br1_rsqueue_rdata.order;
-    br1_wb_out.instr = br1_rsqueue_rdata.instr;
-    br1_wb_out.rs1_addr = br1_rsqueue_rdata.rs1_addr;
-    br1_wb_out.rs2_addr = br1_rsqueue_rdata.rs2_addr;
+    br1_wb_out.order = br1_correct_rdata.order;
+    br1_wb_out.instr = br1_correct_rdata.instr;
+    br1_wb_out.rs1_addr = br1_correct_rdata.rs1_addr;
+    br1_wb_out.rs2_addr = br1_correct_rdata.rs2_addr;
     br1_wb_out.rs1_rdata = br1_pdata1;
     br1_wb_out.rs2_rdata = br1_pdata2;
-    br1_wb_out.pc = br1_rsqueue_rdata.pc;
-    br1_wb_out.pc_next = br1_rsqueue_rdata.pc_next;
+    br1_wb_out.pc = br1_correct_rdata.pc;
+    br1_wb_out.pc_next = br1_correct_rdata.pc_next;
   end
 
   // ===================================================
@@ -494,10 +576,10 @@ import rv32i_types::*;
       remember_mul1_valid   <= 1'b0;
     end
     else if(mul1_begin) begin
-      remember_mul1_op      <= mul1_rsqueue_rdata.mul_operation;
-      mul1_wb_out.pdest     <= mul1_rsqueue_rdata.pdest;
-      mul1_wb_out.rd        <= mul1_rsqueue_rdata.rd_addr;
-      mul1_wb_out.rob_index <= mul1_rsqueue_rdata.rob_index;
+      remember_mul1_op      <= mul1_correct_rdata.mul_operation;
+      mul1_wb_out.pdest     <= mul1_correct_rdata.pdest;
+      mul1_wb_out.rd        <= mul1_correct_rdata.rd_addr;
+      mul1_wb_out.rob_index <= mul1_correct_rdata.rob_index;
       remember_mul1_valid   <= 1'b1;
     end
     else if(mul1_finished && !mul1_writeback_busy) begin
@@ -506,12 +588,12 @@ import rv32i_types::*;
   end
 
   always_comb begin : MUL1_OPERANDS
-    mul1_paddr1 = mul1_rsqueue_rdata.paddr1;
-    mul1_paddr2 = mul1_rsqueue_rdata.paddr2;
+    mul1_paddr1 = mul1_correct_rdata.paddr1;
+    mul1_paddr2 = mul1_correct_rdata.paddr2;
     mul1_a[31:0] = mul1_pdata1;
     mul1_b[31:0] = mul1_pdata2;
 
-    unique case(mul1_rsqueue_rdata.mul_operation)
+    unique case(mul1_correct_rdata.mul_operation)
       sig_sig_lo, sig_sig_hi: begin
         mul1_a[32] = mul1_a[31];
         mul1_b[32] = mul1_b[31];
@@ -530,9 +612,9 @@ import rv32i_types::*;
       end
     endcase
 
-    // if(mul1_rsqueue_rdata.valid && !mul1_busy && !mul1_rsqueue_empty && mul1_rsqueue_rdata.rs1_ready && mul1_rsqueue_rdata.rs2_ready)
+    // if(mul1_correct_rdata.valid && !mul1_busy && !mul1_rsqueue_empty && mul1_correct_rdata.rs1_ready && mul1_correct_rdata.rs2_ready)
     if(!mul1_busy && !mul1_rsqueue_empty)
-      if(mul1_rsqueue_rdata.valid && mul1_rsqueue_rdata.rs1_ready && mul1_rsqueue_rdata.rs2_ready) begin
+      if(mul1_correct_rdata.valid && mul1_correct_rdata.rs1_ready && mul1_correct_rdata.rs2_ready) begin
         mul1_begin_pulse = 1'b1;
       end
       else begin
@@ -558,14 +640,14 @@ import rv32i_types::*;
       if(mul1_finished && remember_mul1_valid && !mul1_writeback_busy) begin
         mul1_wb_out.valid <= 1'b1;
 
-        mul1_wb_out.order <= mul1_rsqueue_rdata.order;
-        mul1_wb_out.instr <= mul1_rsqueue_rdata.instr;
-        mul1_wb_out.rs1_addr <= mul1_rsqueue_rdata.rs1_addr;
-        mul1_wb_out.rs2_addr <= mul1_rsqueue_rdata.rs2_addr;
+        mul1_wb_out.order <= mul1_correct_rdata.order;
+        mul1_wb_out.instr <= mul1_correct_rdata.instr;
+        mul1_wb_out.rs1_addr <= mul1_correct_rdata.rs1_addr;
+        mul1_wb_out.rs2_addr <= mul1_correct_rdata.rs2_addr;
         mul1_wb_out.rs1_rdata <= mul1_pdata1;
         mul1_wb_out.rs2_rdata <= mul1_pdata2;
-        mul1_wb_out.pc <= mul1_rsqueue_rdata.pc;
-        mul1_wb_out.pc_next <= mul1_rsqueue_rdata.pc_next;
+        mul1_wb_out.pc <= mul1_correct_rdata.pc;
+        mul1_wb_out.pc_next <= mul1_correct_rdata.pc_next;
 
         unique case(remember_mul1_op)
           sig_sig_lo: begin
@@ -613,10 +695,10 @@ import rv32i_types::*;
       remember_div1_valid   <= 1'b0;
     end
     else if(div1_begin) begin
-      remember_div1_op      <= div1_rsqueue_rdata.div_operation;
-      div1_wb_out.pdest     <= div1_rsqueue_rdata.pdest;
-      div1_wb_out.rd        <= div1_rsqueue_rdata.rd_addr;
-      div1_wb_out.rob_index <= div1_rsqueue_rdata.rob_index;
+      remember_div1_op      <= div1_correct_rdata.div_operation;
+      div1_wb_out.pdest     <= div1_correct_rdata.pdest;
+      div1_wb_out.rd        <= div1_correct_rdata.rd_addr;
+      div1_wb_out.rob_index <= div1_correct_rdata.rob_index;
       remember_div1_valid   <= 1'b1;
       remember_div1_pdata1  <= div1_pdata1;
     end
@@ -626,12 +708,12 @@ import rv32i_types::*;
   end
 
   always_comb begin : DIV1_OPERANDS
-    div1_paddr1 = div1_rsqueue_rdata.paddr1;
-    div1_paddr2 = div1_rsqueue_rdata.paddr2;
+    div1_paddr1 = div1_correct_rdata.paddr1;
+    div1_paddr2 = div1_correct_rdata.paddr2;
     div1_a[31:0] = div1_pdata1;
     div1_b[31:0] = div1_pdata2;
 
-    unique case(div1_rsqueue_rdata.div_operation)
+    unique case(div1_correct_rdata.div_operation)
       sig_div, sig_rem: begin
         div1_a[32] = div1_a[31];
         div1_b[32] = div1_b[31];
@@ -646,9 +728,9 @@ import rv32i_types::*;
       end
     endcase
 
-    // if(div1_rsqueue_rdata.valid && !div1_busy && !div1_rsqueue_empty && div1_rsqueue_rdata.rs1_ready && div1_rsqueue_rdata.rs2_ready)
+    // if(div1_correct_rdata.valid && !div1_busy && !div1_rsqueue_empty && div1_correct_rdata.rs1_ready && div1_correct_rdata.rs2_ready)
     if(!div1_busy && !div1_rsqueue_empty) begin
-      if(div1_rsqueue_rdata.valid && div1_rsqueue_rdata.rs1_ready && div1_rsqueue_rdata.rs2_ready) begin
+      if(div1_correct_rdata.valid && div1_correct_rdata.rs1_ready && div1_correct_rdata.rs2_ready) begin
         div1_begin_pulse = 1'b1;
       end
       else begin
@@ -681,14 +763,14 @@ import rv32i_types::*;
       if(div1_finished && remember_div1_valid && !div1_writeback_busy) begin
         div1_wb_out.valid <= 1'b1;
 
-        div1_wb_out.order <= div1_rsqueue_rdata.order;
-        div1_wb_out.instr <= div1_rsqueue_rdata.instr;
-        div1_wb_out.rs1_addr <= div1_rsqueue_rdata.rs1_addr;
-        div1_wb_out.rs2_addr <= div1_rsqueue_rdata.rs2_addr;
+        div1_wb_out.order <= div1_correct_rdata.order;
+        div1_wb_out.instr <= div1_correct_rdata.instr;
+        div1_wb_out.rs1_addr <= div1_correct_rdata.rs1_addr;
+        div1_wb_out.rs2_addr <= div1_correct_rdata.rs2_addr;
         div1_wb_out.rs1_rdata <= div1_pdata1;
         div1_wb_out.rs2_rdata <= div1_pdata2;
-        div1_wb_out.pc <= div1_rsqueue_rdata.pc;
-        div1_wb_out.pc_next <= div1_rsqueue_rdata.pc_next;
+        div1_wb_out.pc <= div1_correct_rdata.pc;
+        div1_wb_out.pc_next <= div1_correct_rdata.pc_next;
 
         unique case(remember_div1_op)
           sig_div: begin
