@@ -247,6 +247,31 @@ import rv32i_types::*;
   //div1_rsqueue_rdata.div_operation[0] == 1'b0 for both signed div and signed rem and 1 for unsigned
   logic remember_overflow_edge_case;
 
+
+  logic mul1_just_popped;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      mul1_just_popped <= 1'b0;
+    else if(mul1_just_popped)
+      mul1_just_popped <= 1'b0;
+    else if(mul1_can_pop)
+      mul1_just_popped <= 1'b1;
+  end
+
+
+  logic div1_just_popped;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      div1_just_popped <= 1'b0;
+    else if(div1_just_popped)
+      div1_just_popped <= 1'b0;
+    else if(mul1_can_pop)
+      div1_just_popped <= 1'b1;
+  end
+
+
   always_comb begin : POPPING_FROM_QUEUES
 
     alu1_can_pop      = 1'b0;
@@ -294,7 +319,7 @@ import rv32i_types::*;
       end
     end
 
-    if(mul1_can_pop) begin
+    if(mul1_can_pop && !mul1_just_popped) begin
       mul1_rsqueue_re         = 1'b1;
       mul1_rsqueue_read_index = mul1_index_to_pop;
     end
@@ -310,7 +335,7 @@ import rv32i_types::*;
       end
     end
 
-    if(div1_can_pop) begin
+    if(div1_can_pop && !div1_just_popped) begin
       div1_rsqueue_re         = 1'b1;
       div1_rsqueue_read_index = div1_index_to_pop;
     end
