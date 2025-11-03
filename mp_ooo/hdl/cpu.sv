@@ -200,7 +200,7 @@ import centralized_params::*;
     .rst(rst),
     .we(instr_valid),
     .wdata(i_queue_input),
-    .re((!fl_rn_stall) && (!rob_rn_stall)),
+    .re((!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall)),
     .rdata(i_queue_output),
     .full(fetch_stall),
     .empty(instruction_queue_empty)
@@ -208,7 +208,7 @@ import centralized_params::*;
 
   decode decode(
     .i_queue_output(i_queue_output),
-    .decode_stall(instruction_queue_empty),
+    .decode_stall(instruction_queue_empty || issue_stall),
     .decode_reg(id_rn_reg_next)
   );
 
@@ -225,6 +225,7 @@ import centralized_params::*;
     .free_reg(fl_rn_paddr), // from free list
     .rob_rn_stall(rob_rn_stall),  // stall signals
     .fl_rn_stall(fl_rn_stall),
+    .issue_stall(issue_stall),
     .re(fl_rn_valid), // to free list
     .rs1_s(rn_rat_rs1_s), // to rat
     .rs2_s(rn_rat_rs2_s), // to rat

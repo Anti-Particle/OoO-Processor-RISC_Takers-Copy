@@ -6,6 +6,7 @@ import centralized_params::*;
     input  logic [PADDR_WIDTH-1:0] free_reg,    // From Free List
     input logic rob_rn_stall,
     input logic fl_rn_stall,
+    input logic issue_stall,
     output logic re,            // To Free List
     output logic [4:0] rs1_s, rs2_s, // To RAT
     output logic [4:0] rd_s,
@@ -29,7 +30,7 @@ always_comb begin
     rob_wenable = '0;
     rob_wdata = '0;
     RAT_we = '0;
-    if(!rob_rn_stall && decode_reg.valid) begin
+    if(!rob_rn_stall && decode_reg.valid && !issue_stall) begin
     // To Free List
         re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store && decode_reg.rd != '0) ? decode_reg.valid : 1'b0;
         // if could pop off free list
