@@ -69,7 +69,7 @@ _start:
         div     x25, x1, x5      # 10 / 0  -> -1
         rem     x26, x1, x5      # 10 % 0  -> 10
         div     x27, x4, x4      # -1 / -1 = 1
-        rem     x28, x4, x4      # -1 % -1 = 0
+        rem     x28, x4, x4      # -1 % -1 = 0         #36
         divu    x29, x2, x4      # unsigned(-10)/(-1)
         remu    x30, x2, x4
 
