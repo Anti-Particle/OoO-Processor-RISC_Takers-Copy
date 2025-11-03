@@ -267,7 +267,7 @@ import rv32i_types::*;
       div1_just_popped <= 1'b0;
     else if(div1_just_popped)
       div1_just_popped <= 1'b0;
-    else if(mul1_can_pop)
+    else if(div1_can_pop)
       div1_just_popped <= 1'b1;
   end
 
