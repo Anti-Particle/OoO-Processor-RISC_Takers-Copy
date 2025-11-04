@@ -7,3 +7,5 @@ Unit tested ROB (Set funct unit regs and saw values propogate through and update
 Can edit index buffer through index and write at same time, instead of one or other
 
 Next, set local params for defined quantities
+
+Rishav - worked on rename, RAT, and PRF -> Wrote rename stage logic (mostly direct assignment from free list, decode stage, and RAT), Free List -> RAT forwarding, regfile with forwarding, and RAT accessing / ready signal assignment. Started work on load-store queue and memory arbiter fsm.
