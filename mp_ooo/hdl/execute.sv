@@ -485,10 +485,10 @@ import rv32i_types::*;
     alu1_out_router = '0;
 
     if(alu1_correct_rdata.is_lui) begin
-      alu1_out_router = {(alu1_correct_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
+      alu1_out_router = {(alu1_correct_rdata.alu_t_imm[19:0]), {12{1'b0}}};
     end
     else if(alu1_correct_rdata.is_auipc) begin
-      alu1_out_router = alu1_correct_rdata.pc + {(alu1_correct_rdata.alu_t_imm[19:0] << 12), {12{1'b0}}};
+      alu1_out_router = alu1_correct_rdata.pc + {(alu1_correct_rdata.alu_t_imm[19:0]), {12{1'b0}}};
     end
     else if(alu1_correct_rdata.is_alu_imm) begin
       alu1_b  = {{20{alu1_correct_rdata.alu_t_imm[11]}}, alu1_correct_rdata.alu_t_imm[11:0]}; 

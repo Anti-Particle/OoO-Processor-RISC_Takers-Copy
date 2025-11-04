@@ -68,7 +68,7 @@ _start:
         sub  x12, x12, x3
         xor  x13, x13, x14
         and  x14, x14, x30
-        or   x15, x15, x29
+        or   x15, x15, x29   #53
 
 ###############################################################
 # 2) Fill MUL RS and start backpressure on ALU
@@ -81,7 +81,7 @@ _start:
 
         # Interleave ALU that should finish before MUL (to force ALU stall)
         add  x5,  x5,  x1
-        xor  x6,  x6,  x2
+        xor  x6,  x6,  x2  #60
         and  x7,  x7,  x3
         or   x8,  x8,  x4
         sll  x9,  x9,  x1
@@ -95,11 +95,11 @@ _start:
         mulh   x26, x18, x14
         sub    x11, x7,  x5     # overlap with mulh
         mulhsu x27, x19, x15
-        xor    x12, x8,  x9     # overlap with mulhsu
+        xor    x12, x8,  x9     # overlap with mulhsu   #69
         mulhu  x28, x30, x31
         and    x13, x10, x11    # overlap with mulhu
         mul    x29, x25, x3
-        or     x14, x12, x13    # overlap with mul
+        or     x14, x12, x13    # overlap with mul   #73
 
 ###############################################################
 # 4) Burst pattern: ensure alu_stall stays asserted multiple cycles
@@ -122,7 +122,7 @@ _start:
         xor    x9,  x9,  x5      # quick (should stall behind many MULs)
         and    x10, x10, x6
         or     x11, x11, x7
-        sub    x12, x12, x8
+        sub    x12, x12, x8      #91
 
 ###############################################################
 # 5) Dependency chains (ALU then MUL using result) + independent waves
@@ -135,7 +135,7 @@ _start:
         mul  x20, x19, x7
         and  x21, x19, x8
         mulhu x22, x21, x9
-        or   x23, x19, x10
+        or   x23, x19, x10       #100
         mulhsu x24, x23, x11
 
         # Independent wave to let OoO reorder aggressively
