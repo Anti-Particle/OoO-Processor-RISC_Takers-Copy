@@ -19,7 +19,7 @@ import centralized_params::*;
     output rob_type rob_wdata,       // To ROB
     input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index,
     input logic ex_wb_status,
-    input logic [4:0] ex_wb_rd
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr
 );
 
 always_comb begin
@@ -34,7 +34,7 @@ always_comb begin
     RAT_we = '0;
     if(!rob_rn_stall && decode_reg.valid && !issue_stall) begin
     // To Free List
-        re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store && decode_reg.rd != '0) ? decode_reg.valid : 1'b0;
+        re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
         // if could pop off free list
         if(!fl_rn_stall) begin
             // To RAT
@@ -59,24 +59,18 @@ always_comb begin
             
             
             rename_reg.paddr1_ready = pr1_r;
-            if(pr1_s == '0) begin
-                rename_reg.paddr1_ready = 1'b1;
-            end
-            else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
+            if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
                 rename_reg.paddr1_ready = 1'b1;
             end
             // forwarding logic
-            else if(ex_wb_status && ex_wb_rd == decode_reg.rs1) begin
+            else if(ex_wb_status && ex_wb_paddr == pr1_s) begin
                 rename_reg.paddr1_ready = 1'b1;
             end
             rename_reg.paddr2_ready = pr2_r;
-            if(pr2_s == '0) begin
+            if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
                 rename_reg.paddr2_ready = 1'b1;
             end
-            else if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
-                rename_reg.paddr2_ready = 1'b1;
-            end
-            else if(ex_wb_status && ex_wb_rd == decode_reg.rs2) begin
+            else if(ex_wb_status && ex_wb_paddr == pr2_s) begin
                 rename_reg.paddr2_ready = 1'b1;
             end
 

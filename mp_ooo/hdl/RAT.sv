@@ -20,14 +20,38 @@ logic [$clog2(NUM_P_REG)-1:0] paddr[NUM_A_REG];
 integer i;
 
 // Convert architectural registers to physical ones
+// always_comb begin
+//     // using forwading logic
+//     if(rs1_s == '0) begin
+//         pr1_s = '0;
+//         pr1_r = 1'b1;
+//     end
+//     else if(rs1_s == wb_rd_s) begin
+//         pr1_s = wb_prd_s;
+//         pr1_r = 1'b1;
+//     end
+//     else begin
+//         pr1_s = paddr[rs1_s];
+//         pr1_r = ready[rs1_s];
+//     end
+//     if(rs2_s == '0) begin
+//         pr2_s = '0;
+//         pr2_r = 1'b1;
+//     end
+//     else if(rs2_s == wb_rd_s) begin
+//         pr2_s = wb_prd_s;
+//         pr2_r = 1'b1;
+//     end
+//     else begin
+//         pr2_s = paddr[rs2_s];
+//         pr2_r = ready[rs2_s];
+//     end
+// end
+
 always_comb begin
     // using forwading logic
     if(rs1_s == '0) begin
         pr1_s = '0;
-        pr1_r = 1'b1;
-    end
-    else if(rs1_s == wb_rd_s) begin
-        pr1_s = wb_prd_s;
         pr1_r = 1'b1;
     end
     else begin
@@ -38,15 +62,12 @@ always_comb begin
         pr2_s = '0;
         pr2_r = 1'b1;
     end
-    else if(rs2_s == wb_rd_s) begin
-        pr2_s = wb_prd_s;
-        pr2_r = 1'b1;
-    end
     else begin
         pr2_s = paddr[rs2_s];
         pr2_r = ready[rs2_s];
     end
 end
+
 
 
 always_ff @(posedge clk) begin
