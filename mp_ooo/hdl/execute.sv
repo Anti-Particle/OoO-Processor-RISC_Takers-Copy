@@ -240,6 +240,12 @@ import rv32i_types::*;
   logic [31:0]  divisor_edge_case;
   assign divisor_edge_case  = '1;  // -1 
 
+  logic div1_was_busy;
+  div_transaction_t div1_rsdata_hold;
+  
+  div_transaction_t div1_correct_rdata;
+  assign div1_correct_rdata = div1_was_busy ? div1_rsdata_hold : div1_rsqueue_rdata;
+
   logic is_overflow_edge_case;
   assign is_overflow_edge_case = (div1_correct_rdata.div_operation[0] == 1'b0) && 
                                  (div1_pdata1 == dividend_edge_case) &&
@@ -352,7 +358,6 @@ import rv32i_types::*;
 
   //DIV1
 
-  logic div1_was_busy;
 
   always_ff @(posedge clk) begin
     if(rst)
@@ -363,8 +368,6 @@ import rv32i_types::*;
       div1_was_busy <= 1'b0;
   end
 
-  div_transaction_t div1_rsdata_hold;
-
   always_ff @(posedge clk) begin
     if(rst)
       div1_rsdata_hold <= '0;
@@ -372,8 +375,6 @@ import rv32i_types::*;
       div1_rsdata_hold <= div1_rsqueue_rdata;
   end
 
-  div_transaction_t div1_correct_rdata;
-  assign div1_correct_rdata = div1_was_busy ? div1_rsdata_hold : div1_rsqueue_rdata;
 
   //END CORRECT RDATA
 
