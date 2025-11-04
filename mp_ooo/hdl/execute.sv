@@ -846,7 +846,7 @@ import rv32i_types::*;
           end
         endcase
       end
-      else begin
+      else if(!div1_writeback_busy && div1_wb_out.valid) begin
         div1_wb_out.valid <= 1'b0;
         div1_wb_out.rd_v  <= '0;
       end
