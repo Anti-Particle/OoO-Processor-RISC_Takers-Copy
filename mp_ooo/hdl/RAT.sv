@@ -1,11 +1,13 @@
 module RAT
 import rv32i_types::*;
+import centralized_params::*;
 # (
-    parameter NUM_P_REG = 64;
-    parameter NUM_A_REG = 32;
+    parameter NUM_P_REG = 64,
+    parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we, wb_we
+    input logic rst, clk, rename_we, wb_we,
+    output logic pr1_r, pr2_r,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s, rs2_s, rd_s,  // comes from rename
@@ -13,24 +15,101 @@ import rv32i_types::*;
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s, pr2_s   // To rename
 );
 
-logic ready[NUM_P_REG];
-logic [6:0] paddr[NUM_A_REG];
+logic ready[NUM_A_REG];
+logic [$clog2(NUM_P_REG)-1:0] paddr[NUM_A_REG];
 integer i;
 
 // Convert architectural registers to physical ones
+// always_comb begin
+//     // using forwading logic
+//     if(rs1_s == '0) begin
+//         pr1_s = '0;
+//         pr1_r = 1'b1;
+//     end
+//     else if(rs1_s == wb_rd_s) begin
+//         pr1_s = wb_prd_s;
+//         pr1_r = 1'b1;
+//     end
+//     else begin
+//         pr1_s = paddr[rs1_s];
+//         pr1_r = ready[rs1_s];
+//     end
+//     if(rs2_s == '0) begin
+//         pr2_s = '0;
+//         pr2_r = 1'b1;
+//     end
+//     else if(rs2_s == wb_rd_s) begin
+//         pr2_s = wb_prd_s;
+//         pr2_r = 1'b1;
+//     end
+//     else begin
+//         pr2_s = paddr[rs2_s];
+//         pr2_r = ready[rs2_s];
+//     end
+// end
+
 always_comb begin
-    pr1_s = paddr[rs1_s];
-    pr2_s = paddr[rs2_s];
+    // using forwading logic
+    if(rs1_s == '0) begin
+        pr1_s = '0;
+        pr1_r = 1'b1;
+    end
+    else begin
+        pr1_s = paddr[rs1_s];
+        pr1_r = ready[rs1_s];
+    end
+    if(rs2_s == '0) begin
+        pr2_s = '0;
+        pr2_r = 1'b1;
+    end
+    else begin
+        pr2_s = paddr[rs2_s];
+        pr2_r = ready[rs2_s];
+    end
 end
+
 
 
 always_ff @(posedge clk) begin
     // On reset, assign architectural registers to physical ones in order
     if (rst) begin
         for (i = 0; i < NUM_A_REG; ++i) begin
-            paddr[i] <= i;
+            // paddr[i] <= i[$clog2(NUM_P_REG)-1:0];
+            paddr[0]  <= 6'd0;
+            paddr[1]  <= 6'd1;
+            paddr[2]  <= 6'd2; 
+            paddr[3]  <= 6'd3;
+            paddr[4]  <= 6'd4;
+            paddr[5]  <= 6'd5;
+            paddr[6]  <= 6'd6;
+            paddr[7]  <= 6'd7;
+            paddr[8]  <= 6'd8;
+            paddr[9]  <= 6'd9;
+            paddr[10] <= 6'd10;
+            paddr[11] <= 6'd11;
+            paddr[12] <= 6'd12;
+            paddr[13] <= 6'd13;
+            paddr[14] <= 6'd14;
+            paddr[15] <= 6'd15;
+            paddr[16] <= 6'd16;
+            paddr[17] <= 6'd17;
+            paddr[18] <= 6'd18;
+            paddr[19] <= 6'd19;
+            paddr[20] <= 6'd20;
+            paddr[21] <= 6'd21;
+            paddr[22] <= 6'd22;
+            paddr[23] <= 6'd23;
+            paddr[24] <= 6'd24;
+            paddr[25] <= 6'd25;
+            paddr[26] <= 6'd26;
+            paddr[27] <= 6'd27;
+            paddr[28] <= 6'd28;
+            paddr[29] <= 6'd29;
+            paddr[30] <= 6'd30;
+            paddr[31] <= 6'd31;
+            // To avoid lint error
         end
-        for (i = 0; i < NUM_P_REG; ++i) begin
+        for (i = 0; i < NUM_A_REG; ++i) begin
             ready[i] <= 1'b1;
         end
     end

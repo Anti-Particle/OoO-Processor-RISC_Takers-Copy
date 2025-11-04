@@ -98,7 +98,9 @@ VCS_HVL_DRAM := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/dram \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'improved_fsm_cache_tb.sv' \
-	! -name 'queue_tb.sv')
+	! -name 'queue_tb.sv' \
+	! -name 'mul_div_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_DRAM      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_DRAM := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_DRAM) $(SRAM_SRCS) $(DW_IP)
 
@@ -126,7 +128,9 @@ VCS_HVL_CACHE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/improved_fsm_cache \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
-	! -name 'queue_tb.sv')
+	! -name 'queue_tb.sv' \
+	! -name 'mul_div_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_CACHE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_CACHE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_CACHE) $(SRAM_SRCS) $(DW_IP)
 
@@ -154,7 +158,9 @@ VCS_HVL_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
-	! -name 'improved_fsm_cache_tb.sv')
+	! -name 'improved_fsm_cache_tb.sv' \
+	! -name 'mul_div_tb.sv' \
+	! -name 'indexing_queue_tb.sv')
 HDRS_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_QUEUE) $(SRAM_SRCS) $(DW_IP)
 
@@ -176,11 +182,13 @@ run_vcs_queue_tb: vcs/queue_tb $(MEM)
 		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
 
 #PARAM INDEXING_QUEUE
-VCS_FLAGS_INDEXING_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_queue.config -xprop=flowctrl -assert svaext
-VCS_HVL_INDEXING_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/queue \
+VCS_FLAGS_INDEXING_QUEUE    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_indexing_queue.config -xprop=flowctrl -assert svaext
+VCS_HVL_INDEXING_QUEUE := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/indexing_queue \
     \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
     ! -name 'top_tb.sv' \
 	! -name 'dram_tb.sv' \
+	! -name 'queue_tb.sv' \
+	! -name 'mul_div_tb.sv' \
 	! -name 'improved_fsm_cache_tb.sv')
 HDRS_INDEXING_QUEUE      := $(shell find $(PWD)/../hvl -name '*.svh')
 VCS_SRCS_INDEXING_QUEUE := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_INDEXING_QUEUE) $(SRAM_SRCS) $(DW_IP)
@@ -197,6 +205,36 @@ run_vcs_indexing_queue_tb: vcs/indexing_queue_tb $(MEM)
 	python3 $(PWD)/../bin/get_options.py clock
 	python3 $(PWD)/../bin/get_options.py bmem_x
 	cd vcs && ./indexing_queue_tb -l simulation.log -exitstatus -suppress=ASLR_DETECTED_INFO \
+		+TIMEOUT_=$(TIMEOUT) \
+		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
+		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \
+		+MEMLST_ECE411="$(shell readlink -f $(MEM))"
+
+
+#MUL/DIV
+VCS_FLAGS_MULDIV    = $(COMMON_FLAGS) +incdir+$(PWD)/../hvl/vcs -licqueue -full64 -lca -sverilog -timescale=1ps/1ps -debug_acc+all -kdb -suppress=LCA_FEATURES_ENABLED -msg_config=../vcs_warn.config -xprop=../xprop_muldiv.config -xprop=flowctrl -assert svaext
+VCS_HVL_MULDIV := $(COMM_HVL) $(shell find $(PWD)/../hvl/vcs/mul_div \
+    \( -name '*.sv' -o -name '*.v' -o -name '*.o' -o -name '*.so' \) \
+    ! -name 'top_tb.sv' \
+	! -name 'dram_tb.sv' \
+	! -name 'queue_tb.sv' \
+	! -name 'indexing_queue_tb.sv' \
+	! -name 'improved_fsm_cache_tb.sv')
+HDRS_MULDIV      := $(shell find $(PWD)/../hvl -name '*.svh')
+VCS_SRCS_MULDIV := $(PKG_SRCS) $(HDL_SRCS) $(VCS_HVL_MULDIV) $(SRAM_SRCS) $(DW_IP)
+
+vcs/muldiv_tb: $(VCS_SRCS_MULDIV) $(HDRS_MULDIV)
+	mkdir -p vcs
+	python3 check_sus.py
+	cd vcs && vcs $(VCS_SRCS_MULDIV) $(VCS_FLAGS_MULDIV) -l compile.log -top mul_div_tb -o mul_div_tb
+	bash check_compile_error.sh
+
+.PHONY: run_vcs_muldiv_tb
+run_vcs_muldiv_tb: vcs/muldiv_tb $(MEM)
+	rm -f vcs/dump.fsdb
+	python3 $(PWD)/../bin/get_options.py clock
+	python3 $(PWD)/../bin/get_options.py bmem_x
+	cd vcs && ./mul_div_tb -l simulation.log -exitstatus -suppress=ASLR_DETECTED_INFO \
 		+TIMEOUT_=$(TIMEOUT) \
 		+CLOCK_PERIOD_PS_=$(shell python3 $(PWD)/../bin/get_options.py clock) \
 		+BRAM_0_ON_X_ECE411=$(shell python3 $(PWD)/../bin/get_options.py bmem_x) \

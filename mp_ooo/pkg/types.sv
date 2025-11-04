@@ -104,41 +104,236 @@ typedef enum logic [6:0] {
   } arith_funct7_t;
 
   typedef struct packed {
-    logic valid;
+    logic [31:0] instr;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [63:0] order;
+  } i_queue_t;
+
+  typedef struct packed {
+    logic        valid;
     rv32i_opcode opcode;
-    logic   [31:0]      pc;
+    logic [31:0] pc;
     logic [31:0] instr;
     logic [31:0] imm;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
-    logic [4:0] rd;
-    logic [4:0] rs1;
-    logic [4:0] rs2;
-    logic [31:0] rs1_v;
-    logic [31:0] rs2_v;
+    logic [4:0]  rd;
+    logic [4:0]  rs1;
+    logic [4:0]  rs2;
+    //logic [31:0] rs1_v;
+    //logic [31:0] rs2_v;
+
+    logic [63:0] order;
+    logic [31:0] pc_next;
   } id_rn_t;
 
   typedef struct packed {
-    logic valid;
+    logic        valid;
     rv32i_opcode opcode;
-    logic   [31:0]      pc;
+    logic [31:0] pc;
     logic [31:0] instr;
     logic [31:0] imm;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
-    logic [5:0] pdest;     //rd
-    logic [5:0] paddr1;    //rs1
-    logic [5:0] paddr2;    //rs2
-    logic [31:0] pdata1;   //rs1_v
-    logic [31:0] pdata2;   //rs2_v
+    logic [5:0]  pdest;     //rd
+    logic [5:0]  paddr1;    //rs1
+    logic [5:0]  paddr2;    //rs2
+    //logic [31:0] pdata1;   //rs1_v
+    //logic [31:0] pdata2;   //rs2_v
+    logic [4:0]  rd;
+    logic [4:0]  rs1;
+    logic [4:0]  rs2;
+    logic pdest_ready;
+    logic paddr1_ready;
+    logic paddr2_ready;
+    logic [4:0] rob_index;
+
+    logic [63:0] order;
+    logic [31:0] pc_next;
   } rn_is_t;
+
+  typedef enum logic [1:0] {
+    sig_sig_lo = 2'b00,
+    sig_sig_hi = 2'b01,
+    sig_uns_hi = 2'b10,
+    uns_uns_hi = 2'b11
+   } mul_op;
+
+   typedef enum logic [1:0] {
+    sig_div = 2'b00,
+    uns_div = 2'b01,
+    sig_rem = 2'b10,
+    uns_rem = 2'b11
+   } div_op;
+
+   typedef enum logic [1:0] {
+    slti_oper  = 2'b00,
+    sltiu_oper = 2'b01,
+    slt_oper   = 2'b10,
+    sltu_oper  = 2'b11
+   } slt_type_t;
+
+  typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
+    logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] instr;
+    logic [31:0] pc_next;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [2:0]  alu_operation; // alu_ops
+    logic [5:0]  pdest;
+    logic        is_alu_imm;
+    logic [19:0] alu_t_imm;   //Slice [11:0] for imm instructions, 19 for lui, auipc
+    logic        is_auipc;
+    logic        is_lui;
+    logic [31:0] pc;
+    logic [4:0] rob_index;
+  } alu_transaction_t;
+
+  typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
+    logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] pc_next;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [1:0]  mul_operation; // mul_op
+    logic [5:0]  pdest;
+    logic [4:0] rob_index;
+  } mul_transaction_t;
+
+  typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
+    logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] instr;
+    logic [31:0] pc_next;
+    logic [31:0] pc;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic [1:0]  div_operation;  // div_op
+    logic [5:0]  pdest;
+    logic [4:0] rob_index;
+  } div_transaction_t;
+
+  typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
+    logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] instr;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    //Rest
+    logic        is_branch; // 1 - branch, 0 - slt[u]
+    logic [1:0]  slt_type;  // 0 - slti, 1 - sltiu, 2 - slt, 3 - sltu
+    logic [2:0]  cmp_operation;
+    logic [5:0]  pdest;
+    logic [11:0] br_cmp_imm;
+    logic [12:0] br_offset;
+    logic [4:0] rob_index;
+  } br_cmp_transaction_t;
+
 
   typedef struct packed {
     logic valid;
-    logic [31:0] rd_v;
-    logic [5:0] pdest;  //rd paddr     5 or bits?   paddr vs pdest
-    logic [4:0] rd;
-    logic [4:0] rob_index;
+    logic [31:0] rd_v;    // output of funct unit
+    logic [5:0]  pdest;  
+    logic [4:0]  rd;
+    logic [4:0]  rob_index;
+
+    logic [63:0] order;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [4:0] rs1_addr;
+    logic [4:0] rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [31:0] instr;
   } ex_wb_t;
 
   typedef union packed {
@@ -178,34 +373,77 @@ typedef enum logic [6:0] {
   } instr_t;
 
   typedef struct packed {
+    logic commit;     
     logic [4:0] index;
     logic valid;
-    logic status;
     rv32i_opcode opcode;
     logic [5:0] pdest;
     logic [4:0] rd;
     logic br_pred;
     logic br_result;
+
+    logic [63:0] order;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [31:0] instr;
+    logic [4:0] rs1_addr;
+    logic [4:0] rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [31:0] rd_wdata;
   } rob_type;
 
+
+
 endpackage : rv32i_types
+
 
 package centralized_params; // Synth warning when using parameter and not localparam
     import rv32i_types::*;
 
+    //Reservation Stations
+    localparam ALU1_RES_Q_DEPTH = 4;
+    localparam ALU1_RES_Q_WIDTH = $bits(alu_transaction_t);
+
+    localparam MUL1_RES_Q_DEPTH = 4;
+    localparam MUL1_RES_Q_WIDTH = $bits(mul_transaction_t);
+
+    localparam DIV1_RES_Q_DEPTH = 4;
+    localparam DIV1_RES_Q_WIDTH = $bits(div_transaction_t);
+
+    localparam BR1_RES_Q_DEPTH  = 4;
+    localparam BR1_RES_Q_WIDTH  = $bits(br_cmp_transaction_t);
+    //End Reservation Stations
+
     //FU's
-    localparam ALU1_RES_Q_DEPTH = 8;
-    localparam ALU1_RES_Q_WIDTH = 32;
+    localparam MUL1_A_WIDTH     = 33;
+    localparam MUL1_B_WIDTH     = 33;
+    localparam MUL1_WIDTH       = 33;
+    localparam MUL1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
+    localparam MUL1_NUM_CYC     = 5; // between 3 and a_width
+    localparam MUL1_RST_MODE    = 1; // 0 async, 1 sync reset
+    localparam MUL1_INP_MODE    = 1; // Registered inputs?
+    localparam MUL1_OUT_MODE    = 1; // Registered outputs?
+    localparam MUL1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
 
-    localparam MUL1_RES_Q_DEPTH = 8;
-    localparam MUL1_RES_Q_WIDTH = 32;
-
-    localparam DIV1_RES_Q_DEPTH = 8;
-    localparam DIV1_RES_Q_WIDTH = 32;
+    localparam DIV1_A_WIDTH     = 33;
+    localparam DIV1_B_WIDTH     = 33;
+    localparam DIV1_WIDTH       = 33;
+    localparam DIV1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
+    localparam DIV1_NUM_CYC     = 5; // between 3 and a_width
+    localparam DIV1_RST_MODE    = 1; // 0 async, 1 sync reset
+    localparam DIV1_INP_MODE    = 1; // Registered inputs?
+    localparam DIV1_OUT_MODE    = 1; // Registered outputs?
+    localparam DIV1_EARLY_START = 0; // 1 - start in 1st cycle, 0 - start in 2nd cycle
     //End FU's
 
-
-    localparam ROB_DEPTH = 16;
+    // ROB
+    localparam ROB_DEPTH = 32;
     localparam ROB_WIDTH = $bits(rob_type);
     localparam ROB_ADDR_WIDTH = $clog2(ROB_DEPTH);
+
+    // CPU Stats
+    localparam NUM_PHYS_REGS = 64;
+    localparam PADDR_WIDTH = $clog2(NUM_PHYS_REGS);
+
 endpackage : centralized_params

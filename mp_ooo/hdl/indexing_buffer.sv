@@ -1,4 +1,7 @@
-module indexing_buffer_queue #(
+module indexing_buffer_queue
+import centralized_params::*;
+import rv32i_types::*;
+#(
     parameter   DEPTH = 16,
     parameter   WIDTH = 32,
     parameter ADDR_WIDTH = $clog2(DEPTH)
@@ -12,14 +15,14 @@ module indexing_buffer_queue #(
     input  logic             clk,
     input  logic             rst,
 
-    input logic [ADDR_WIDTH:0] index,
+    input logic [ADDR_WIDTH-1:0] index,
     input logic index_enable,
     input logic [WIDTH-1:0] index_data,
 
     input  logic             we,
     input  logic [WIDTH-1:0] wdata,
     input  logic             re,
-    output logic [ADDR_WIDTH:0] wptr_index,
+    output logic [ADDR_WIDTH-1:0] wptr_index,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
     output logic             empty
@@ -29,6 +32,16 @@ logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
 logic [WIDTH-1 : 0] queue_next[DEPTH];
+
+
+
+rob_type rob_type_debug[DEPTH];
+
+always_comb begin
+    for(integer i = 0; i < DEPTH; i++) begin
+        rob_type_debug[i] = queue[i];
+    end
+end
   
 always_comb begin
     wptr_next = wptr;
@@ -52,6 +65,10 @@ always_comb begin
     if(index_enable) begin
         queue_next[index] = queue_next[index] | index_data;
     end
+
+    if(re) begin
+        queue_next[rptr[ADDR_WIDTH-1:0]] = '0;
+    end
 end
 
 always_ff @ (posedge clk) begin
@@ -71,6 +88,6 @@ end
 assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
 assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
 assign empty = (wptr == rptr);
-assign wptr_index = wptr;
+assign wptr_index = wptr[ADDR_WIDTH-1:0];
 
 endmodule

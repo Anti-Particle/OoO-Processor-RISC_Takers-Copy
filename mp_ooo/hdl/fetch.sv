@@ -1,4 +1,5 @@
 module fetch
+import rv32i_types::*;
 (
   input logic clk,
   input logic rst,
@@ -7,11 +8,11 @@ module fetch
   input logic fetch_stall,
   input logic [31:0] pc,
   input logic [31:0] pc_next,
+  input logic [63:0] order,
 
   output logic [3:0] ufp_rmask,
   output logic [31:0] ufp_addr,
-  output logic [31:0] instr,
-  output logic [31:0] instr_address,
+  output i_queue_t i_queue_input,
   output logic instr_valid,
   output logic cache_mem_stall
 );
@@ -37,13 +38,14 @@ module fetch
     always_comb begin
         ufp_addr = {pc_next[31:5], 5'b00000};
         ufp_rmask = '0;
-        instr = '0;
+        i_queue_input = '0;
         instr_valid = '0;
-        instr_address = '0;
         cache_mem_stall = 1'b1;
         if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
-            instr = linebuffer_data[pc[4:2] * 32 +: 32];
-            instr_address = pc; // Is this necessary?
+            i_queue_input.instr = linebuffer_data[pc[4:2] * 32 +: 32];
+            i_queue_input.pc = pc; // Is this necessary?
+            i_queue_input.pc_next = pc_next;
+            i_queue_input.order = order;
             instr_valid = 1'b1;
             cache_mem_stall = 1'b0;
         end

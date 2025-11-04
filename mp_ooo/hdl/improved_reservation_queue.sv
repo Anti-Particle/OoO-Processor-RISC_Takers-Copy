@@ -1,0 +1,178 @@
+module improved_reservation_queue
+import rv32i_types::*;
+# (
+    parameter DEPTH = 4,
+    parameter WIDTH = 32,
+    parameter ADDR_WIDTH = $clog2(DEPTH)
+)
+(   
+    input  logic                clk, 
+    input  logic                rst,
+    
+    input  logic                we,
+    input  logic                re,
+    input  logic [WIDTH-1:0]    wdata,
+    input  logic [ADDR_WIDTH-1:0] read_index,
+    output logic [WIDTH-1:0]    rdata,
+    
+    output logic                full,
+    output logic                not_ready,
+    output logic                empty,
+
+    input  logic [5:0]          paddr_index,
+    input  logic                index_enable,
+
+    // Need these to be ready one clock cycle earlier
+    output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
+    output logic                valid_signals[DEPTH]
+);
+
+logic v[DEPTH];
+logic [WIDTH-1:0] data[DEPTH];
+logic[1:0] ready[DEPTH];
+integer w_i;
+integer index_i;
+integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
+
+logic [1:0] set_ready [DEPTH];
+
+integer unsigned int_read_index;
+assign int_read_index[ADDR_WIDTH-1:0] = read_index;
+assign int_read_index[31:ADDR_WIDTH] = '0;
+
+
+always_comb begin
+    empty = 1'b1;
+    for(integer i = 0; i < DEPTH; i++) begin
+        if(v[i] != '0) begin
+            empty = 1'b0;
+        end
+    end
+end
+
+// always comb logic to select potential read pointer and potential write pointer (use for loop)
+always_comb begin
+    // w_i logic -> look for valid v == 0
+    w_i = -1;
+    full = '0;
+    for(integer i = 0; i < DEPTH; i++) begin
+        if(v[i] == 1'b0) begin
+            w_i = i;
+            break;
+        end
+        else if(i == DEPTH - 1) begin
+            full = 1'b1;
+        end
+    end
+
+    // Indexing logic, look for valid register where paddr matches paddr_index
+
+    set_ready = '{default: '0};
+    for(integer i = 0; i < DEPTH; i++) begin
+        if(v[i] == 1'b1) begin
+            if(data[i][WIDTH-4:WIDTH-9] == paddr_index) begin        // paddr1 == paddr_index
+                set_ready[i][0] = 1'b1;
+            end
+            if(data[i][WIDTH-11:WIDTH-16] == paddr_index) begin    // paddr2 == paddr_index
+                set_ready[i][1] = 1'b1;
+            end
+        end
+    end
+
+    //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
+    for(integer i = 0; i < DEPTH; i++) begin
+      valid_signals[i] = data[i][WIDTH-1];
+    end
+    ready_output = ready;
+end
+
+
+
+always_ff @(posedge clk) begin
+    // On reset, assign architectural registers to physical ones in order
+    // Zero everything
+    if (rst) begin
+        // for (integer i = 0; i < DEPTH; ++i) begin
+        //     v[i] <= 1'b0;
+        //     data[i] <= '0;
+        //     ready[i] <= '0;
+        // end
+        v <= '{default: '0};
+        data <= '{default: '0};
+        ready <= '{default: '0};
+        rdata <= '0;
+    end
+    else begin
+        not_ready <= '0;
+        // potentially pop
+        if(re) begin
+
+            // Review below
+            
+            rdata <= data[read_index];
+            
+            // if i[size:0] == 
+
+            v[read_index] <= '0;
+            ready[read_index] <= '0;
+            
+                // for(integer unsigned i = 0; i < DEPTH; i++) begin
+                //     if(i >= int_read_index) begin
+                //     if(i == DEPTH-1) begin
+                //         v[i] <= '0;
+                //         ready[i] <= '0;
+                //         data[i] <= '0;
+                //     end
+                //     else begin
+                //         v[i] <= v[i+1];
+                //         ready[i] <= ready[i+1];
+                //         data[i] <= data[i+1];
+                //     end
+                //     end
+                // end
+            
+                // rdata <= data[read_index];
+                // for(integer unsigned i = DEPTH - 1; i > 0; i--) begin
+                //     if(i > int_read_index) begin
+                //     v[i-1] <= v[i];
+                //     ready[i-1] <= ready[i];
+                //     data[i-1] <= data[i];
+                //     end
+                // end
+            end
+        else begin
+            not_ready <= 1'b0;
+            rdata[WIDTH-1:WIDTH-3] <= '0;
+        end
+        // potentially push
+        if(we) begin
+            if (w_i != -1) begin
+                v[w_i] <= wdata[WIDTH-1];   // valid
+                data[w_i] <= wdata;
+                ready[w_i][0] <= wdata[WIDTH-2];    // paddr1
+                if(wdata[WIDTH-10]) begin       // if paddr2_exists
+                ready[w_i][1] <= wdata[WIDTH-3];    // paddr2
+                end
+                else begin
+                    ready[w_i][1] <= 1'b1;  // else imm
+                end
+            end
+        end
+
+        // potentially index
+        if(index_enable) begin
+            for(integer i = 0; i < DEPTH; i++) begin
+                if(set_ready[i][0] == 1'b1) begin
+                    ready[i][0] <= 1'b1;        //rs1_ready
+                    data[i][WIDTH-2] <= 1'b1;
+                end
+                if(set_ready[i][1] == 1'b1) begin
+                    ready[i][1] <= 1'b1;        // rs2_ready
+                    data[i][WIDTH-3] <= 1'b1;
+                 end     
+        end
+        end
+    end
+end
+
+endmodule

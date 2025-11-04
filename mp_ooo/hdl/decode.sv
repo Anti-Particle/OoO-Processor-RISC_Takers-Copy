@@ -1,8 +1,7 @@
 module decode
 import rv32i_types::*;
 (   
-    input logic [31:0] instr,   // comes from instruction queue
-    input logic [31:0] pc,  // should come from instruction queue with instr
+    input i_queue_t i_queue_output,
     input logic decode_stall,   // If buffer empty or if no room for decode to send data anywhere
     output id_rn_t decode_reg
 );
@@ -13,10 +12,12 @@ always_comb begin
     decode_reg = '0;
     if(!decode_stall) begin
         decode_reg.valid = 1'b1;
-        decode_reg.pc = pc;
-        decoded_instr = instr;
+        decode_reg.pc = i_queue_output.pc;
+        decode_reg.pc_next = i_queue_output.pc_next;
+        decode_reg.order = i_queue_output.order;
+        decoded_instr = i_queue_output.instr;
         decode_reg.opcode = decoded_instr.i_type.opcode;
-        decode_reg.instr = instr;
+        decode_reg.instr = i_queue_output.instr;
 
         unique case(decoded_instr.i_type.opcode)
         op_lui: begin
