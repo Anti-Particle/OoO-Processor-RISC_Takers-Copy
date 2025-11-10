@@ -318,6 +318,41 @@ typedef enum logic [6:0] {
     logic [4:0] rob_index;
   } br_cmp_transaction_t;
 
+  typedef struct packed {
+    //RS_READY CHECKING & INSTRUCTION VALID, DO NOT TOUCH, TIED TO RESERVATRION QUEUE ARCHITECTURE!!!!!!!
+    logic        valid;
+    logic        rs1_ready;
+    logic        rs2_ready;
+    logic [5:0]  mem_base_paddr1;
+    logic        paddr2_exists;
+    logic [5:0]  mem_src_paddr2;
+
+    //RVFI
+    logic [63:0] order;
+    logic [31:0] instr;
+    logic [31:0] pc;
+    logic [31:0] pc_next;
+    logic [4:0]  rs1_addr;
+    logic [4:0]  rs2_addr;
+    logic [31:0] rs1_rdata;
+    logic [31:0] rs2_rdata;
+    logic [4:0]  rd_addr;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_rdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
+
+    logic        is_store;
+    logic [11:0] mem_imm;
+    logic [2:0]  mem_funct3;
+    logic [5:0]  pdest;
+    logic [4:0]  rob_index;
+  } mem_transaction_t;
+
 
   typedef struct packed {
     logic valid;
@@ -334,6 +369,12 @@ typedef enum logic [6:0] {
     logic [31:0] rs1_rdata;
     logic [31:0] rs2_rdata;
     logic [31:0] instr;
+
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
   } ex_wb_t;
 
   typedef union packed {
@@ -413,6 +454,9 @@ package centralized_params; // Synth warning when using parameter and not localp
 
     localparam BR1_RES_Q_DEPTH  = 4;
     localparam BR1_RES_Q_WIDTH  = $bits(br_cmp_transaction_t);
+
+    localparam MEM1_RES_Q_DEPTH = 4;
+    localparam MEM1_RES_Q_WIDTH = $bits(mem_transaction_t);
     //End Reservation Stations
 
     //FU's

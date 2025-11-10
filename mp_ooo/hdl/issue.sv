@@ -20,6 +20,10 @@ import rv32i_types::*;
   output logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata,
   input  logic                         br1_rsqueue_full,
 
+  output logic                         mem1_rsqueue_we,
+  output logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_wdata,
+  input  logic                         mem1_rsqueue_full,
+
   output logic     issue_stall,
 
   input logic wb_rd_status,
@@ -37,6 +41,8 @@ import rv32i_types::*;
   logic  regular_alu_operation;
   logic  sub_sra_operation;
   logic  mult_div_operation;
+  logic  store_operation;
+  logic  load_operation;
   
   assign lui_operation         = rn_is_in.opcode == op_lui;
   assign auipc_operation       = rn_is_in.opcode == op_auipc;
@@ -46,11 +52,14 @@ import rv32i_types::*;
   assign regular_alu_operation = rn_is_in.funct7 == base_f7;
   assign sub_sra_operation     = rn_is_in.funct7 == sub_sra_f7;
   assign mult_div_operation    = rn_is_in.funct7 == mul_div_f7;
+  assign store_operation       = rn_is_in.opcode == op_store;
+  assign load_operation        = rn_is_in.opcode == op_load;
 
   alu_transaction_t    alu_transaction;
   mul_transaction_t    mul_transaction;
   div_transaction_t    div_transaction;
   br_cmp_transaction_t br_cmp_transaction;
+  mem_transaction_t    mem_transaction;
 
   //assign issue_stall = alu1_rsqueue_full | mul1_rsqueue_full | div1_rsqueue_full | br1_rsqueue_full;
 
@@ -61,15 +70,19 @@ import rv32i_types::*;
   logic  alu_stall;
   logic  mul_stall;
   logic  div_stall;
-  logic br_stall;
+  logic  br_stall;
+  logic  mem_stall;
 
   assign alu_stall = alu_transaction.valid && alu1_rsqueue_full;
   assign mul_stall = mul_transaction.valid && mul1_rsqueue_full;
   assign div_stall = div_transaction.valid && div1_rsqueue_full;
-  assign br_stall = br_cmp_transaction.valid && br1_rsqueue_full;
+  assign br_stall  = br_cmp_transaction.valid && br1_rsqueue_full;
+  logic  mem_stall = mem_transaction.valid && mem1_rsqueue_full;
 
-  assign issue_stall = alu_stall || mul_stall || div_stall || br_stall; 
+  assign issue_stall = alu_stall || mul_stall || div_stall || br_stall || mem_stall; 
   //can be optimized if compared individual bits of opcode
+
+  instr_t instruction_to_push;
 
   
   always_comb begin
@@ -78,11 +91,15 @@ import rv32i_types::*;
     div1_rsqueue_we    = '0;
     br1_rsqueue_we     = '0;
     br1_rsqueue_wdata  = '0;
+    mem1_rsqueue_we    = '0;
 
-    alu_transaction = '0;
-    mul_transaction = '0;
-    div_transaction = '0;
+    alu_transaction    = '0;
+    mul_transaction    = '0;
+    div_transaction    = '0;
     br_cmp_transaction = '0;
+    mem_transaction    = '0;
+
+    instruction_to_push = '0;
 
 
     if(lui_operation) begin   //LUI
@@ -943,15 +960,80 @@ import rv32i_types::*;
         end
       endcase
     end
+    else if(store_operation) begin
+      mem_transaction.valid            = 1'b1;
+      mem_transaction.mem_base_paddr1  = rn_is_in.paddr1;
+
+      mem_transaction.rs1_ready        = rn_is_in.paddr1_ready;
+      if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+        mem_transaction.rs1_ready      = 1'b1;
+      end
+      
+      mem_transaction.mem_src_paddr2   = rn_is_in.paddr2;
+      mem_transaction.paddr2_exists    = 1'b1;
+
+      mem_transaction.rs2_ready        = rn_is_in.paddr2_ready;
+      if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+        mem_transaction.rs2_ready      = 1'b1;
+      end
+
+
+      mem_transaction.order    = rn_is_in.order;
+      mem_transaction.instr    = rn_is_in.instr;
+      mem_transaction.rs1_addr = rn_is_in.rs1;
+      mem_transaction.rs2_addr = rn_is_in.rs2;
+      mem_transaction.pc       = rn_is_in.pc;
+      mem_transaction.pc_next  = rn_is_in.pc_next;
+
+      instruction_to_push.word = rn_is_in.instr
+      mem_transaction.mem_rmask = '0;
+
+      mem_transaction.mem_funct3 = instruction_to_push.s_type.funct3;
+      mem_transaction.mem_imm[11:5] = instruction_to_push.s_type.imm_s_top;
+      mem_transaction.mem_imm[4:0]  = instruction_to_push.s_type.imm_s_bot;
+
+      mem_transaction.rob_index = rn_is_in.rob_index;
+    end
+    else if(load_operation) begin
+      mem_transaction.valid            = 1'b1;
+      mem_transaction.mem_base_paddr1  = rn_is_in.paddr1;
+
+      mem_transaction.rs1_ready        = rn_is_in.paddr1_ready;
+      if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+        mem_transaction.rs1_ready      = 1'b1;
+      end
+      
+      mem_transaction.paddr2_exists    = 1'b0;
+
+      mem_transaction.pdest    = rn_is_in.pdest;
+
+      mem_transaction.order    = rn_is_in.order;
+      mem_transaction.instr    = rn_is_in.instr;
+      mem_transaction.rs1_addr = rn_is_in.rs1;
+      mem_transaction.rs2_addr = rn_is_in.rs2;
+      mem_transaction.pc       = rn_is_in.pc;
+      mem_transaction.pc_next  = rn_is_in.pc_next;
+
+      instruction_to_push.word = rn_is_in.instr
+      mem_transaction.mem_wmask = '0;
+
+      mem_transaction.mem_funct3    = instruction_to_push.i_type.funct3;
+      mem_transaction.mem_imm[11:0] = instruction_to_push.i_type.i_imm;
+
+      mem_transaction.rob_index = rn_is_in.rob_index;
+    end
+
     alu1_rsqueue_wdata = alu_transaction;
     mul1_rsqueue_wdata = mul_transaction;
     div1_rsqueue_wdata = div_transaction;
-    br1_rsqueue_wdata = br_cmp_transaction;
+    br1_rsqueue_wdata  = br_cmp_transaction;
+    mem1_rsqueue_wdata = mem_transaction;
 
-    alu1_rsqueue_we = alu_transaction.valid && !alu1_rsqueue_full;
-    mul1_rsqueue_we = mul_transaction.valid && !mul1_rsqueue_full;
-    div1_rsqueue_we = div_transaction.valid && !div1_rsqueue_full;
-    br1_rsqueue_we = br_cmp_transaction.valid && !br1_rsqueue_full;
+    alu1_rsqueue_we = alu_transaction.valid    && !alu1_rsqueue_full;
+    mul1_rsqueue_we = mul_transaction.valid    && !mul1_rsqueue_full;
+    div1_rsqueue_we = div_transaction.valid    && !div1_rsqueue_full;
+    br1_rsqueue_we  = br_cmp_transaction.valid && !br1_rsqueue_full;
+    mem1_rsqueue_we = mem_transaction.valid    && !mem1_rsqueue_full;
     
     //br1_rsqueue_we     = '0;
 
