@@ -144,7 +144,7 @@ module cache_with_serdes(
     .dfp_write(idfp_write),
     .dfp_rdata(dfp_rdata),
     .dfp_wdata(idfp_wdata),
-    .dfp_resp(idfp_resp),
+    .dfp_resp(dfp_resp),
     .dfp_ready(idfp_ready & dfp_ready)
   );
   fsm_cache   data_cache (
@@ -164,7 +164,7 @@ module cache_with_serdes(
     .dfp_write(ddfp_write),
     .dfp_rdata(dfp_rdata),
     .dfp_wdata(ddfp_wdata),
-    .dfp_resp(ddfp_resp),
+    .dfp_resp(dfp_resp),
     .dfp_ready(ddfp_ready & dfp_ready)
   );
   dram_serdes serdes(
