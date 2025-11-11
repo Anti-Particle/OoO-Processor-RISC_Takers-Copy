@@ -976,7 +976,7 @@ import rv32i_types::*;
       mem_transaction.pc       = rn_is_in.pc;
       mem_transaction.pc_next  = rn_is_in.pc_next;
 
-      instruction_to_push.word = rn_is_in.instr
+      instruction_to_push.word = rn_is_in.instr;
       mem_transaction.mem_rmask = '0;
 
       mem_transaction.mem_funct3 = instruction_to_push.s_type.funct3;
@@ -1006,7 +1006,7 @@ import rv32i_types::*;
       mem_transaction.pc       = rn_is_in.pc;
       mem_transaction.pc_next  = rn_is_in.pc_next;
 
-      instruction_to_push.word = rn_is_in.instr
+      instruction_to_push.word = rn_is_in.instr;
       mem_transaction.mem_wmask = '0;
 
       mem_transaction.mem_funct3    = instruction_to_push.i_type.funct3;

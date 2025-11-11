@@ -5,11 +5,13 @@ import rv32i_types::*;
   input ex_wb_t      br1_wb_out,
   input ex_wb_t      div1_wb_out,
   input ex_wb_t      alu1_wb_out,
+  input ex_wb_t      mem1_wb_out,
   
   output ex_wb_t     ex_wb_reg_next,
   output logic       stall_branch,
   output logic       stall_div,
-  output logic       stall_alu
+  output logic       stall_alu,
+  output logic       stall_mem
 );
 
 // Made decision on order of priority for funct units

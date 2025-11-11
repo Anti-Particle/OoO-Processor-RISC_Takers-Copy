@@ -20,16 +20,28 @@ import centralized_params::*;
   logic [31:0] pc_next;
   logic [63:0] order;
 
-  // Cache CPU side signals
-  logic   [31:0]  ufp_addr;
-  logic   [3:0]   ufp_rmask;
-  logic   [3:0]   ufp_wmask;
-  logic   [31:0]  ufp_rdata;
-  logic   [31:0]  ufp_wdata;
-  logic           ufp_resp;
-  logic [255:0] ufp_line;
+  // Inst Cache CPU side signals
+  logic   [31:0]  inst_addr;
+  logic   [3:0]   inst_rmask;
+  logic   [3:0]   inst_wmask;
+  logic   [31:0]  inst_rdata;
+  logic   [31:0]  inst_wdata;
+  logic           inst_resp;
+  logic [255:0]   inst_line;
+
+  // Data Cache CPU side signals
+  logic   [31:0]  data_addr;
+  logic   [3:0]   data_rmask;
+  logic   [3:0]   data_wmask;
+  logic   [31:0]  data_rdata;
+  logic   [31:0]  data_wdata;
+  logic           data_resp;
+  logic [255:0]   data_line;
 
   logic dfp_resp;
+
+  logic [255:0] data_line_sink;
+  assign data_line_sink = data_line;
 
   // Instruction Queue signals
   i_queue_t i_queue_input, i_queue_output;
@@ -52,7 +64,7 @@ import centralized_params::*;
   logic rob_rn_stall;
   logic decode_stall;
   logic fl_rn_stall;  // Free list is empty
-  logic stall_branch, stall_div, stall_alu; // Backpressure from writeback if selecting other functional unit - reg should hold value
+  logic stall_branch, stall_div, stall_alu, stall_mem; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
   logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
@@ -79,8 +91,8 @@ import centralized_params::*;
   logic rrat_fl_valid;
   logic [PADDR_WIDTH-1:0] rrat_fl_paddr;
 
-  assign ufp_wmask = '0;  // Not writing to cache
-  assign ufp_wdata = '0;  // Not writing to cache
+  assign inst_wmask = '0;  // Not writing to cache
+  assign inst_wdata = '0;  // Not writing to cache
 
   assign dfp_resp = '0;
 
@@ -97,7 +109,7 @@ import centralized_params::*;
   logic                         mul1_rsqueue_we;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata;
   logic                         mul1_rsqueue_re;
-  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] mul1_rsqueue_read_index;
+  logic [$clog2(MUL1_RES_Q_DEPTH) - 1 : 0] mul1_rsqueue_read_index;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata;
   logic                         mul1_rsqueue_full;
   logic                         mul1_rsqueue_empty;
@@ -105,7 +117,7 @@ import centralized_params::*;
   logic                         div1_rsqueue_we;
   logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata;
   logic                         div1_rsqueue_re;
-  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index;
+  logic [$clog2(DIV1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index;
   logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_rdata;
   logic                         div1_rsqueue_full;
   logic                         div1_rsqueue_empty;
@@ -113,10 +125,17 @@ import centralized_params::*;
   logic                         br1_rsqueue_we;
   logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata;
   logic                         br1_rsqueue_re;
-  logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] br1_rsqueue_read_index;
+  logic [$clog2(BR1_RES_Q_DEPTH) - 1 : 0] br1_rsqueue_read_index;
   logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_rdata;
   logic                         br1_rsqueue_full;
   logic                         br1_rsqueue_empty;
+  // MEM1
+  logic                         mem1_rsqueue_we;
+  logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_wdata;
+  logic                         mem1_rsqueue_re;
+  logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_rdata;
+  logic                         mem1_rsqueue_full;
+  logic                         mem1_rsqueue_empty;
 
   //EXECUTE
   logic [1:0] alu1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
@@ -190,16 +209,16 @@ import centralized_params::*;
     //inputs
     .clk(clk),
     .rst(rst),
-    .ufp_line(ufp_line),
-    .ufp_resp(ufp_resp),
+    .ufp_line(inst_line),
+    .ufp_resp(inst_resp),
     .fetch_stall(fetch_stall),
     .pc(pc),
     .pc_next(pc_next),
     .order(order),
     
     // outputs
-    .ufp_rmask(ufp_rmask),
-    .ufp_addr(ufp_addr),
+    .ufp_rmask(inst_rmask),
+    .ufp_addr(inst_addr),
     .i_queue_input(i_queue_input),
     .instr_valid(instr_valid),
     .cache_mem_stall(cache_mem_stall)
@@ -272,10 +291,10 @@ import centralized_params::*;
     .pr2_s(rn_rat_pr2_s)
   );
 
-  logic [31:0] pdata1 [4];  
-  logic [31:0] pdata2 [4];  
-  logic [PADDR_WIDTH-1:0] paddr1[4];
-  logic [PADDR_WIDTH-1:0] paddr2[4];
+  logic [31:0] pdata1 [5];  
+  logic [31:0] pdata2 [5];  
+  logic [PADDR_WIDTH-1:0] paddr1[5];
+  logic [PADDR_WIDTH-1:0] paddr2[5];
 
   logic [PADDR_WIDTH-1:0] alu1_paddr1;
   logic [PADDR_WIDTH-1:0] alu1_paddr2;
@@ -285,6 +304,8 @@ import centralized_params::*;
   logic [PADDR_WIDTH-1:0] div1_paddr2;
   logic [PADDR_WIDTH-1:0] br1_paddr1;
   logic [PADDR_WIDTH-1:0] br1_paddr2;
+  logic [PADDR_WIDTH-1:0] mem1_paddr1;
+  logic [PADDR_WIDTH-1:0] mem1_paddr2;
 
   logic [31:0]  br1_pdata1;
   logic [31:0]  br1_pdata2;
@@ -294,10 +315,13 @@ import centralized_params::*;
   logic [31:0]  mul1_pdata2;
   logic [31:0]  alu1_pdata1;
   logic [31:0]  alu1_pdata2;
+  logic [31:0]  mem1_pdata1;
+  logic [31:0]  mem1_pdata2;
   logic br1_writeback_busy;
   logic div1_writeback_busy;
   logic mul1_writeback_busy;
   logic alu1_writeback_busy;
+  logic mem1_writeback_busy;
 
   assign alu1_pdata1 = pdata1[0];
   assign alu1_pdata2 = pdata2[0];
@@ -305,8 +329,10 @@ import centralized_params::*;
   assign mul1_pdata2 = pdata2[1];
   assign div1_pdata1 = pdata1[2];
   assign div1_pdata2 = pdata2[2];
-  assign br1_pdata1 = pdata1[3];
-  assign br1_pdata2 = pdata2[3];
+  assign br1_pdata1  = pdata1[3];
+  assign br1_pdata2  = pdata2[3];
+  assign mem1_pdata1 = pdata1[4];
+  assign mem1_pdata2 = pdata2[4]; 
 
   assign paddr1[0] = alu1_paddr1;
   assign paddr2[0] = alu1_paddr2;
@@ -316,9 +342,11 @@ import centralized_params::*;
   assign paddr2[2] = div1_paddr2;
   assign paddr1[3] = br1_paddr1;
   assign paddr2[3] = br1_paddr2;
+  assign paddr1[4] = mem1_paddr1;
+  assign paddr2[4] = mem1_paddr2;
 
   PRF #(
-    .NUM_EXEC_UNITS(4),
+    .NUM_EXEC_UNITS(5),
     .FILE_SIZE(NUM_PHYS_REGS)
   ) PRF (   
     .rst(rst),
@@ -350,9 +378,13 @@ import centralized_params::*;
     .div1_rsqueue_wdata (div1_rsqueue_wdata),
     .div1_rsqueue_full  (div1_rsqueue_full),
 
-    .br1_rsqueue_we    (br1_rsqueue_we),
-    .br1_rsqueue_wdata (br1_rsqueue_wdata),
-    .br1_rsqueue_full  (br1_rsqueue_full),
+    .br1_rsqueue_we     (br1_rsqueue_we),
+    .br1_rsqueue_wdata  (br1_rsqueue_wdata),
+    .br1_rsqueue_full   (br1_rsqueue_full),
+
+    .mem1_rsqueue_we    (mem1_rsqueue_we),
+    .mem1_rsqueue_wdata (mem1_rsqueue_wdata),
+    .mem1_rsqueue_full  (mem1_rsqueue_full),
 
     .issue_stall        (issue_stall),
     .wb_rd_status(wb_rd_status),
@@ -367,11 +399,13 @@ import centralized_params::*;
   assign div1_writeback_busy = stall_div;
   assign mul1_writeback_busy = '0;    // Mul can always move to writeback when finished
   assign alu1_writeback_busy = stall_alu;
+  assign mem1_writeback_busy = stall_mem;
 
   ex_wb_t alu1_wb_out;
   ex_wb_t mul1_wb_out;
   ex_wb_t div1_wb_out;
   ex_wb_t br1_wb_out;
+  ex_wb_t mem1_wb_out;
 
 
   execute execute(
@@ -434,13 +468,31 @@ import centralized_params::*;
     .br1_paddr1(br1_paddr1),
     .br1_paddr2(br1_paddr2), 
 
+    .mem1_rsqueue_re      (mem1_rsqueue_re),
+    .mem1_rsqueue_rdata   (mem1_rsqueue_rdata),
+    .mem1_rsqueue_empty   (mem1_rsqueue_empty),
+    .mem1_cdb_paddr_ready (),
+
+    .mem1_writeback_busy(mem1_writeback_busy),
+    .mem1_paddr1(mem1_paddr1),
+    .mem1_paddr2(mem1_paddr2),
+
+    .mem1_pdata1(mem1_pdata1),
+    .mem1_pdata2(mem1_pdata2),
+
     .alu1_wb_out(alu1_wb_out),
     .mul1_wb_out(mul1_wb_out),
     .div1_wb_out(div1_wb_out),
-    .br1_wb_out(br1_wb_out)
-  );
+    .br1_wb_out(br1_wb_out),
+    .mem1_wb_out(mem1_wb_out),
 
-  
+    .dmem_addr(data_addr),
+    .dmem_rmask(data_rmask),
+    .dmem_wmask(data_wmask),
+    .dmem_rdata(data_rdata),
+    .dmem_wdata(data_wdata),
+    .dmem_resp(data_resp)
+  );
 
   improved_reservation_queue #(
     .DEPTH(ALU1_RES_Q_DEPTH),
@@ -533,12 +585,12 @@ import centralized_params::*;
     .clk        (clk),
     .rst        (rst),
 
-    .we         (),
-    .wdata      (),
-    .re         (),
-    .rdata      (),
-    .full       (),
-    .empty      ()
+    .we         (mem1_rsqueue_we),
+    .wdata      (mem1_rsqueue_wdata),
+    .re         (mem1_rsqueue_re),
+    .rdata      (mem1_rsqueue_rdata),
+    .full       (mem1_rsqueue_full),
+    .empty      (mem1_rsqueue_empty)
   );
 
   //=========================================================================
@@ -550,9 +602,11 @@ import centralized_params::*;
     .br1_wb_out(br1_wb_out),
     .div1_wb_out(div1_wb_out),
     .alu1_wb_out(alu1_wb_out),
+    .mem1_wb_out(mem1_wb_out),
     .stall_branch(stall_branch),
     .stall_div(stall_div),
     .stall_alu(stall_alu),
+    .stall_mem(stall_mem),
     .ex_wb_reg_next(ex_wb_reg_next)
   );
 

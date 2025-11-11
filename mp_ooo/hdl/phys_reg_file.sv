@@ -1,7 +1,7 @@
 module PRF
 import rv32i_types::*;
 # (
-    parameter NUM_EXEC_UNITS = 4,
+    parameter NUM_EXEC_UNITS = 5,
     parameter FILE_SIZE = 64
 )
 (   

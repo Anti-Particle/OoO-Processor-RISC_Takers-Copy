@@ -174,11 +174,12 @@ import rv32i_types::*;
 
   //mem_transaction_t memory_transaction_in_queue;
 
-  logic mem1_valid;
+  //logic mem1_valid;
   logic mem1_read_rs1_ready;
   logic mem1_read_rs2_ready;
-  logic mem1_read_paddr1;
-  logic mem1_read_paddr2;
+  logic [5:0] mem1_read_paddr1;
+  logic [5:0] mem1_read_paddr2;
+  logic mem1_inst_valid;
 
   assign mem1_inst_valid      = mem1_rsqueue_rdata[0];
   assign mem1_read_rs1_ready  = mem1_rsqueue_rdata[1];
@@ -203,11 +204,11 @@ import rv32i_types::*;
 
 
   logic  mem_inst_store_ready;
-  assign mem_inst_store_ready = mem1_inst_valid && (mem1_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1)) 
-                                                && (mem1_rs2_ready || mem1_upd_rs2_ready || (mem1_cdb_paddr_ready == mem1_read_paddr2));
+  assign mem_inst_store_ready = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1)) 
+                                                && (mem1_read_rs2_ready || mem1_upd_rs2_ready || (mem1_cdb_paddr_ready == mem1_read_paddr2));
 
   logic  mem_inst_load_ready;
-  assign mem_inst_load_ready = mem1_inst_valid && (mem1_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1));
+  assign mem_inst_load_ready  = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1));
 
 
   logic  is_mem1_store_inst;
@@ -493,7 +494,7 @@ import rv32i_types::*;
       mem1_was_busy <= 1'b0;
   end
 
-  alu_transaction_t mem1_rsdata_hold;
+  mem_transaction_t mem1_rsdata_hold;
 
   always_ff @(posedge clk) begin
     if(rst)
@@ -502,7 +503,7 @@ import rv32i_types::*;
       mem1_rsdata_hold <= mem1_rsqueue_rdata;
   end
 
-  alu_transaction_t mem1_correct_rdata;
+  mem_transaction_t mem1_correct_rdata;
   assign mem1_correct_rdata = mem1_was_busy ? mem1_rsdata_hold : mem1_rsqueue_rdata;
 
   //END CORRECT RDATA
@@ -533,7 +534,6 @@ import rv32i_types::*;
     mul1_rsqueue_read_index = '0;
     div1_rsqueue_read_index = '0;
     br1_rsqueue_read_index  = '0;
-    mem1_rsqueue_read_index = '0;
 
     //ALU1
     if(!alu1_writeback_busy && !alu1_rsqueue_empty) begin
@@ -601,8 +601,8 @@ import rv32i_types::*;
     //END BR1
 
     //MEM1
-    if(!mem1_writeback_busy && !mem1_rsqueue_empty && ) begin
-      if(mem1_valid && ((is_mem1_store_inst && mem_inst_store_ready) || (!is_mem1_store_inst && mem_inst_load_ready))) begin
+    if(!mem1_writeback_busy && !mem1_rsqueue_empty && mem1_finished) begin
+      if(mem1_inst_valid && ((is_mem1_store_inst && mem_inst_store_ready) || (!is_mem1_store_inst && mem_inst_load_ready))) begin
         mem1_can_pop = 1'b1;
       end
     end
@@ -1102,8 +1102,8 @@ import rv32i_types::*;
   end
 
   always_comb begin : MEM1_OPERANDS
-    mem1_paddr1 = mem1_correct_rdata.paddr1;
-    mem1_paddr2 = mem1_correct_rdata.paddr2;
+    mem1_paddr1 = mem1_correct_rdata.mem_base_paddr1;
+    mem1_paddr2 = mem1_correct_rdata.mem_src_paddr2;
     
     mem1_addr  = mem1_pdata1 + {{20{mem1_correct_rdata.mem_imm[11]}}, mem1_correct_rdata.mem_imm[11:0]};
     mem1_wdata = mem1_pdata2;
@@ -1121,7 +1121,7 @@ import rv32i_types::*;
         mem1_rmask = 4'b0001 << mem1_addr[1:0];
         mem1_wmask = 4'b0001 << mem1_addr[1:0];
       end
-      defualt: begin
+      default: begin
         mem1_rmask = 'x;
         mem1_wmask = 'x;
       end
@@ -1190,9 +1190,10 @@ import rv32i_types::*;
           mem1_wb_out.mem_wdata <= '0;
 
           unique case(remember_dmem_rmask)
-            4'b1111:
+            4'b1111: begin
               mem1_wb_out.mem_rdata <= mem1_rdata;
               mem1_wb_out.rd_v      <= mem1_rdata;
+            end
             4'b0011: begin
               if(remember_mem1_op == lhu) begin
                 mem1_wb_out.mem_rdata <= {{16{1'b0}}, mem1_rdata[15:0]};
