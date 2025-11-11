@@ -526,6 +526,21 @@ import centralized_params::*;
     .index_enable  (wb_rd_status) //Writeback - Needs changed
   );
 
+  buffer_queue #(
+    .DEPTH(MEM1_RES_Q_DEPTH),
+    .WIDTH(MEM1_RES_Q_WIDTH)
+  ) mem1_in_order_queue(
+    .clk        (clk),
+    .rst        (rst),
+
+    .we         (),
+    .wdata      (),
+    .re         (),
+    .rdata      (),
+    .full       (),
+    .empty      ()
+  );
+
   //=========================================================================
   //        OUT_OF_ORDER ---> IN-ORDER 
   //=========================================================================

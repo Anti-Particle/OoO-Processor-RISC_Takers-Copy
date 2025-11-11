@@ -77,7 +77,7 @@ import rv32i_types::*;
   assign mul_stall = mul_transaction.valid && mul1_rsqueue_full;
   assign div_stall = div_transaction.valid && div1_rsqueue_full;
   assign br_stall  = br_cmp_transaction.valid && br1_rsqueue_full;
-  logic  mem_stall = mem_transaction.valid && mem1_rsqueue_full;
+  assign mem_stall = mem_transaction.valid && mem1_rsqueue_full;
 
   assign issue_stall = alu_stall || mul_stall || div_stall || br_stall || mem_stall; 
   //can be optimized if compared individual bits of opcode
@@ -966,6 +966,8 @@ import rv32i_types::*;
         mem_transaction.rs2_ready      = 1'b1;
       end
 
+      mem_transaction.pdest    = rn_is_in.pdest;
+      mem_transaction.rd_addr  = rn_is_in.rd;
 
       mem_transaction.order    = rn_is_in.order;
       mem_transaction.instr    = rn_is_in.instr;
@@ -995,6 +997,7 @@ import rv32i_types::*;
       mem_transaction.paddr2_exists    = 1'b0;
 
       mem_transaction.pdest    = rn_is_in.pdest;
+      mem_transaction.rd_addr  = rn_is_in.rd;
 
       mem_transaction.order    = rn_is_in.order;
       mem_transaction.instr    = rn_is_in.instr;

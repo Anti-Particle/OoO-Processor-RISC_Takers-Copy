@@ -58,12 +58,11 @@ import rv32i_types::*;
   input  logic [31:0]                  br1_pdata2,
 
   output logic                                    mem1_rsqueue_re,
-  output logic [$clog2(MEM1_RES_Q_DEPTH) - 1 : 0] mem1_rsqueue_read_index,
+  //output logic [$clog2(MEM1_RES_Q_DEPTH) - 1 : 0] mem1_rsqueue_read_index,
   input  mem_transaction_t                        mem1_rsqueue_rdata,
   input  logic                                    mem1_rsqueue_empty,
 
-  input  logic [1:0]                   mem1_rsqueue_ready_input  [MEM1_RES_Q_DEPTH],
-  input  logic                         mem1_rsqueue_valid_inputs [MEM1_RES_Q_DEPTH],
+  input  logic [5:0]                   mem1_cdb_paddr_ready,
   input  logic                         mem1_writeback_busy,
   output logic [PADDR_WIDTH-1:0]                   mem1_paddr1,
   output logic [PADDR_WIDTH-1:0]                   mem1_paddr2,
@@ -172,9 +171,49 @@ import rv32i_types::*;
   logic [BR1_RES_Q_DEPTH-1:0]  br1_rs2_readys;
   logic [BR1_RES_Q_DEPTH-1:0]  br1_valids;
 
-  logic [MEM1_RES_Q_DEPTH-1:0] mem1_rs1_readys;
-  logic [MEM1_RES_Q_DEPTH-1:0] mem1_rs2_readys;
-  logic [MEM1_RES_Q_DEPTH-1:0] mem1_valids;
+
+  //mem_transaction_t memory_transaction_in_queue;
+
+  logic mem1_valid;
+  logic mem1_read_rs1_ready;
+  logic mem1_read_rs2_ready;
+  logic mem1_read_paddr1;
+  logic mem1_read_paddr2;
+
+  assign mem1_inst_valid      = mem1_rsqueue_rdata[0];
+  assign mem1_read_rs1_ready  = mem1_rsqueue_rdata[1];
+  assign mem1_read_rs2_ready  = mem1_rsqueue_rdata[2];
+
+  assign mem1_read_paddr1 = mem1_rsqueue_rdata[7:3];
+  assign mem1_read_paddr2 = mem1_rsqueue_rdata[13:9];
+
+  logic mem1_upd_rs1_ready;
+  logic mem1_upd_rs2_ready;
+
+  always_ff @(posedge clk) begin
+    if(rst || mem1_rsqueue_re) begin
+      mem1_upd_rs1_ready <= 1'b0;
+      mem1_upd_rs2_ready <= 1'b0;
+    end
+    else if(mem1_cdb_paddr_ready == mem1_read_paddr1)
+      mem1_upd_rs1_ready <= 1'b1;
+    else if(mem1_cdb_paddr_ready == mem1_read_paddr2)
+      mem1_upd_rs2_ready <= 1'b1;
+  end
+
+
+  logic  mem_inst_store_ready;
+  assign mem_inst_store_ready = mem1_inst_valid && (mem1_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1)) 
+                                                && (mem1_rs2_ready || mem1_upd_rs2_ready || (mem1_cdb_paddr_ready == mem1_read_paddr2));
+
+  logic  mem_inst_load_ready;
+  assign mem_inst_load_ready = mem1_inst_valid && (mem1_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1));
+
+
+  logic  is_mem1_store_inst;
+  assign is_mem1_store_inst = mem1_rsqueue_rdata[14];
+
+
 
   always_comb begin
     for(integer i = 0; i < ALU1_RES_Q_DEPTH; i++) begin
@@ -196,11 +235,6 @@ import rv32i_types::*;
       br1_rs1_readys[i]  = br1_rsqueue_ready_input [i][0];
       br1_rs2_readys[i]  = br1_rsqueue_ready_input [i][1];
       br1_valids    [i]  = br1_rsqueue_valid_inputs[i];
-    end
-    for(integer i = 0; i < MEM1_RES_Q_DEPTH; i++) begin
-      mem1_rs1_readys[i] = mem1_rsqueue_ready_input [i][0];
-      mem1_rs2_readys[i] = mem1_rsqueue_ready_input [i][1];
-      mem1_valids    [i] = mem1_rsqueue_valid_inputs[i];
     end
   end
 
@@ -567,18 +601,14 @@ import rv32i_types::*;
     //END BR1
 
     //MEM1
-    if(!mem1_writeback_busy && !mem1_rsqueue_empty) begin
-      for(integer unsigned i = MEM1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!mem1_can_pop && mem1_valids[i-1] && mem1_rs1_readys[i-1] && mem1_rs2_readys[i-1]) begin
-          mem1_can_pop      = 1'b1;
-          mem1_index_to_pop = $clog2(MEM1_RES_Q_DEPTH)' (i-1); 
-        end
+    if(!mem1_writeback_busy && !mem1_rsqueue_empty && ) begin
+      if(mem1_valid && ((is_mem1_store_inst && mem_inst_store_ready) || (!is_mem1_store_inst && mem_inst_load_ready))) begin
+        mem1_can_pop = 1'b1;
       end
     end
 
     if(mem1_can_pop) begin
       mem1_rsqueue_re         = 1'b1;
-      mem1_rsqueue_read_index = mem1_index_to_pop;
     end
     //END MEM1
 

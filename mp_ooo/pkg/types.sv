@@ -327,6 +327,8 @@ typedef enum logic [6:0] {
     logic        paddr2_exists;
     logic [5:0]  mem_src_paddr2;
 
+    logic        is_store;
+
     //RVFI
     logic [63:0] order;
     logic [31:0] instr;
@@ -346,7 +348,6 @@ typedef enum logic [6:0] {
     logic [31:0] mem_rdata;
     logic [31:0] mem_wdata;
 
-    logic        is_store;
     logic [11:0] mem_imm;
     logic [2:0]  mem_funct3;
     logic [5:0]  pdest;
