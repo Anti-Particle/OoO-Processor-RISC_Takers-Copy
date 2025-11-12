@@ -74,6 +74,8 @@ _start:
     sub x25, x5, x6
     div x26, x5, x10       # another long-latency DIV
 
+    sw x20, 0(x0)
+
 # --------------------------------------
 # Dependent Chain (in-order within dependency)
 # --------------------------------------

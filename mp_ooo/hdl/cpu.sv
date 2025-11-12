@@ -471,7 +471,8 @@ import centralized_params::*;
     .mem1_rsqueue_re      (mem1_rsqueue_re),
     .mem1_rsqueue_rdata   (mem1_rsqueue_rdata),
     .mem1_rsqueue_empty   (mem1_rsqueue_empty),
-    .mem1_cdb_paddr_ready (),
+    .mem1_cdb_paddr_ready (wb_rd_paddr),
+    .mem1_cdb_paddr_valid (wb_rd_status),
 
     .mem1_writeback_busy(mem1_writeback_busy),
     .mem1_paddr1(mem1_paddr1),
