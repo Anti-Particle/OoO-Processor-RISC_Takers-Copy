@@ -19,6 +19,7 @@ import rv32i_types::*;
 // 2. Branch
 // 3. Memory
 // 4. ALU
+assign stall_mem = '0;         // For now
 
   always_comb begin
     ex_wb_reg_next = '0;
@@ -27,6 +28,7 @@ import rv32i_types::*;
     stall_alu = '0;
     if(mul1_wb_out.valid) begin
         ex_wb_reg_next = mul1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
         if(br1_wb_out.valid) begin
             stall_branch = 1'b1;
         end
@@ -48,12 +50,14 @@ import rv32i_types::*;
     end
     else if(div1_wb_out.valid) begin
         ex_wb_reg_next = div1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
         if(alu1_wb_out.valid) begin
             stall_alu = 1'b1;
         end
     end
     else if(alu1_wb_out.valid) begin
         ex_wb_reg_next = alu1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
     end
     end
 endmodule : ex_wb_bus

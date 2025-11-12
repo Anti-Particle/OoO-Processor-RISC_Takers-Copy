@@ -15,7 +15,8 @@ import centralized_params::*;
     input  logic             re,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
-    output logic             empty
+    output logic             empty,
+    input logic comm_branch_taken
 );
 
 // same logic as normal buffer with different reset behavior
@@ -76,7 +77,12 @@ always_ff @ (posedge clk) begin
         queue[29] <= 6'd61;
         queue[30] <= 6'd62;
         queue[31] <= 6'd63;
-    end else begin
+    end 
+    else if(comm_branch_taken) begin
+        rptr[ADDR_WIDTH-1:0] <= wptr[ADDR_WIDTH-1:0];
+        rptr[ADDR_WIDTH] <= !wptr[ADDR_WIDTH];
+    end
+    else begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end

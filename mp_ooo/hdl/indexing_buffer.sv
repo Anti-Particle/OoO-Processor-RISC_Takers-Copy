@@ -25,7 +25,9 @@ import rv32i_types::*;
     output logic [ADDR_WIDTH-1:0] wptr_index,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
-    output logic             empty
+    output logic             empty,
+    input logic wb_branch_taken,
+    input logic comm_branch_taken
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -64,6 +66,7 @@ always_comb begin
     end
     if(index_enable) begin
         queue_next[index] = queue_next[index] | index_data;
+        queue_next[index][266] = wb_branch_taken;       // Hardcoded for now
     end
 
     if(re) begin
@@ -72,7 +75,7 @@ always_comb begin
 end
 
 always_ff @ (posedge clk) begin
-    if (rst) begin
+    if (rst || comm_branch_taken) begin
         wptr <= '0;
         rptr <= '0;
         queue <= '{default: '0};

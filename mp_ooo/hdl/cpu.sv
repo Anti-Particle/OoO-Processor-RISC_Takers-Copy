@@ -43,6 +43,8 @@ import centralized_params::*;
   logic [255:0] data_line_sink;
   assign data_line_sink = data_line;
 
+  logic [PADDR_WIDTH-1:0] rrat_data[32];
+
   // Instruction Queue signals
   i_queue_t i_queue_input, i_queue_output;
   logic instruction_queue_empty;
@@ -83,6 +85,8 @@ import centralized_params::*;
   logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
   logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
   rob_type commit_rob_output;  // Head of ROB
+
+  logic comm_branch_taken;
 
   // Commit signals
   logic comm_rrat_valid;
@@ -171,6 +175,13 @@ import centralized_params::*;
       ex_wb_reg <= '0;
       rn_is_reg <= '0;
       order <= '0;
+    end
+    else if(comm_branch_taken) begin
+      id_rn_reg <= '0;
+      ex_wb_reg <= '0;
+      rn_is_reg <= '0;
+      order <= commit_rob_output.order + 1;
+      pc <= commit_rob_output.pc_next;
     end
     else begin
       if(rob_rn_stall || fl_rn_stall) begin
@@ -288,7 +299,9 @@ import centralized_params::*;
     .rd_s(rn_rat_rd_s),
     .prd_s(rn_rat_prd_s),
     .pr1_s(rn_rat_pr1_s),
-    .pr2_s(rn_rat_pr2_s)
+    .pr2_s(rn_rat_pr2_s),
+    .rrat_data(rrat_data),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   logic [31:0] pdata1 [5];  
@@ -322,6 +335,8 @@ import centralized_params::*;
   logic mul1_writeback_busy;
   logic alu1_writeback_busy;
   logic mem1_writeback_busy;
+
+  logic wb_branch_taken;
 
   assign alu1_pdata1 = pdata1[0];
   assign alu1_pdata2 = pdata2[0];
@@ -491,7 +506,9 @@ import centralized_params::*;
     .dmem_wmask(data_wmask),
     .dmem_rdata(data_rdata),
     .dmem_wdata(data_wdata),
-    .dmem_resp(data_resp)
+    .dmem_resp(data_resp),
+
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -514,7 +531,8 @@ import centralized_params::*;
     .index_enable  (wb_rd_status), //Writeback - Needs changed
 
     .ready_output  (alu1_rsqueue_ready_output), //Execute
-    .valid_signals (alu1_rsqueue_valid_outputs)
+    .valid_signals (alu1_rsqueue_valid_outputs),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -534,7 +552,8 @@ import centralized_params::*;
     .full          (mul1_rsqueue_full),
     .not_ready     (mul1_rsqueue_empty),
     .ready_output  (mul1_rsqueue_ready_output),
-    .valid_signals (mul1_rsqueue_valid_outputs)
+    .valid_signals (mul1_rsqueue_valid_outputs),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -554,7 +573,8 @@ import centralized_params::*;
     .ready_output  (div1_rsqueue_ready_output),
     .valid_signals (div1_rsqueue_valid_outputs),
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status) //Writeback - Needs changed
+    .index_enable  (wb_rd_status), //Writeback - Needs changed
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -575,7 +595,8 @@ import centralized_params::*;
     .valid_signals (br1_rsqueue_valid_outputs),
 
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status) //Writeback - Needs changed
+    .index_enable  (wb_rd_status), //Writeback - Needs changed
+    .comm_branch_taken(comm_branch_taken)
   );
 
   buffer_queue #(
@@ -621,7 +642,8 @@ import centralized_params::*;
     .wb_rd_data(wb_rd_data), // data information for wb_bus -> goes to prf
     .wb_rd_status(wb_rd_status), // indicates that wb_bus contains valid information
     .wb_rd_rd(wb_rd_rd),
-    .rvfi_signals(rvfi_signals)
+    .rvfi_signals(rvfi_signals),
+    .wb_branch_taken(wb_branch_taken)
   );
 
   // commit_rob_status output -> check head of rob to see if ready to commit
@@ -647,7 +669,9 @@ import centralized_params::*;
     .wptr_index(rn_rob_index),
     .re(commit_rob_status), // If head of queue is ready to commit ("status" == 1)
     .rdata(commit_rob_output),
-    .full(rob_rn_stall)
+    .full(rob_rn_stall),
+    .wb_branch_taken(wb_branch_taken),
+    .comm_branch_taken(comm_branch_taken)
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
   );
@@ -659,7 +683,8 @@ import centralized_params::*;
     .comm_rrat_valid(comm_rrat_valid),
     .comm_rrat_pdest(comm_rrat_pdest),
     .comm_rrat_rd(comm_rrat_rd),
-    .rrat_fl_valid(rrat_fl_valid)
+    .rrat_fl_valid(rrat_fl_valid),
+    .comm_branch_taken(comm_branch_taken)
   ); 
 
 rrat_regfile rrat(
@@ -668,7 +693,8 @@ rrat_regfile rrat(
   .rrat_enable(comm_rrat_valid),
   .new_paddr(comm_rrat_pdest),
   .rd(comm_rrat_rd),
-  .old_paddr(rrat_fl_paddr)
+  .old_paddr(rrat_fl_paddr),
+  .rrat_data(rrat_data)
   );
 
   free_list #(.DEPTH(NUM_PHYS_REGS - 32), .WIDTH(PADDR_WIDTH))free_list(
@@ -678,7 +704,8 @@ rrat_regfile rrat(
     .wdata(rrat_fl_paddr),
     .re(fl_rn_valid),
     .rdata(fl_rn_paddr),
-    .empty(fl_rn_stall)
+    .empty(fl_rn_stall),
+    .comm_branch_taken(comm_branch_taken)
     // Will never be trying to push to free list when full, since every committed instruction was 
     // first allocated in rename (and thus a spot in the free list was made available)
     // If empty - rename needs to wait until commit pushes entry
