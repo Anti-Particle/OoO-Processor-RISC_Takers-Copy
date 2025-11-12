@@ -1,28 +1,20 @@
-.align 4
-.section .text
-.globl _start
+    .align 4
+    .section .text
+    .globl _start
 
 # ====================================================
-# Basic Out-of-Order Test with JAL and JALR
-# ====================================================
-# This test checks that:
-#   - JAL correctly jumps forward and returns
-#   - JALR correctly jumps via register + offset
-#   - Return addresses are written to rd
-#   - Control flow resumes correctly
+# Basic Out-of-Order Test with JAL and JALR (fixed)
 # ====================================================
 
 _start:
     # initialize registers
-    li x1, 100          # base address (used for jalr)
-    li x2, 4            # offset for jalr
-    li x3, 0            # will hold return address from jal
-    li x4, 0            # will hold return address from jalr
-    li x5, 123
-    li x6, 321
-    li x7, 0
-    li x8, 0
-    li x9, 0
+    li   x3, 0
+    li   x4, 0
+    li   x5, 123
+    li   x6, 321
+    li   x7, 0
+    li   x8, 0
+    li   x9, 0
 
     nop
     nop
@@ -30,45 +22,36 @@ _start:
 
 # ----------------------------------------------------
 # JAL test: jump forward to target1
-#   jal rd, imm
-#   rd should get return address
 # ----------------------------------------------------
-    jal x3, target1 - _start
-    add x7, x5, x6      # should be skipped by jal
+    jal  x3, target1
+    add  x7, x5, x6        # skipped by JAL
 
 after_target1:
-    addi x7, x3, 1      # executes after returning from target1
+    addi x7, x3, 1         # executes after returning from target1
 
 # ----------------------------------------------------
-# JALR test: jump to (x1 + 4)
-#   jalr rd, rs1, imm
-#   rd should get return address
+# JALR test: jump via register to target2
 # ----------------------------------------------------
-    jalr x4, x1, 4      # legal: immediate offset 4
-    add x8, x5, x6      # should be skipped by jalr
+    la   x1, target2       # load absolute address of target2
+    jalr x4, x1, 0         # jump to target2; x4 = old pc + 4
+    add  x8, x5, x6        # skipped by JALR
 
 after_target2:
-    addi x9, x4, 1      # executes after returning from target2
+    addi x9, x4, 1         # executes after returning from target2
 
 # ----------------------------------------------------
-# HALT (standard stop instruction)
+# HALT
 # ----------------------------------------------------
 halt:
-    slti x0, x0, -256   # halt trigger for simulation
+    slti x0, x0, -256      # halt trigger for simulation
 
-# ====================================================
+# ----------------------------------------------------
 # Targets
-# ====================================================
-
-# JAL target
+# ----------------------------------------------------
 target1:
-    addi x5, x5, 10     # simple op to mark execution
-    jalr x0, x3, 0      # return to after_target1
+    addi x5, x5, 10        # visible side effect
+    jalr x0, x3, 0         # return to after_target1
 
-# JALR target (computed as x1 + 4)
-# We place it here at a reasonable offset
-    .align 2
-    .org 104            # x1 (100) + 4 = 104, aligns target2
 target2:
-    addi x6, x6, 20     # simple op to mark execution
-    jalr x0, x4, 0      # return to after_target2
+    addi x6, x6, 20        # visible side effect
+    jalr x0, x4, 0         # return to after_target2

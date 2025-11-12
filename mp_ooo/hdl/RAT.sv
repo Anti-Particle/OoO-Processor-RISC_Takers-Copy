@@ -148,6 +148,10 @@ always_ff @(posedge clk) begin
         paddr[29] <= rrat_data[29];
         paddr[30] <= rrat_data[30];
         paddr[31] <= rrat_data[31];
+
+        for (i = 0; i < NUM_A_REG; ++i) begin
+            ready[i] <= 1'b1;
+        end
     end
     else begin
         // Writes destination register and de-asserts ready

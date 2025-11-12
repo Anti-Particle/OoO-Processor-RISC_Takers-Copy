@@ -206,7 +206,7 @@ import centralized_params::*;
       else begin
       rn_is_reg <= rn_is_reg_next;
       end
-    if(cache_mem_stall || fetch_stall) begin
+    if(cache_mem_stall || fetch_stall || !instr_valid) begin
       pc <= pc;
     end
       else begin
@@ -232,7 +232,8 @@ import centralized_params::*;
     .ufp_addr(inst_addr),
     .i_queue_input(i_queue_input),
     .instr_valid(instr_valid),
-    .cache_mem_stall(cache_mem_stall)
+    .cache_mem_stall(cache_mem_stall),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
@@ -243,7 +244,8 @@ import centralized_params::*;
     .re((!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall)),
     .rdata(i_queue_output),
     .full(fetch_stall),
-    .empty(instruction_queue_empty)
+    .empty(instruction_queue_empty),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   decode decode(

@@ -14,7 +14,8 @@ import rv32i_types::*;
   output logic [31:0] ufp_addr,
   output i_queue_t i_queue_input,
   output logic instr_valid,
-  output logic cache_mem_stall
+  output logic cache_mem_stall,
+  input logic comm_branch_taken
 );
 
     logic [26:0] linebuffer_address;
@@ -23,7 +24,7 @@ import rv32i_types::*;
 
     // linebuffer logic
     always_ff @(posedge clk) begin
-        if(rst) begin
+        if(rst || comm_branch_taken) begin
             linebuffer_address <= '0;
             linebuffer_data <= '0;
             linebuffer_valid <= '0;
@@ -41,7 +42,11 @@ import rv32i_types::*;
         i_queue_input = '0;
         instr_valid = '0;
         cache_mem_stall = 1'b1;
-        if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
+        if(comm_branch_taken) begin
+            instr_valid = '0;
+            cache_mem_stall = 1'b1;
+        end
+        else if(linebuffer_valid && linebuffer_address == pc[31:5] && linebuffer_data[pc[4:2] * 32 +: 32] != '0) begin  // Data is in linebuffer, read from it
             i_queue_input.instr = linebuffer_data[pc[4:2] * 32 +: 32];
             i_queue_input.pc = pc; // Is this necessary?
             i_queue_input.pc_next = pc_next;
