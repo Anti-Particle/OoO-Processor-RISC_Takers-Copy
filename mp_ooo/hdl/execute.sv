@@ -694,7 +694,15 @@ import rv32i_types::*;
     cmp1_op         = br1_correct_rdata.cmp_operation;
     cmp1_out_router = '0;
 
-    if(br1_correct_rdata.is_branch) begin
+    if(br1_correct_rdata.is_jal) begin
+      cmp1_out_router = br1_correct_rdata.pc_next;
+      br1_wb_out.branch_taken = 1'b1;
+    end
+    else if(br1_correct_rdata.is_jalr) begin
+      cmp1_out_router = br1_correct_rdata.pc_next;
+      br1_wb_out.branch_taken = 1'b1;
+    end
+    else if(br1_correct_rdata.is_branch) begin
       cmp1_b = br1_pdata2;
       cmp1_out_router = {{31{1'b0}}, cmp1_out};
       br1_wb_out.branch_taken = cmp1_out;
@@ -732,6 +740,14 @@ import rv32i_types::*;
     br1_wb_out.pc = br1_correct_rdata.pc;
     if(br1_correct_rdata.is_branch && cmp1_out) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc_next + br1_correct_rdata.br_offset;
+    end
+    else if(br1_correct_rdata.is_jal) begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc + {{11{br1_correct_rdata.jal_imm[20]}}, br1_correct_rdata.jal_imm[20:1], 1'b0};
+      br1_wb_out.rd_v = br1_correct_rdata.pc_next;
+    end
+    else if(br1_correct_rdata.is_jalr) begin
+      br1_wb_out.pc_next = (br1_wb_out.rs1_rdata + {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]}) & 32'hFFFF_FFFE;
+      br1_wb_out.rd_v = br1_correct_rdata.pc_next;
     end
     else begin
       br1_wb_out.pc_next = br1_correct_rdata.pc_next;

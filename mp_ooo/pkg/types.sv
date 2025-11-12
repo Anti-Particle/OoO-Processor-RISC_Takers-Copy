@@ -316,6 +316,7 @@ typedef enum logic [6:0] {
     logic [2:0]  cmp_operation;
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
+    logic [20:0] jal_imm;
     logic [12:0] br_offset;
     logic [4:0] rob_index;
   } br_cmp_transaction_t;
@@ -436,7 +437,6 @@ typedef enum logic [6:0] {
     logic [31:0] rs1_rdata;
     logic [31:0] rs2_rdata;
     logic [31:0] rd_wdata;
-
   } rob_type;
 
 

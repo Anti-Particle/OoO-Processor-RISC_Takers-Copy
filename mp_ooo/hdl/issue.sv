@@ -1028,7 +1028,7 @@ import rv32i_types::*;
 
       br_cmp_transaction.is_branch        = 1'b0; //cmp
       br_cmp_transaction.is_jal           = 1'b1;
-      br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
+      br_cmp_transaction.jal_imm[20:0] = rn_is_in.imm[20:0];
       br_cmp_transaction.pdest            = rn_is_in.pdest;
       br_cmp_transaction.rob_index        = rn_is_in.rob_index;
       br_cmp_transaction.rd_addr          = rn_is_in.rd;
