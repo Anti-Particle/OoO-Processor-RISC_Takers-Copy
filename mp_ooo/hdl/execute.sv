@@ -63,6 +63,8 @@ import rv32i_types::*;
   input  logic                                    mem1_rsqueue_empty,
 
   input  logic [5:0]                   mem1_cdb_paddr_ready,
+  input  logic                         mem1_cdb_paddr_valid,
+
   input  logic                         mem1_writeback_busy,
   output logic [PADDR_WIDTH-1:0]                   mem1_paddr1,
   output logic [PADDR_WIDTH-1:0]                   mem1_paddr2,
@@ -198,19 +200,19 @@ import rv32i_types::*;
       mem1_upd_rs1_ready <= 1'b0;
       mem1_upd_rs2_ready <= 1'b0;
     end
-    else if(mem1_cdb_paddr_ready == mem1_read_paddr1)
+    else if((mem1_cdb_paddr_ready == mem1_read_paddr1) && mem1_cdb_paddr_valid)
       mem1_upd_rs1_ready <= 1'b1;
-    else if(mem1_cdb_paddr_ready == mem1_read_paddr2)
+    else if((mem1_cdb_paddr_ready == mem1_read_paddr2) && mem1_cdb_paddr_valid)
       mem1_upd_rs2_ready <= 1'b1;
   end
 
 
   logic  mem_inst_store_ready;
-  assign mem_inst_store_ready = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1)) 
-                                                && (mem1_read_rs2_ready || mem1_upd_rs2_ready || (mem1_cdb_paddr_ready == mem1_read_paddr2));
+  assign mem_inst_store_ready = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr1) && mem1_cdb_paddr_valid)) 
+                                                && (mem1_read_rs2_ready || mem1_upd_rs2_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr2) && mem1_cdb_paddr_valid));
 
   logic  mem_inst_load_ready;
-  assign mem_inst_load_ready  = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || (mem1_cdb_paddr_ready == mem1_read_paddr1));
+  assign mem_inst_load_ready  = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr1) && mem1_cdb_paddr_valid));
 
 
   logic  is_mem1_store_inst;
@@ -751,9 +753,10 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst || comm_branch_taken) begin
       remember_mul1_op      <= '0;
-      mul1_wb_out.pdest     <= '0;
-      mul1_wb_out.rd        <= '0;
-      mul1_wb_out.rob_index <= '0;
+      mul1_wb_out[103:0] <= '0;
+      //mul1_wb_out.pdest     <= '0;
+      //mul1_wb_out.rd        <= '0;
+      //mul1_wb_out.rob_index <= '0;
       remember_mul1_valid   <= 1'b0;
     end
     else if(mul1_begin) begin
@@ -880,9 +883,10 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst || comm_branch_taken) begin
       remember_div1_op      <= '0;
-      div1_wb_out.pdest     <= '0;
-      div1_wb_out.rd        <= '0;
-      div1_wb_out.rob_index <= '0;
+      div1_wb_out[103:0] <= '0;
+      //div1_wb_out.pdest     <= '0;
+      //div1_wb_out.rd        <= '0;
+      //div1_wb_out.rob_index <= '0;
       remember_div1_valid   <= 1'b0;
     end
     else if(div1_begin) begin
