@@ -19,7 +19,6 @@ import rv32i_types::*;
 // 2. Branch
 // 3. Memory
 // 4. ALU
-assign stall_mem = '0;         // For now
 
   always_comb begin
     ex_wb_reg_next = '0;
