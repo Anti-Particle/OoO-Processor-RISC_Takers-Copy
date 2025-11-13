@@ -126,5 +126,4 @@ bgeu_not_taken_target:
 # HALT (safe infinite loop)
 # ============================================================
 halt:
-    slti x0, x0, -1        # trap-like no-op
-    j halt
+    slti x0, x0, -256        # trap-like no-op

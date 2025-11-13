@@ -24322,3 +24322,5 @@ _start:
     sltu   x8, x7, x5
     ori  x8, x8, -914
     mulhu  x8, x7, x5
+
+    slti x0, x0, -256

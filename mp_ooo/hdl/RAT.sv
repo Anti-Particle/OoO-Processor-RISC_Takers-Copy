@@ -161,7 +161,11 @@ always_ff @(posedge clk) begin
         end
         // If writeback architectural address's correspoding physical address hasn't changed
         if (wb_we) begin
-            if (paddr[wb_rd_s] == wb_prd_s) ready[wb_rd_s] <= 1'b1;
+            if (paddr[wb_rd_s] == wb_prd_s) begin
+                if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                    ready[wb_rd_s] <= 1'b1;
+                end
+            end
         end
     end
 end
