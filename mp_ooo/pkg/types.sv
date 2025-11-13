@@ -317,7 +317,7 @@ typedef enum logic [6:0] {
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
     logic [20:0] jal_imm;
-    logic [12:0] br_offset;
+    logic [31:0] br_offset;
     logic [4:0] rob_index;
   } br_cmp_transaction_t;
 
