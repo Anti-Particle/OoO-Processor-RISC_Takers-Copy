@@ -28,7 +28,9 @@ import centralized_params::*;
         wb_rob_status = 1'b1;
         wb_rd_paddr = ex_wb_reg.pdest;
         wb_rd_data = ex_wb_reg.rd_v;
-        wb_rd_status = 1'b1;
+        if(ex_wb_reg.rd != 0) begin
+          wb_rd_status = 1'b1;
+        end
         wb_rd_rd = ex_wb_reg.rd;
         wb_branch_taken = ex_wb_reg.branch_taken;
 

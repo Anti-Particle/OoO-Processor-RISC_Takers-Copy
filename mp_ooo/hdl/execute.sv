@@ -683,7 +683,7 @@ import rv32i_types::*;
     br1_wb_out = '0;
     
     br1_paddr1      = br1_correct_rdata.paddr1;
-    br1_paddr2      = '0;
+    br1_paddr2      = br1_correct_rdata.paddr2;
     if(br1_rsqueue_rdata.rs1_addr == '0) begin
       cmp1_a = '0;
     end
@@ -739,7 +739,7 @@ import rv32i_types::*;
     br1_wb_out.rs2_rdata = br1_pdata2;
     br1_wb_out.pc = br1_correct_rdata.pc;
     if(br1_correct_rdata.is_branch && cmp1_out) begin
-      br1_wb_out.pc_next = br1_correct_rdata.pc_next + br1_correct_rdata.br_offset;
+      br1_wb_out.pc_next = br1_correct_rdata.pc + br1_correct_rdata.br_offset;
     end
     else if(br1_correct_rdata.is_jal) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc + {{11{br1_correct_rdata.jal_imm[20]}}, br1_correct_rdata.jal_imm[20:1], 1'b0};

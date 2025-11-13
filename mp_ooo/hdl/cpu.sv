@@ -28,6 +28,7 @@ import centralized_params::*;
   logic   [31:0]  inst_wdata;
   logic           inst_resp;
   logic [255:0]   inst_line;
+  logic [31:0] inst_addr_latch;
 
   // Data Cache CPU side signals
   logic   [31:0]  data_addr;
@@ -226,6 +227,7 @@ import centralized_params::*;
     .pc(pc),
     .pc_next(pc_next),
     .order(order),
+    .inst_addr_latch(inst_addr_latch),
     
     // outputs
     .ufp_rmask(inst_rmask),
