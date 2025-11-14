@@ -3,19 +3,21 @@
     .globl _start
 
 # ===============================================================
-#  Out-of-Order Branch + Jump Stress Test
-#  No relocations, only backward jumps
+#  Short OoO Branch + Jump Stress Test
+#  Small loops, no infinite paths, ends at halt quickly
 # ===============================================================
 
 _start:
-    li x5, 0          # accumulator
-    li x6, 0          # counter
-    li x7, 0          # scratch
-    li x8, 0          # scratch
+    li x5, 0    # accumulator
+    li x6, 0    # counter
+    li x7, 0    # scratch
+    li x8, 0    # scratch
 
 # ---------------------------------------------------------------------------
-# 1) Warm-up ALU window — give ROB something to chew on
+# 1) Warm-up to fill pipeline (3 iterations)
 # ---------------------------------------------------------------------------
+
+    li  x9, 3          # warmup iterations
 
 WARMUP:
     addi x6, x6, 1
@@ -23,101 +25,77 @@ WARMUP:
     xor  x8, x7, x6
     addi x5, x5, 1
 
-    blt x6, x7, WARMUP_DONE
-    addi x5, x5, 100      # skipped because x6 < x7 always true
-WARMUP_DONE:
+    blt  x6, x9, WARMUP   # run 3 times
     addi x5, x5, 10
 
 # ---------------------------------------------------------------------------
-# 2) Branch Mispredict Pattern Generator
-#    Pattern: Taken, NT, Taken, NT, NT, Taken
+# 2) Branch pattern — tiny finite loop (3 iterations)
 # ---------------------------------------------------------------------------
 
     li x1, 0
-    li x2, 6
+    li x2, 3          # loop exits at x1 == 3
 
 BR_LOOP:
     addi x1, x1, 1
     addi x5, x5, 1
 
-    # if x1 < 3 → taken
-    blt  x1, x2, BR_TAKEN
-    addi x5, x5, 100     # skipped in first 3 iterations
-
+    # if x1 < 2 → taken first two iterations
+    li   x3, 2
+    blt  x1, x3, BR_TAKEN
+    addi x5, x5, 100      # runs only on last iteration
 BR_TAKEN:
     addi x5, x5, 20
 
-    # if x1 == 3 → not taken
-    beq  x1, x2, BR_NT
-    addi x5, x5, 2       # runs until x1==6
-BR_NT:
-
-    # loop exit when x1 == 6
-    bne x1, x2, BR_LOOP
-    addi x5, x5, 50      # final fall-through
+    bne  x1, x2, BR_LOOP  # loop 3 times total
+    addi x5, x5, 50
 
 # ---------------------------------------------------------------------------
-# 3) Deep JAL chain (tests RAS + BTB)
+# 3) Short JAL chain
 # ---------------------------------------------------------------------------
-
-JAL_3:
-    addi x5, x5, 300
-    jal x1, JAL_2
-    addi x5, x5, 301      # skipped
 
 JAL_2:
     addi x5, x5, 200
-    jal x1, JAL_1
+    jal  x1, JAL_1
     addi x5, x5, 201      # skipped
 
 JAL_1:
     addi x5, x5, 100
-    jal x1, JAL_TARGET
+    jal  x1, JAL_TARGET
     addi x5, x5, 101      # skipped
 
 JAL_TARGET:
     addi x5, x5, 999
 
 # ---------------------------------------------------------------------------
-# 4) JALR Indirect Jump Maze
+# 4) Tiny JALR Indirect Maze
 # ---------------------------------------------------------------------------
 
-# All offsets are small, backward, constant — NO relocations
-
-JALR_TARGET_3:
-    addi x5, x5, 700
-
-JALR_TARGET_2:
+JALR_T2:
     addi x5, x5, 600
+    jalr x0, x1, 0        # return
 
-JALR_TARGET_1:
+JALR_T1:
     addi x5, x5, 500
+    jalr x0, x1, 0        # return
 
-# Set up pointer to TARGET_1 via PC-relative encoding
 JALR_ENTRY:
+    # Jump to T1
     auipc x2, 0
-    addi  x2, x2, -8      # address of JALR_TARGET_1
+    addi  x2, x2, -8      # points to JALR_T1
     jalr  x1, x2, 0
-    addi x5, x5, 400      # skipped
+    addi x5, x5, 400
 
-# After returning from JALR_TARGET_1, jump again to TARGET_2
+    # Jump to T2
     auipc x2, 0
-    addi  x2, x2, -12     # JALR_TARGET_2
+    addi  x2, x2, -12     # points to JALR_T2
     jalr  x1, x2, 0
-    addi x5, x5, 401      # skipped
-
-# After returning from JALR_TARGET_2, jump to TARGET_3
-    auipc x2, 0
-    addi  x2, x2, -16     # JALR_TARGET_3
-    jalr  x1, x2, 0
-    addi x5, x5, 402      # skipped
+    addi x5, x5, 401
 
 # ---------------------------------------------------------------------------
-# 5) Mixed Branch/JAL/JALR stress loop
-#    Large speculative region
+# 5) Mixed stress loop — very small (3 iterations)
 # ---------------------------------------------------------------------------
 
-    li x3, 10
+    li x3, 3
 
 STRESS_LOOP:
     addi x3, x3, -1
@@ -135,25 +113,19 @@ STRESS_B1:
 STRESS_B2:
     addi x5, x5, 7
 
-    # small backward jal
-    jal x1, STRESS_JAL_TARGET
+    # tiny backward jal
+    jal  x1, STRESS_JAL_TARGET
     addi x5, x5, 603      # skipped
 STRESS_JAL_TARGET:
     addi x5, x5, 8
 
-    # JALR based on current PC
-    auipc x2, 0
-    addi  x2, x2, -8
-    jalr  x1, x2, 0
-    addi x5, x5, 604      # skipped
-
-    bne x3, x0, STRESS_LOOP
+    bne  x3, x0, STRESS_LOOP
     addi x5, x5, 9
 
 # ---------------------------------------------------------------------------
-# END
+# END — reaches halt quickly
 # ---------------------------------------------------------------------------
 
 halt:
-    slti x0, x0, -1
+    slti x0, x0, -256
     j halt
