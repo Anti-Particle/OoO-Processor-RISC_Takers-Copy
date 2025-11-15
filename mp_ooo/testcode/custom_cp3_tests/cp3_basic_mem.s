@@ -1,4 +1,18 @@
 .align 4
+
+.section .data
+ram_section:
+    # Data stuff you tryna load from/store to
+    .word 0xBEEFAAAA
+    .word 0x1111ECEB
+    .word 0xABCD2222
+    .word 0xCCCC1234
+    .word 0x98765432
+    .word 0x12121212
+    .word 0xFFFFFFFF
+    .word 0x12345678
+
+
 .section .text
 .globl _start
 
@@ -31,6 +45,13 @@ _start:
     xori x19, x2, 3        # 7 XOR 3 = 4
     ori  x20, x3, 1        # 0 | 1 = 1
     andi x21, x5, 255      # 200 & 255 = 200
+
+    lui  x31, %hi(ram_section) # load upper bytes of DATA_SECTION address into register addr_reg
+    addi x31, x31, %lo(ram_section) # load lower bytes of DATA_SECTION into register addr_reg
+
+    lw x22, 0(x31)
+
+    #sw x20, 0(x0)
 
     slli x22, x14, 3       # 1 << 3 = 8
     srli x23, x5, 2        # 200 >> 2 = 50
@@ -73,8 +94,6 @@ _start:
     and x24, x8, x15
     sub x25, x5, x6
     div x26, x5, x10       # another long-latency DIV
-
-    sw x20, 0(x0)
 
 # --------------------------------------
 # Dependent Chain (in-order within dependency)

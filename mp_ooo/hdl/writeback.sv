@@ -39,6 +39,12 @@ import centralized_params::*;
         rvfi_signals.pc = ex_wb_reg.pc;
         rvfi_signals.pc_next = ex_wb_reg.pc_next;
         rvfi_signals.commit = 1'b1;
+
+        rvfi_signals.mem_addr = ex_wb_reg.mem_addr;
+        rvfi_signals.mem_rmask = ex_wb_reg.mem_rmask;
+        rvfi_signals.mem_wmask = ex_wb_reg.mem_wmask;
+        rvfi_signals.mem_rdata = ex_wb_reg.mem_rdata;
+        rvfi_signals.mem_wdata = ex_wb_reg.mem_wdata;
     end 
   end
 endmodule : writeback

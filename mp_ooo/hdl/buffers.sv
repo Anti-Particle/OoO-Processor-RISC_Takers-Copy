@@ -34,6 +34,10 @@ always_ff @ (posedge clk) begin
     if (rst) begin
         wptr <= '0;
         rptr <= '0;
+
+        for(integer unsigned i = 0; i < DEPTH; i++) begin
+          queue[i] <= '0;
+        end
     end else begin
         wptr <= wptr_next;
         rptr <= rptr_next;

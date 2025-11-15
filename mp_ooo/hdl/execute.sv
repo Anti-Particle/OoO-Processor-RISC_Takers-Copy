@@ -183,12 +183,12 @@ import rv32i_types::*;
   logic [5:0] mem1_read_paddr2;
   logic mem1_inst_valid;
 
-  assign mem1_inst_valid      = mem1_rsqueue_rdata[0];
-  assign mem1_read_rs1_ready  = mem1_rsqueue_rdata[1];
-  assign mem1_read_rs2_ready  = mem1_rsqueue_rdata[2];
+  assign mem1_inst_valid      = mem1_rsqueue_rdata.valid;
+  assign mem1_read_rs1_ready  = mem1_rsqueue_rdata.rs1_ready;
+  assign mem1_read_rs2_ready  = mem1_rsqueue_rdata.rs2_ready;
 
-  assign mem1_read_paddr1 = mem1_rsqueue_rdata[7:3];
-  assign mem1_read_paddr2 = mem1_rsqueue_rdata[13:9];
+  assign mem1_read_paddr1 = mem1_rsqueue_rdata.mem_base_paddr1;
+  assign mem1_read_paddr2 = mem1_rsqueue_rdata.mem_src_paddr2;
 
   logic mem1_upd_rs1_ready;
   logic mem1_upd_rs2_ready;
@@ -215,6 +215,290 @@ import rv32i_types::*;
 
   logic  is_mem1_store_inst;
   assign is_mem1_store_inst = mem1_rsqueue_rdata[14];
+
+  logic  is_mem1_load_inst;
+  assign is_mem1_load_inst = !is_mem1_store_inst;
+
+  logic mem1_to_pop_valid;
+  assign mem1_to_pop_valid = mem1_rsqueue_rdata[0];
+
+  mem_transaction_t mem1_transaction_to_pop;
+  assign mem1_transaction_to_pop = mem1_rsqueue_rdata;
+
+  logic [31:0]  hold_dmem_rdata;
+  logic [3:0]   hold_dmem_rmask;
+  logic [2:0]   hold_dmem_funct3;
+  logic [31:0]  hold_dmem_addr;
+
+  logic mem1_wb_was_busy;
+
+  assign mem1_addr = mem1_pdata1 + mem1_transaction_to_pop.mem_imm;
+
+  assign mem1_paddr1 = mem1_transaction_to_pop.mem_base_paddr1;
+  assign mem1_paddr2 = mem1_transaction_to_pop.mem_src_paddr2;
+
+  logic dmem_busy;
+
+  logic [31:0] mem1_pdata2_sink;
+  assign mem1_pdata2_sink = mem1_pdata2;
+  assign dmem_wdata = '0;
+
+  always_ff @(posedge clk) begin
+    if(rst) begin
+      hold_dmem_rdata <= '0;
+      dmem_addr       <= '0;
+      dmem_rmask      <= '0;
+      dmem_wmask      <= '0;
+      dmem_busy       <= 1'b0;
+    end
+    else if(dmem_resp) begin
+      hold_dmem_rdata <= dmem_rdata;
+      dmem_addr       <= '0;
+      dmem_rmask      <= '0;
+      dmem_wmask      <= '0;
+      dmem_busy       <= 1'b0;
+    end
+    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && is_mem1_load_inst && mem_inst_load_ready) begin
+
+      dmem_busy      <= 1'b1;
+      
+      dmem_addr      <= mem1_addr;
+      hold_dmem_addr <= mem1_addr;
+
+      hold_dmem_funct3 <= mem1_transaction_to_pop.mem_funct3;
+      
+      unique case (mem1_transaction_to_pop.mem_funct3)
+      lw: begin //also sw
+        dmem_rmask      <= 4'b1111;
+        hold_dmem_rmask <= 4'b1111;
+      end
+      lh, lhu: begin //also sh
+        dmem_rmask      <= 4'b0011 << {mem1_addr[1], 1'b0};
+        hold_dmem_rmask <= 4'b0011 << {mem1_addr[1], 1'b0};
+      end
+      lb, lbu: begin //also sb
+        dmem_rmask      <= 4'b0001 << mem1_addr[1:0];
+        hold_dmem_rmask <= 4'b0001 << mem1_addr[1:0];
+      end
+      default: begin
+        dmem_rmask <= 'x;
+        dmem_rmask <= 'x;
+      end
+      endcase
+
+      dmem_wmask <= '0;
+    end
+  end
+
+  always_comb begin
+    mem1_rsqueue_re = 1'b0;
+
+    if(dmem_resp && !mem1_writeback_busy && is_mem1_load_inst)
+      mem1_rsqueue_re = 1'b1;
+    else if(mem1_wb_was_busy && !mem1_writeback_busy && is_mem1_load_inst)
+      mem1_rsqueue_re = 1'b1;
+  end
+
+  always_ff @(posedge clk) begin
+    if(rst) begin
+      mem1_wb_out      <= '0;
+      mem1_wb_was_busy <= '0;
+    end
+    else if(dmem_resp && !mem1_writeback_busy && is_mem1_load_inst) begin
+      mem1_wb_out.valid <= 1'b1;
+
+      mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
+      mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
+      mem1_wb_out.rob_index <= mem1_transaction_to_pop.rob_index;
+
+      mem1_wb_out.order     <= mem1_transaction_to_pop.order;
+      mem1_wb_out.instr     <= mem1_transaction_to_pop.instr;
+      mem1_wb_out.rs1_addr  <= mem1_transaction_to_pop.rs1_addr;
+      mem1_wb_out.rs2_addr  <= mem1_transaction_to_pop.rs2_addr;
+      mem1_wb_out.rs1_rdata <= mem1_pdata1;
+      mem1_wb_out.rs2_rdata <= '0;
+      mem1_wb_out.pc        <= mem1_transaction_to_pop.pc;
+      mem1_wb_out.pc_next   <= mem1_transaction_to_pop.pc_next;
+
+      mem1_wb_out.mem_addr  <= hold_dmem_addr;
+      mem1_wb_out.mem_rmask <= hold_dmem_rmask;
+      mem1_wb_out.mem_wmask <= '0;
+      mem1_wb_out.mem_wdata <= '0;
+
+      unique case(hold_dmem_rmask)
+        4'b1111: begin
+          mem1_wb_out.mem_rdata <= dmem_rdata;
+          mem1_wb_out.rd_v      <= dmem_rdata;
+        end
+        4'b0011: begin
+          if(hold_dmem_funct3 == lhu) begin
+            mem1_wb_out.mem_rdata <= {{16{1'b0}}, dmem_rdata[15:0]};
+            mem1_wb_out.rd_v      <= {{16{1'b0}}, dmem_rdata[15:0]};
+          end
+          else if(hold_dmem_funct3 == lh) begin
+            mem1_wb_out.mem_rdata <= {{16{dmem_rdata[15]}}, dmem_rdata[15:0]};
+            mem1_wb_out.rd_v      <= {{16{dmem_rdata[15]}}, dmem_rdata[15:0]};
+          end
+        end
+        4'b1100: begin
+          if(hold_dmem_funct3 == lhu) begin
+            mem1_wb_out.mem_rdata <= {{16{1'b0}}, dmem_rdata[31:16]};
+            mem1_wb_out.rd_v      <= {{16{1'b0}}, dmem_rdata[31:16]};
+          end
+          else if(hold_dmem_funct3 == lh) begin
+            mem1_wb_out.mem_rdata <= {{16{dmem_rdata[31]}}, dmem_rdata[31:16]};
+            mem1_wb_out.rd_v      <= {{16{dmem_rdata[31]}}, dmem_rdata[31:16]};
+          end
+        end
+        4'b0001: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, dmem_rdata[7:0]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, dmem_rdata[7:0]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{dmem_rdata[7]}}, dmem_rdata[7:0]};
+            mem1_wb_out.rd_v      <= {{24{dmem_rdata[7]}}, dmem_rdata[7:0]};
+          end
+        end
+        4'b0010: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, dmem_rdata[15:8]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, dmem_rdata[15:8]};;
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{dmem_rdata[15]}}, dmem_rdata[15:8]};
+            mem1_wb_out.rd_v      <= {{24{dmem_rdata[15]}}, dmem_rdata[15:8]};
+          end
+        end
+        4'b0100: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, dmem_rdata[23:16]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, dmem_rdata[23:16]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{dmem_rdata[23]}}, dmem_rdata[23:16]};
+            mem1_wb_out.rd_v      <= {{24{dmem_rdata[23]}}, dmem_rdata[23:16]};
+          end
+        end
+        4'b1000: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, dmem_rdata[31:24]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, dmem_rdata[31:24]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{dmem_rdata[31]}}, dmem_rdata[31:24]};
+            mem1_wb_out.rd_v      <= {{24{dmem_rdata[31]}}, dmem_rdata[31:24]};
+          end
+        end
+        default: begin 
+          mem1_wb_out.mem_rdata <= 'x;
+          mem1_wb_out.rd_v      <= 'x;
+        end
+      endcase
+    end
+    else if(dmem_resp && mem1_writeback_busy && is_mem1_load_inst) begin
+      mem1_wb_was_busy <= 1'b1;
+    end
+    else if(mem1_wb_was_busy && !mem1_writeback_busy) begin
+
+      mem1_wb_was_busy  <= 1'b0;
+
+      mem1_wb_out.valid <= 1'b1;
+
+      mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
+      mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
+      mem1_wb_out.rob_index <= mem1_transaction_to_pop.rob_index;
+
+      mem1_wb_out.order     <= mem1_transaction_to_pop.order;
+      mem1_wb_out.instr     <= mem1_transaction_to_pop.instr;
+      mem1_wb_out.rs1_addr  <= mem1_transaction_to_pop.rs1_addr;
+      mem1_wb_out.rs2_addr  <= mem1_transaction_to_pop.rs2_addr;
+      mem1_wb_out.rs1_rdata <= mem1_pdata1;
+      mem1_wb_out.rs2_rdata <= '0;
+      mem1_wb_out.pc        <= mem1_transaction_to_pop.pc;
+      mem1_wb_out.pc_next   <= mem1_transaction_to_pop.pc_next;
+
+      mem1_wb_out.mem_addr  <= hold_dmem_addr;
+      mem1_wb_out.mem_rmask <= hold_dmem_rmask;
+      mem1_wb_out.mem_wmask <= '0;
+      mem1_wb_out.mem_wdata <= '0;
+
+      unique case(hold_dmem_rmask)
+        4'b1111: begin
+          mem1_wb_out.mem_rdata <= hold_dmem_rdata;
+          mem1_wb_out.rd_v      <= hold_dmem_rdata;
+        end
+        4'b0011: begin
+          if(hold_dmem_funct3 == lhu) begin
+            mem1_wb_out.mem_rdata <= {{16{1'b0}}, hold_dmem_rdata[15:0]};
+            mem1_wb_out.rd_v      <= {{16{1'b0}}, hold_dmem_rdata[15:0]};
+          end
+          else if(hold_dmem_funct3 == lh) begin
+            mem1_wb_out.mem_rdata <= {{16{hold_dmem_rdata[15]}}, hold_dmem_rdata[15:0]};
+            mem1_wb_out.rd_v      <= {{16{hold_dmem_rdata[15]}}, hold_dmem_rdata[15:0]};
+          end
+        end
+        4'b1100: begin
+          if(hold_dmem_funct3 == lhu) begin
+            mem1_wb_out.mem_rdata <= {{16{1'b0}}, hold_dmem_rdata[31:16]};
+            mem1_wb_out.rd_v      <= {{16{1'b0}}, hold_dmem_rdata[31:16]};
+          end
+          else if(hold_dmem_funct3 == lh) begin
+            mem1_wb_out.mem_rdata <= {{16{hold_dmem_rdata[31]}}, hold_dmem_rdata[31:16]};
+            mem1_wb_out.rd_v      <= {{16{hold_dmem_rdata[31]}}, hold_dmem_rdata[31:16]};
+          end
+        end
+        4'b0001: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, hold_dmem_rdata[7:0]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, hold_dmem_rdata[7:0]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{hold_dmem_rdata[7]}}, hold_dmem_rdata[7:0]};
+            mem1_wb_out.rd_v      <= {{24{hold_dmem_rdata[7]}}, hold_dmem_rdata[7:0]};
+          end
+        end
+        4'b0010: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, hold_dmem_rdata[15:8]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, hold_dmem_rdata[15:8]};;
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{hold_dmem_rdata[15]}}, hold_dmem_rdata[15:8]};
+            mem1_wb_out.rd_v      <= {{24{hold_dmem_rdata[15]}}, hold_dmem_rdata[15:8]};
+          end
+        end
+        4'b0100: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, hold_dmem_rdata[23:16]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, hold_dmem_rdata[23:16]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{hold_dmem_rdata[23]}}, hold_dmem_rdata[23:16]};
+            mem1_wb_out.rd_v      <= {{24{hold_dmem_rdata[23]}}, hold_dmem_rdata[23:16]};
+          end
+        end
+        4'b1000: begin
+          if(hold_dmem_funct3 == lbu) begin
+            mem1_wb_out.mem_rdata <= {{24{1'b0}}, hold_dmem_rdata[31:24]};
+            mem1_wb_out.rd_v      <= {{24{1'b0}}, hold_dmem_rdata[31:24]};
+          end
+          else if(hold_dmem_funct3 == lb) begin
+            mem1_wb_out.mem_rdata <= {{24{hold_dmem_rdata[31]}}, hold_dmem_rdata[31:24]};
+            mem1_wb_out.rd_v      <= {{24{hold_dmem_rdata[31]}}, hold_dmem_rdata[31:24]};
+          end
+        end
+        default: begin 
+          mem1_wb_out.mem_rdata <= 'x;
+          mem1_wb_out.rd_v      <= 'x;
+        end
+      endcase
+    end
+    else begin
+      mem1_wb_out.valid <= '0;
+      mem1_wb_out.rd_v      <= '0;
+    end
+  end
 
 
 
@@ -327,8 +611,8 @@ import rv32i_types::*;
   logic                                    br1_can_pop;
   logic [$clog2(BR1_RES_Q_DEPTH) - 1 : 0] br1_index_to_pop; // Chooses oldest instruction
 
-  logic                                    mem1_can_pop;
-  logic [$clog2(MEM1_RES_Q_DEPTH) - 1 : 0] mem1_index_to_pop; // Chooses oldest instruction
+  // logic                                    mem1_can_pop;
+  // logic [$clog2(MEM1_RES_Q_DEPTH) - 1 : 0] mem1_index_to_pop; // Chooses oldest instruction
 
 
   logic [31:0]  dividend_edge_case;
@@ -375,16 +659,16 @@ import rv32i_types::*;
       div1_just_popped <= 1'b1;
   end
 
-  logic mem1_just_popped;
+  // logic mem1_just_popped;
 
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_just_popped <= 1'b0;
-    else if(!mem1_finished)
-      mem1_just_popped <= 1'b0;
-    else if(mem1_can_pop)
-      mem1_just_popped <= 1'b1;
-  end
+  // always_ff @(posedge clk) begin
+  //   if(rst)
+  //     mem1_just_popped <= 1'b0;
+  //   else if(!mem1_finished)
+  //     mem1_just_popped <= 1'b0;
+  //   else if(mem1_can_pop)
+  //     mem1_just_popped <= 1'b1;
+  // end
 
 
   //WAS BUSY
@@ -485,28 +769,28 @@ import rv32i_types::*;
 
   //MEM1
 
-  logic mem1_was_busy;
+  // logic mem1_was_busy;
 
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_was_busy <= 1'b0;
-    else if(mem1_writeback_busy)
-      mem1_was_busy <= 1'b1;
-    else if(!mem1_writeback_busy && mem1_was_busy)
-      mem1_was_busy <= 1'b0;
-  end
+  // always_ff @(posedge clk) begin
+  //   if(rst)
+  //     mem1_was_busy <= 1'b0;
+  //   else if(mem1_writeback_busy)
+  //     mem1_was_busy <= 1'b1;
+  //   else if(!mem1_writeback_busy && mem1_was_busy)
+  //     mem1_was_busy <= 1'b0;
+  // end
 
-  mem_transaction_t mem1_rsdata_hold;
+  // mem_transaction_t mem1_rsdata_hold;
 
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_rsdata_hold <= '0;
-    else if(mem1_writeback_busy && !mem1_was_busy)
-      mem1_rsdata_hold <= mem1_rsqueue_rdata;
-  end
+  // always_ff @(posedge clk) begin
+  //   if(rst)
+  //     mem1_rsdata_hold <= '0;
+  //   else if(mem1_writeback_busy && !mem1_was_busy)
+  //     mem1_rsdata_hold <= mem1_rsqueue_rdata;
+  // end
 
-  mem_transaction_t mem1_correct_rdata;
-  assign mem1_correct_rdata = mem1_was_busy ? mem1_rsdata_hold : mem1_rsqueue_rdata;
+  // mem_transaction_t mem1_correct_rdata;
+  // assign mem1_correct_rdata = mem1_was_busy ? mem1_rsdata_hold : mem1_rsqueue_rdata;
 
   //END CORRECT RDATA
 
@@ -518,19 +802,19 @@ import rv32i_types::*;
     mul1_can_pop      = 1'b0;
     div1_can_pop      = 1'b0;
     br1_can_pop       = 1'b0;
-    mem1_can_pop      = 1'b0;
+    //mem1_can_pop      = 1'b0;
 
     alu1_index_to_pop = '0;
     mul1_index_to_pop = '0;
     div1_index_to_pop = '0;
     br1_index_to_pop  = '0;
-    mem1_index_to_pop = '0;
+    //mem1_index_to_pop = '0;
 
     alu1_rsqueue_re   = 1'b0;
     mul1_rsqueue_re   = 1'b0;
     div1_rsqueue_re   = 1'b0;
     br1_rsqueue_re    = 1'b0;
-    mem1_rsqueue_re   = 1'b0;
+    //mem1_rsqueue_re   = 1'b0;
 
     alu1_rsqueue_read_index = '0;
     mul1_rsqueue_read_index = '0;
@@ -602,17 +886,17 @@ import rv32i_types::*;
     end
     //END BR1
 
-    //MEM1
-    if(!mem1_writeback_busy && !mem1_rsqueue_empty && mem1_finished) begin
-      if(mem1_inst_valid && ((is_mem1_store_inst && mem_inst_store_ready) || (!is_mem1_store_inst && mem_inst_load_ready))) begin
-        mem1_can_pop = 1'b1;
-      end
-    end
+    // //MEM1
+    // if(!mem1_writeback_busy && !mem1_rsqueue_empty && mem1_finished) begin
+    //   if(mem1_inst_valid && ((is_mem1_store_inst && mem_inst_store_ready) || (!is_mem1_store_inst && mem_inst_load_ready))) begin
+    //     mem1_can_pop = 1'b1;
+    //   end
+    // end
 
-    if(mem1_can_pop) begin
-      mem1_rsqueue_re         = 1'b1;
-    end
-    //END MEM1
+    // // if(mem1_can_pop) begin
+    // //   mem1_rsqueue_re         = 1'b1;
+    // // end
+    // //END MEM1
 
   end 
 
@@ -1014,265 +1298,7 @@ import rv32i_types::*;
   // ===================================================
   //                      MEM1
   // ===================================================
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_busy <= 1'b0;
-    else if(mem1_begin)
-      mem1_busy <= 1'b1;
-    else if(mem1_finished)
-      mem1_busy <= 1'b0;
-  end
 
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_finished <= 1'b0;
-    else if(dmem_resp)
-      mem1_finished <= 1'b1;
-    else if(mem1_begin)
-      mem1_finished <= 1'b0;
-  end
-
-  always_ff @(posedge clk) begin
-    if(rst) begin
-      dmem_addr  <= '0;
-      dmem_rmask <= '0;
-      dmem_wmask <= '0;
-      dmem_wdata <= '0;
-    end
-    else if(mem1_begin) begin
-      dmem_addr <= mem1_addr;
-      if(mem1_correct_rdata.is_store) begin
-        dmem_rmask <= '0;
-        dmem_wmask <= mem1_wmask;
-        dmem_wdata <= mem1_wdata;
-      end
-      else begin
-        dmem_rmask <= mem1_rmask;
-        dmem_wmask <= '0;
-        dmem_wdata <= '0;
-      end
-    end
-    else if(dmem_resp) begin
-      dmem_addr  <= '0;
-      dmem_rmask <= '0;
-      dmem_wmask <= '0;
-      dmem_wdata <= '0;
-    end
-  end
-
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_rdata <= '0;
-    else if(dmem_resp && !remember_mem1_is_store)
-      mem1_rdata <= dmem_rdata;
-  end
-
-  always_ff @(posedge clk) begin
-    if(rst) begin
-      remember_mem1_op      <= '0;
-      mem1_wb_out.pdest     <= '0;
-      mem1_wb_out.rd        <= '0;
-      mem1_wb_out.rob_index <= '0;
-      remember_mem1_valid   <= 1'b0;
-
-      remember_dmem_addr    <= '0;
-      remember_dmem_rmask   <= '0;
-      remember_dmem_wmask   <= '0;
-      remember_dmem_wdata   <= '0;
-    end
-    else if(mem1_begin) begin
-      remember_mem1_op       <= mem1_correct_rdata.mem_funct3;
-      remember_mem1_is_store <= mem1_correct_rdata.is_store;
-      mem1_wb_out.pdest      <= mem1_correct_rdata.pdest;
-      mem1_wb_out.rd         <= mem1_correct_rdata.rd_addr;
-      mem1_wb_out.rob_index  <= mem1_correct_rdata.rob_index;
-      remember_mem1_valid    <= 1'b1;
-
-      remember_dmem_addr    <= mem1_addr;
-      if(mem1_correct_rdata.is_store) begin
-        remember_dmem_rmask <= '0;
-        remember_dmem_wmask <= mem1_wmask;
-        remember_dmem_wdata <= mem1_wdata;
-      end
-      else begin
-        remember_dmem_rmask <= mem1_rmask;
-        remember_dmem_wmask <= '0;
-        remember_dmem_wdata <= '0;
-      end
-    end
-    else if(mem1_finished && !mem1_writeback_busy) begin
-      remember_mem1_valid   <= 1'b0;
-    end
-  end
-
-  always_comb begin : MEM1_OPERANDS
-    mem1_paddr1 = mem1_correct_rdata.mem_base_paddr1;
-    mem1_paddr2 = mem1_correct_rdata.mem_src_paddr2;
-    
-    mem1_addr  = mem1_pdata1 + {{20{mem1_correct_rdata.mem_imm[11]}}, mem1_correct_rdata.mem_imm[11:0]};
-    mem1_wdata = mem1_pdata2;
-
-    unique case (mem1_correct_rdata.mem_funct3)
-      lw: begin //also sw
-        mem1_rmask = 4'b1111;
-        mem1_wmask = 4'b1111;
-      end
-      lh, lhu: begin //also sh
-        mem1_rmask = 4'b0011 << {mem1_addr[1], 1'b0};
-        mem1_wmask = 4'b0011 << {mem1_addr[1], 1'b0};
-      end
-      lb, lbu: begin //also sb
-        mem1_rmask = 4'b0001 << mem1_addr[1:0];
-        mem1_wmask = 4'b0001 << mem1_addr[1:0];
-      end
-      default: begin
-        mem1_rmask = 'x;
-        mem1_wmask = 'x;
-      end
-    endcase
-
-    // if(mem1_correct_rdata.valid && !mem1_busy && !mem1_rsqueue_empty && mem1_correct_rdata.rs1_ready && mem1_correct_rdata.rs2_ready)
-    if(!mem1_busy && !mem1_rsqueue_empty)
-      if(mem1_correct_rdata.valid && mem1_correct_rdata.rs1_ready && mem1_correct_rdata.rs2_ready) begin
-        mem1_begin_pulse = 1'b1;
-      end
-      else begin
-        mem1_begin_pulse = 1'b0;
-      end
-    else
-      mem1_begin_pulse = 1'b0;
-  end
-
-  always_ff @(posedge clk) begin
-    if(rst)
-      mem1_begin <= '0;
-    else
-      mem1_begin <= mem1_begin_pulse && !mem1_begin;
-  end
-
-  always_ff @(posedge clk) begin
-    if(rst) begin
-      mem1_wb_out.valid <= 1'b0;
-      mem1_wb_out.rd_v  <= '0;
-    end
-    else begin
-      if(mem1_finished && remember_mem1_valid && !mem1_writeback_busy) begin
-        mem1_wb_out.valid     <= 1'b1;
-
-        mem1_wb_out.order     <= mem1_correct_rdata.order;
-        mem1_wb_out.instr     <= mem1_correct_rdata.instr;
-        mem1_wb_out.rs1_addr  <= mem1_correct_rdata.rs1_addr;
-        mem1_wb_out.rs2_addr  <= mem1_correct_rdata.rs2_addr;
-        mem1_wb_out.rs1_rdata <= mem1_pdata1;
-        mem1_wb_out.rs2_rdata <= mem1_pdata2;
-        mem1_wb_out.pc        <= mem1_correct_rdata.pc;
-        mem1_wb_out.pc_next   <= mem1_correct_rdata.pc_next;
-
-        if(remember_mem1_is_store) begin
-          mem1_wb_out.mem_rdata <= '0;
-
-          unique case(remember_dmem_wmask)
-            4'b1111:
-              mem1_wb_out.mem_wdata <= remember_dmem_wdata;
-            4'b0011:
-              mem1_wb_out.mem_wdata <= {{16{1'b0}}, remember_dmem_wdata[15:0]};
-            4'b1100:
-              mem1_wb_out.mem_wdata <= {{16{1'b0}}, remember_dmem_wdata[31:16]};
-            4'b0001:
-              mem1_wb_out.mem_wdata <= {{24{1'b0}}, remember_dmem_wdata[7:0]};
-            4'b0010:
-              mem1_wb_out.mem_wdata <= {{24{1'b0}}, remember_dmem_wdata[15:8]};
-            4'b0100:
-              mem1_wb_out.mem_wdata <= {{24{1'b0}}, remember_dmem_wdata[23:16]};
-            4'b1000:
-              mem1_wb_out.mem_wdata <= {{24{1'b0}}, remember_dmem_wdata[31:24]};
-            default:
-              mem1_wb_out.mem_wdata <= 'x;
-          endcase
-        end
-        else begin
-          mem1_wb_out.mem_wdata <= '0;
-
-          unique case(remember_dmem_rmask)
-            4'b1111: begin
-              mem1_wb_out.mem_rdata <= mem1_rdata;
-              mem1_wb_out.rd_v      <= mem1_rdata;
-            end
-            4'b0011: begin
-              if(remember_mem1_op == lhu) begin
-                mem1_wb_out.mem_rdata <= {{16{1'b0}}, mem1_rdata[15:0]};
-                mem1_wb_out.rd_v      <= {{16{1'b0}}, mem1_rdata[15:0]};
-              end
-              else if(remember_mem1_op == lh) begin
-                mem1_wb_out.mem_rdata <= {{16{mem1_rdata[15]}}, mem1_rdata[15:0]};
-                mem1_wb_out.rd_v      <= {{16{mem1_rdata[15]}}, mem1_rdata[15:0]};
-              end
-            end
-            4'b1100: begin
-              if(remember_mem1_op == lhu) begin
-                mem1_wb_out.mem_rdata <= {{16{1'b0}}, mem1_rdata[31:16]};
-                mem1_wb_out.rd_v      <= {{16{1'b0}}, mem1_rdata[31:16]};
-              end
-              else if(remember_mem1_op == lh) begin
-                mem1_wb_out.mem_rdata <= {{16{mem1_rdata[31]}}, mem1_rdata[31:16]};
-                mem1_wb_out.rd_v      <= {{16{mem1_rdata[31]}}, mem1_rdata[31:16]};
-              end
-            end
-            4'b0001: begin
-              if(remember_mem1_op == lbu) begin
-                mem1_wb_out.mem_rdata <= {{24{1'b0}}, mem1_rdata[7:0]};
-                mem1_wb_out.rd_v      <= {{24{1'b0}}, mem1_rdata[7:0]};
-              end
-              else if(remember_mem1_op == lb) begin
-                mem1_wb_out.mem_rdata <= {{24{mem1_rdata[7]}}, mem1_rdata[7:0]};
-                mem1_wb_out.rd_v      <= {{24{mem1_rdata[7]}}, mem1_rdata[7:0]};
-              end
-            end
-            4'b0010: begin
-              if(remember_mem1_op == lbu) begin
-                mem1_wb_out.mem_rdata <= {{24{1'b0}}, mem1_rdata[15:8]};
-                mem1_wb_out.rd_v      <= {{24{1'b0}}, mem1_rdata[15:8]};;
-              end
-              else if(remember_mem1_op == lb) begin
-                mem1_wb_out.mem_rdata <= {{24{mem1_rdata[15]}}, mem1_rdata[15:8]};
-                mem1_wb_out.rd_v      <= {{24{mem1_rdata[15]}}, mem1_rdata[15:8]};
-              end
-            end
-            4'b0100: begin
-              if(remember_mem1_op == lbu) begin
-                mem1_wb_out.mem_rdata <= {{24{1'b0}}, mem1_rdata[23:16]};
-                mem1_wb_out.rd_v      <= {{24{1'b0}}, mem1_rdata[23:16]};
-              end
-              else if(remember_mem1_op == lb) begin
-                mem1_wb_out.mem_rdata <= {{24{mem1_rdata[23]}}, mem1_rdata[23:16]};
-                mem1_wb_out.rd_v      <= {{24{mem1_rdata[23]}}, mem1_rdata[23:16]};
-              end
-            end
-            4'b1000: begin
-              if(remember_mem1_op == lbu) begin
-                mem1_wb_out.mem_rdata <= {{24{1'b0}}, mem1_rdata[31:24]};
-                mem1_wb_out.rd_v      <= {{24{1'b0}}, mem1_rdata[31:24]};
-              end
-              else if(remember_mem1_op == lb) begin
-                mem1_wb_out.mem_rdata <= {{24{mem1_rdata[31]}}, mem1_rdata[31:24]};
-                mem1_wb_out.rd_v      <= {{24{mem1_rdata[31]}}, mem1_rdata[31:24]};
-              end
-            end
-            default:
-              mem1_wb_out.mem_rdata <= 'x;
-          endcase
-        end
-
-        mem1_wb_out.mem_addr  <= remember_dmem_addr;
-        mem1_wb_out.mem_rmask <= remember_dmem_rmask;
-        mem1_wb_out.mem_wmask <= remember_dmem_wmask;
-      end
-      else begin
-        mem1_wb_out.valid <= 1'b0;
-        mem1_wb_out.rd_v  <= '0;
-      end
-    end
-  end
 
   // ===================================================
   //                    END MEM1
