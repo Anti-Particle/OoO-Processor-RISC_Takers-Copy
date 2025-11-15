@@ -719,11 +719,11 @@ rrat_regfile rrat(
         monitor_rd_wdata  = commit_rob_output.rd_wdata;
         monitor_pc_rdata  = commit_rob_output.pc;
         monitor_pc_wdata  = commit_rob_output.pc_next;
-        monitor_mem_addr  = '0;
-        monitor_mem_rmask = '0;
-        monitor_mem_wmask = '0;
-        monitor_mem_rdata = '0;
-        monitor_mem_wdata = '0;
+        monitor_mem_addr  = commit_rob_output.mem_addr;
+        monitor_mem_rmask = commit_rob_output.mem_rmask;
+        monitor_mem_wmask = commit_rob_output.mem_wmask;
+        monitor_mem_rdata = commit_rob_output.mem_rdata;
+        monitor_mem_wdata = commit_rob_output.mem_wdata;
       end
       else begin
         monitor_valid     = '0;

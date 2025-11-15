@@ -49,7 +49,7 @@ _start:
     lui  x31, %hi(ram_section) # load upper bytes of DATA_SECTION address into register addr_reg
     addi x31, x31, %lo(ram_section) # load lower bytes of DATA_SECTION into register addr_reg
 
-    lw x22, 0(x31)
+    lbu x22, 1(x31)
 
     #sw x20, 0(x0)
 
