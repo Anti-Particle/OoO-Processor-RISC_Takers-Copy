@@ -330,7 +330,7 @@ import rv32i_types::*;
       mem1_rsqueue_re = 1'b1;
     else if(mem1_wb_was_busy && !mem1_writeback_busy && is_mem1_load_inst)
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_store_inst && mem1_already_stored && dmem_resp)
+    else if(is_mem1_store_inst && mem1_already_stored && dmem_resp && !mem1_writeback_busy)
       mem1_rsqueue_re = 1'b1;
   end
 
