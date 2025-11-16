@@ -66,7 +66,7 @@ always_comb begin
     end
     if(index_enable) begin
         queue_next[index] = queue_next[index] | index_data;
-        queue_next[index][266] = wb_branch_taken;       // Hardcoded for now
+        queue_next[index][370] = wb_branch_taken;       // Hardcoded for now
     end
 
     if(re) begin

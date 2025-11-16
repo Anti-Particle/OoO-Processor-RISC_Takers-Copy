@@ -18,7 +18,8 @@ import centralized_params::*;
     output logic             empty,
 
     input  logic [5:0]       paddr_index,
-    input  logic             index_enable
+    input  logic             index_enable,
+    input logic             comm_branch_taken
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -46,7 +47,7 @@ always_comb begin
 end
 
 always_ff @ (posedge clk) begin
-    if (rst) begin
+    if (rst || comm_branch_taken) begin
         wptr <= '0;
         rptr <= '0;
 
