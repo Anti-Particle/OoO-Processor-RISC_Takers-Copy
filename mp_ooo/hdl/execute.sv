@@ -84,7 +84,9 @@ import rv32i_types::*;
   output logic [3:0]  dmem_wmask,
   input  logic [31:0] dmem_rdata,
   output logic [31:0] dmem_wdata,
-  input  logic        dmem_resp  
+  input  logic        dmem_resp,
+
+  input logic comm_branch_taken
   
 );
 
@@ -1041,7 +1043,7 @@ import rv32i_types::*;
     br1_wb_out = '0;
     
     br1_paddr1      = br1_correct_rdata.paddr1;
-    br1_paddr2      = '0;
+    br1_paddr2      = br1_correct_rdata.paddr2;
     if(br1_rsqueue_rdata.rs1_addr == '0) begin
       cmp1_a = '0;
     end
@@ -1052,7 +1054,22 @@ import rv32i_types::*;
     cmp1_op         = br1_correct_rdata.cmp_operation;
     cmp1_out_router = '0;
 
-    if(!br1_correct_rdata.is_branch) begin
+    if(br1_correct_rdata.is_jal) begin
+      cmp1_out_router = br1_correct_rdata.pc_next;
+      br1_wb_out.branch_taken = 1'b1;
+    end
+    else if(br1_correct_rdata.is_jalr) begin
+      cmp1_out_router = br1_correct_rdata.pc_next;
+      br1_wb_out.branch_taken = 1'b1;
+    end
+    else if(br1_correct_rdata.is_branch) begin
+      if(br1_rsqueue_rdata.rs2_addr != 0) begin
+        cmp1_b = br1_pdata2;
+      end
+      cmp1_out_router = {{31{1'b0}}, cmp1_out};
+      br1_wb_out.branch_taken = cmp1_out;
+    end
+    else if(!br1_correct_rdata.is_branch) begin
       if(br1_correct_rdata.slt_type == slti_oper || br1_correct_rdata.slt_type == sltiu_oper) begin
         cmp1_b          = {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]};
         cmp1_out_router = {{31{1'b0}}, cmp1_out};
@@ -1083,7 +1100,20 @@ import rv32i_types::*;
     br1_wb_out.rs1_rdata = br1_pdata1;
     br1_wb_out.rs2_rdata = br1_pdata2;
     br1_wb_out.pc = br1_correct_rdata.pc;
-    br1_wb_out.pc_next = br1_correct_rdata.pc_next;
+    if(br1_correct_rdata.is_branch && cmp1_out) begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc + br1_correct_rdata.br_offset;
+    end
+    else if(br1_correct_rdata.is_jal) begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc + {{11{br1_correct_rdata.jal_imm[20]}}, br1_correct_rdata.jal_imm[20:1], 1'b0};
+      br1_wb_out.rd_v = br1_correct_rdata.pc_next;
+    end
+    else if(br1_correct_rdata.is_jalr) begin
+      br1_wb_out.pc_next = (br1_wb_out.rs1_rdata + {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]}) & 32'hFFFF_FFFE;
+      br1_wb_out.rd_v = br1_correct_rdata.pc_next;
+    end
+    else begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc_next;
+    end
   end
 
   // ===================================================
@@ -1099,7 +1129,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       remember_mul1_op      <= '0;
       mul1_wb_out[103:0] <= '0;
       //mul1_wb_out.pdest     <= '0;
@@ -1174,7 +1204,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       mul1_wb_out.valid <= 1'b0;
       mul1_wb_out.rd_v  <= '0;
     end
@@ -1229,7 +1259,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       remember_div1_op      <= '0;
       div1_wb_out[103:0] <= '0;
       //div1_wb_out.pdest     <= '0;
@@ -1239,9 +1269,9 @@ import rv32i_types::*;
     end
     else if(div1_begin) begin
       remember_div1_op      <= div1_correct_rdata.div_operation;
-      div1_wb_out.pdest     <= div1_correct_rdata.pdest;
-      div1_wb_out.rd        <= div1_correct_rdata.rd_addr;
-      div1_wb_out.rob_index <= div1_correct_rdata.rob_index;
+      // div1_wb_out.pdest     <= div1_correct_rdata.pdest;
+      // div1_wb_out.rd        <= div1_correct_rdata.rd_addr;
+      // div1_wb_out.rob_index <= div1_correct_rdata.rob_index;
       remember_div1_valid   <= 1'b1;
       remember_div1_pdata1  <= div1_pdata1;
     end
@@ -1308,7 +1338,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       div1_wb_out.valid <= 1'b0;
       div1_wb_out.rd_v  <= '0;
     end
@@ -1324,6 +1354,9 @@ import rv32i_types::*;
         div1_wb_out.rs2_rdata <= div1_pdata2;
         div1_wb_out.pc <= div1_correct_rdata.pc;
         div1_wb_out.pc_next <= div1_correct_rdata.pc_next;
+        div1_wb_out.pdest     <= div1_correct_rdata.pdest;
+        div1_wb_out.rd        <= div1_correct_rdata.rd_addr;
+        div1_wb_out.rob_index <= div1_correct_rdata.rob_index;
 
         unique case(remember_div1_op)
           sig_div: begin

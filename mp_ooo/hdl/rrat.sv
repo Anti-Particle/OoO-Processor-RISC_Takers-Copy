@@ -6,9 +6,20 @@ import centralized_params::*;
   input logic         rrat_enable,
   input logic [PADDR_WIDTH-1:0]   new_paddr,
   input logic [4:0]   rd,
-  output logic [PADDR_WIDTH-1:0]  old_paddr
+  output logic [PADDR_WIDTH-1:0]  old_paddr,
+  output logic [PADDR_WIDTH-1:0] rrat_data[32]
+
 );
   logic   [PADDR_WIDTH-1:0]  data [32];  // paramaterize number of regs    // 6 bits data - + PRF index (paramaterize)
+  logic   [PADDR_WIDTH-1:0] data_next[32];
+  always_comb begin
+    data_next = data;
+    if(rrat_enable) begin
+      data_next[rd] = new_paddr;
+    end
+  end
+  
+  assign rrat_data = data_next;
 
   always_comb begin
     old_paddr = data[rd];

@@ -12,6 +12,7 @@ import cache_types::*;
     input   logic   [31:0]  ufp_wdata,
     output  logic           ufp_resp,
     output  logic   [255:0] ufp_line,
+    output  logic   [31:0]  ufp_addr_latch,
 
     // memory side signals, dfp -> downward facing port
     output  logic   [31:0]  dfp_addr,
@@ -31,7 +32,7 @@ import cache_types::*;
     logic is_write_request;
     assign is_write_request = ufp_wmask != '0;
 
-    logic [31:0]  ufp_addr_latch;
+    // logic [31:0]  ufp_addr_latch;
     logic [3:0]   ufp_rmask_latch;
     logic [3:0]   ufp_wmask_latch;
     logic [31:0]  ufp_wdata_latch;
@@ -41,7 +42,6 @@ import cache_types::*;
 
     logic latched_write_request;
     assign latched_write_request = ufp_wmask_latch != '0;
-
     assign start_holding = (fsm_current == idle) && is_memory_access && !is_holding;
 
     always_ff @(posedge clk) begin
@@ -280,7 +280,8 @@ import cache_types::*;
           end
           else if(latched_write_request) begin
             if(is_hit) begin
-              case(addr_offset[4:2])
+              case(addr_offset[4:2])    
+
                 3'b000: begin
                   if(ufp_wmask_latch[0] == 1'b1)
                     wdata_arrays[hit_index][7:0] = ufp_wdata_latch[7:0];

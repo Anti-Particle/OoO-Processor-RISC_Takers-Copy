@@ -10,6 +10,7 @@ module cache_with_serdes(
   input   logic   [31:0]  inst_wdata,
   output  logic           inst_resp,
   output  logic   [255:0] inst_line,
+  output  logic   [31:0]  inst_addr_latch,
 
   // data cpu side signals
   input   logic   [31:0]  data_addr,
@@ -173,6 +174,7 @@ module cache_with_serdes(
     .ufp_wdata(inst_wdata),
     .ufp_resp(inst_resp),
     .ufp_line(inst_line),
+    .ufp_addr_latch(inst_addr_latch),
 
     .dfp_addr(idfp_addr),
     .dfp_read(idfp_read),

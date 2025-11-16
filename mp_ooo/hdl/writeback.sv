@@ -10,7 +10,8 @@ import centralized_params::*;
   output logic [31:0] wb_rd_data,
   output logic [4:0] wb_rd_rd,
   output logic wb_rd_status,
-  output rob_type rvfi_signals
+  output rob_type rvfi_signals,
+  output logic wb_branch_taken
 );
 
   always_comb begin
@@ -21,13 +22,17 @@ import centralized_params::*;
     wb_rd_status = '0;
     wb_rd_rd = '0;
     rvfi_signals = '0;
+    wb_branch_taken = '0;
     if(ex_wb_reg.valid) begin
         wb_rob_index = ex_wb_reg.rob_index;
         wb_rob_status = 1'b1;
         wb_rd_paddr = ex_wb_reg.pdest;
         wb_rd_data = ex_wb_reg.rd_v;
-        wb_rd_status = 1'b1;
+        if(ex_wb_reg.rd != 0) begin
+          wb_rd_status = 1'b1;
+        end
         wb_rd_rd = ex_wb_reg.rd;
+        wb_branch_taken = ex_wb_reg.branch_taken;
 
         rvfi_signals.order = ex_wb_reg.order;
         rvfi_signals.instr = ex_wb_reg.instr;

@@ -34,10 +34,11 @@ always_comb begin
     RAT_we = '0;
     if(!rob_rn_stall && decode_reg.valid && !issue_stall) begin
     // To Free List
-        re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
+        //re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
         // if could pop off free list
         if(!fl_rn_stall) begin
             // To RAT
+            re = 1'b1;
             prd_s = free_reg;
             rename_reg.pdest = free_reg;
             rename_reg.pdest_ready = 1'b0;      // Not ready until writeback?

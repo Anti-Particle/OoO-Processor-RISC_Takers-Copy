@@ -28,6 +28,7 @@ import rv32i_types::*;
     stall_mem = '0;
     if(mul1_wb_out.valid) begin
         ex_wb_reg_next = mul1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
         if(br1_wb_out.valid) begin
             stall_branch = 1'b1;
         end
@@ -55,6 +56,7 @@ import rv32i_types::*;
     end
     else if(div1_wb_out.valid) begin
         ex_wb_reg_next = div1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
         if(alu1_wb_out.valid) begin
             stall_alu = 1'b1;
         end
@@ -64,6 +66,7 @@ import rv32i_types::*;
     end
     else if(alu1_wb_out.valid) begin
         ex_wb_reg_next = alu1_wb_out;
+        ex_wb_reg_next.branch_taken = '0;
         if(mem1_wb_out.valid) begin
             stall_mem = 1'b1;
         end

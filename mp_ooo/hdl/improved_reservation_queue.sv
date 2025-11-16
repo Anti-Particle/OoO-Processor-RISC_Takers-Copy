@@ -24,7 +24,8 @@ import rv32i_types::*;
 
     // Need these to be ready one clock cycle earlier
     output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
-    output logic                valid_signals[DEPTH]
+    output logic                valid_signals[DEPTH],
+    input logic comm_branch_taken
 );
 
 logic v[DEPTH];
@@ -91,7 +92,7 @@ end
 always_ff @(posedge clk) begin
     // On reset, assign architectural registers to physical ones in order
     // Zero everything
-    if (rst) begin
+    if (rst || comm_branch_taken) begin
         // for (integer i = 0; i < DEPTH; ++i) begin
         //     v[i] <= 1'b0;
         //     data[i] <= '0;

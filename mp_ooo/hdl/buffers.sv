@@ -12,7 +12,8 @@ module buffer_queue #(
     input  logic             re,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
-    output logic             empty
+    output logic             empty,
+    input logic comm_branch_taken
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -31,13 +32,10 @@ always_comb begin
 end
 
 always_ff @ (posedge clk) begin
-    if (rst) begin
+    if (rst || comm_branch_taken) begin
         wptr <= '0;
         rptr <= '0;
-
-        for(integer unsigned i = 0; i < DEPTH; i++) begin
-          queue[i] <= '0;
-        end
+        queue <= '{default: '0};
     end else begin
         wptr <= wptr_next;
         rptr <= rptr_next;

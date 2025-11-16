@@ -309,12 +309,15 @@ typedef enum logic [6:0] {
     logic [31:0] mem_wdata;
 
     //Rest
+    logic        is_jal;
+    logic        is_jalr;
     logic        is_branch; // 1 - branch, 0 - slt[u]
     logic [1:0]  slt_type;  // 0 - slti, 1 - sltiu, 2 - slt, 3 - sltu
     logic [2:0]  cmp_operation;
     logic [5:0]  pdest;
     logic [11:0] br_cmp_imm;
-    logic [12:0] br_offset;
+    logic [20:0] jal_imm;
+    logic [31:0] br_offset;
     logic [4:0] rob_index;
   } br_cmp_transaction_t;
 
@@ -357,6 +360,7 @@ typedef enum logic [6:0] {
 
   typedef struct packed {
     logic valid;
+    logic branch_taken;
     logic [31:0] rd_v;    // output of funct unit
     logic [5:0]  pdest;  
     logic [4:0]  rd;

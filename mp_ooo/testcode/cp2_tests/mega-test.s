@@ -24323,6 +24323,4 @@ _start:
     ori  x8, x8, -914
     mulhu  x8, x7, x5
 
-
-    halt:
-      slti x0, x0, -256
+    slti x0, x0, -256

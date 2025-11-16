@@ -12,7 +12,9 @@ import centralized_params::*;
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s, rs2_s, rd_s,  // comes from rename
     input logic [$clog2(NUM_P_REG)-1:0] prd_s,          // comes from rename
-    output logic [$clog2(NUM_P_REG)-1:0] pr1_s, pr2_s   // To rename
+    output logic [$clog2(NUM_P_REG)-1:0] pr1_s, pr2_s,   // To rename
+    input logic [PADDR_WIDTH-1:0] rrat_data[32],
+    input logic comm_branch_taken
 );
 
 logic ready[NUM_A_REG];
@@ -113,6 +115,44 @@ always_ff @(posedge clk) begin
             ready[i] <= 1'b1;
         end
     end
+    else if(comm_branch_taken) begin
+        paddr[0]  <= rrat_data[0];
+        paddr[1]  <= rrat_data[1];
+        paddr[2]  <= rrat_data[2];
+        paddr[3]  <= rrat_data[3];
+        paddr[4]  <= rrat_data[4];
+        paddr[5]  <= rrat_data[5];
+        paddr[6]  <= rrat_data[6];
+        paddr[7]  <= rrat_data[7];
+        paddr[8]  <= rrat_data[8];
+        paddr[9]  <= rrat_data[9];
+        paddr[10] <= rrat_data[10];
+        paddr[11] <= rrat_data[11];
+        paddr[12] <= rrat_data[12];
+        paddr[13] <= rrat_data[13];
+        paddr[14] <= rrat_data[14];
+        paddr[15] <= rrat_data[15];
+        paddr[16] <= rrat_data[16];
+        paddr[17] <= rrat_data[17];
+        paddr[18] <= rrat_data[18];
+        paddr[19] <= rrat_data[19];
+        paddr[20] <= rrat_data[20];
+        paddr[21] <= rrat_data[21];
+        paddr[22] <= rrat_data[22];
+        paddr[23] <= rrat_data[23];
+        paddr[24] <= rrat_data[24];
+        paddr[25] <= rrat_data[25];
+        paddr[26] <= rrat_data[26];
+        paddr[27] <= rrat_data[27];
+        paddr[28] <= rrat_data[28];
+        paddr[29] <= rrat_data[29];
+        paddr[30] <= rrat_data[30];
+        paddr[31] <= rrat_data[31];
+
+        for (i = 0; i < NUM_A_REG; ++i) begin
+            ready[i] <= 1'b1;
+        end
+    end
     else begin
         // Writes destination register and de-asserts ready
         if (rename_we) begin
@@ -121,7 +161,11 @@ always_ff @(posedge clk) begin
         end
         // If writeback architectural address's correspoding physical address hasn't changed
         if (wb_we) begin
-            if (paddr[wb_rd_s] == wb_prd_s) ready[wb_rd_s] <= 1'b1;
+            if (paddr[wb_rd_s] == wb_prd_s) begin
+                if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                    ready[wb_rd_s] <= 1'b1;
+                end
+            end
         end
     end
 end

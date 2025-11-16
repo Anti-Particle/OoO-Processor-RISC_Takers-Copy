@@ -43,6 +43,9 @@ import rv32i_types::*;
   logic  mult_div_operation;
   logic  store_operation;
   logic  load_operation;
+  logic  jal_operation;
+  logic  jalr_operation;
+  logic  br_operation;
   
   assign lui_operation         = rn_is_in.opcode == op_lui;
   assign auipc_operation       = rn_is_in.opcode == op_auipc;
@@ -54,6 +57,9 @@ import rv32i_types::*;
   assign mult_div_operation    = rn_is_in.funct7 == mul_div_f7;
   assign store_operation       = rn_is_in.opcode == op_store;
   assign load_operation        = rn_is_in.opcode == op_load;
+  assign jal_operation         = rn_is_in.opcode == op_jal;
+  assign jalr_operation         = rn_is_in.opcode == op_jalr;
+  assign br_operation         = rn_is_in.opcode == op_br;
 
   alu_transaction_t    alu_transaction;
   mul_transaction_t    mul_transaction;
@@ -1018,7 +1024,242 @@ import rv32i_types::*;
 
       mem_transaction.is_store = 1'b0;
     end
+    else if(jal_operation) begin
+      br_cmp_transaction.valid           = 1'b1;
+      br_cmp_transaction.rs1_ready       = 1'b1;
+      br_cmp_transaction.rs2_ready       = 1'b1;
+      br_cmp_transaction.paddr2_exists   = 1'b0;
 
+      br_cmp_transaction.is_branch        = 1'b0; //cmp
+      br_cmp_transaction.is_jal           = 1'b1;
+      br_cmp_transaction.jal_imm[20:0] = rn_is_in.imm[20:0];
+      br_cmp_transaction.pdest            = rn_is_in.pdest;
+      br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+      br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+      br_cmp_transaction.order = rn_is_in.order;
+      br_cmp_transaction.instr = rn_is_in.instr;
+      br_cmp_transaction.pc = rn_is_in.pc;
+      br_cmp_transaction.pc_next = rn_is_in.pc_next;
+    end
+    else if(jalr_operation) begin
+      br_cmp_transaction.valid           = 1'b1;
+      br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+      if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+        br_cmp_transaction.rs1_ready = 1'b1;
+      end
+      br_cmp_transaction.rs2_ready       = 1'b1;
+
+      br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+      br_cmp_transaction.paddr2_exists   = 1'b0;
+
+      br_cmp_transaction.is_branch        = 1'b0; //cmp
+      br_cmp_transaction.is_jalr          = 1'b1;
+      br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+      br_cmp_transaction.br_cmp_imm[11:0] = rn_is_in.imm[11:0];
+      br_cmp_transaction.pdest            = rn_is_in.pdest;
+      br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+      br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+      br_cmp_transaction.order = rn_is_in.order;
+      br_cmp_transaction.instr = rn_is_in.instr;
+      br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+      br_cmp_transaction.pc = rn_is_in.pc;
+      br_cmp_transaction.pc_next = rn_is_in.pc_next;
+    end
+    else if(br_operation) begin   // Branch operation
+      unique case(rn_is_in.funct3)
+        beq: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = beq;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        bne: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = bne;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        blt: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = blt;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        bge: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = bge;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        bltu: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = bltu;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        bgeu: begin
+          br_cmp_transaction.valid           = 1'b1;
+          br_cmp_transaction.rs1_ready       = rn_is_in.paddr1_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr1) begin
+            br_cmp_transaction.rs1_ready = 1'b1;
+          end
+          br_cmp_transaction.rs2_ready       = rn_is_in.paddr2_ready;
+          if(wb_rd_status && wb_rd_paddr == rn_is_in.paddr2) begin
+            br_cmp_transaction.rs2_ready = 1'b1;
+          end
+          br_cmp_transaction.paddr1          = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2_exists   = 1'b1;
+          br_cmp_transaction.paddr2          = rn_is_in.paddr2;
+
+          br_cmp_transaction.is_branch        = 1'b1; //cmp
+          br_cmp_transaction.cmp_operation    = bgeu;
+          br_cmp_transaction.paddr1           = rn_is_in.paddr1;
+          br_cmp_transaction.paddr2           = rn_is_in.paddr2;
+          br_cmp_transaction.br_cmp_imm[11:0] = '0;
+          br_cmp_transaction.br_offset[31:0] = rn_is_in.imm[31:0];
+          br_cmp_transaction.pdest            = rn_is_in.pdest;
+          br_cmp_transaction.rob_index        = rn_is_in.rob_index;
+          br_cmp_transaction.rd_addr          = rn_is_in.rd;
+
+          br_cmp_transaction.order = rn_is_in.order;
+          br_cmp_transaction.instr = rn_is_in.instr;
+          br_cmp_transaction.rs1_addr = rn_is_in.rs1;
+          br_cmp_transaction.rs2_addr = rn_is_in.rs2;
+          br_cmp_transaction.pc = rn_is_in.pc;
+          br_cmp_transaction.pc_next = rn_is_in.pc_next;
+        end
+        default: begin
+          br_cmp_transaction = '0;
+        end
+      endcase
+    end
     alu1_rsqueue_wdata = alu_transaction;
     mul1_rsqueue_wdata = mul_transaction;
     div1_rsqueue_wdata = div_transaction;
