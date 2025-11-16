@@ -210,11 +210,11 @@ import rv32i_types::*;
 
 
   logic  mem_inst_store_ready;
-  assign mem_inst_store_ready = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr1) && mem1_cdb_paddr_valid)) 
-                                                && (mem1_read_rs2_ready || mem1_upd_rs2_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr2) && mem1_cdb_paddr_valid));
+  assign mem_inst_store_ready = mem1_inst_valid && (mem1_read_rs1_ready) 
+                                                && (mem1_read_rs2_ready);
 
   logic  mem_inst_load_ready;
-  assign mem_inst_load_ready  = mem1_inst_valid && (mem1_read_rs1_ready || mem1_upd_rs1_ready || ((mem1_cdb_paddr_ready == mem1_read_paddr1) && mem1_cdb_paddr_valid));
+  assign mem_inst_load_ready  = mem1_inst_valid && (mem1_read_rs1_ready);
 
 
   logic  is_mem1_store_inst;
@@ -440,10 +440,10 @@ import rv32i_types::*;
         end
       endcase
     end
-    else if(is_mem1_load_inst && dmem_resp && mem1_writeback_busy) begin
+    else if(mem1_writeback_busy) begin
       mem1_wb_was_busy <= 1'b1;
     end
-    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy) begin
+    else if(mem1_wb_was_busy && !mem1_writeback_busy) begin
 
       mem1_wb_was_busy  <= 1'b0;
 
