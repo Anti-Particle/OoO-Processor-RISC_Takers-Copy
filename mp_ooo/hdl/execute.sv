@@ -327,18 +327,24 @@ import rv32i_types::*;
   always_comb begin
     mem1_rsqueue_re = 1'b0;
 
-    if(dmem_resp && !mem1_writeback_busy && is_mem1_load_inst)
+    if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy)
       mem1_rsqueue_re = 1'b1;
-    else if(mem1_wb_was_busy && !mem1_writeback_busy && is_mem1_load_inst)
+    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy)
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_store_inst && mem1_already_stored && dmem_resp)
+    // else if(is_mem1_store_inst && mem1_already_stored && dmem_resp)
+    //   mem1_rsqueue_re = 1'b1;
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp)
+      mem1_rsqueue_re = 1'b1;
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy)
       mem1_rsqueue_re = 1'b1;
   end
 
   always_ff @(posedge clk) begin
     if(rst || (mem1_rsqueue_re && is_mem1_store_inst))
       mem1_already_stored <= 1'b0;
-    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready && !mem1_writeback_busy)
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && !mem1_writeback_busy)
+      mem1_already_stored <= 1'b1;
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_already_stored && !mem1_writeback_busy)
       mem1_already_stored <= 1'b1;
   end
 
@@ -574,10 +580,10 @@ import rv32i_types::*;
       end
       endcase
     end
-    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && mem1_writeback_busy) begin
       mem1_wb_was_busy_store <= 1'b1;
     end
-    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_already_stored && !mem1_writeback_busy) begin
       mem1_wb_was_busy_store <= 1'b0;
 
       mem1_wb_out.valid <= 1'b1;
@@ -617,7 +623,7 @@ import rv32i_types::*;
     end
     else begin
       mem1_wb_out.valid <= '0;
-      mem1_wb_out.rd_v      <= '0;
+      mem1_wb_out.rd_v  <= '0;
     end
   end
 
