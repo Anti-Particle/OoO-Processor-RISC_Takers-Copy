@@ -258,6 +258,10 @@ import rv32i_types::*;
       dmem_wmask      <= '0;
       dmem_busy       <= 1'b0;
       dmem_wdata      <= '0;
+
+      hold_dmem_addr <= '0;
+      hold_dmem_funct3 <= '0;
+      hold_dmem_rmask <= '0;
     end
     else if(dmem_resp) begin
       hold_dmem_rdata <= dmem_rdata;
@@ -302,7 +306,7 @@ import rv32i_types::*;
       
       dmem_addr  <= {mem1_addr[31:2], 2'b00};
 
-      dmem_wdata <= mem1_pdata2;
+      dmem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
       //hold_dmem_addr <= {mem1_addr[31:2], 2'b00};
 
       //hold_dmem_funct3 <= mem1_transaction_to_pop.mem_funct3;
@@ -556,13 +560,13 @@ import rv32i_types::*;
       mem1_wb_out.rs1_addr  <= mem1_transaction_to_pop.rs1_addr;
       mem1_wb_out.rs2_addr  <= mem1_transaction_to_pop.rs2_addr;
       mem1_wb_out.rs1_rdata <= mem1_pdata1;
-      mem1_wb_out.rs2_rdata <= mem1_pdata2;
+      mem1_wb_out.rs2_rdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
       mem1_wb_out.pc        <= mem1_transaction_to_pop.pc;
       mem1_wb_out.pc_next   <= mem1_transaction_to_pop.pc_next;
 
       mem1_wb_out.mem_addr  <= {mem1_addr[31:2], 2'b00};
       mem1_wb_out.mem_rmask <= '0;
-      mem1_wb_out.mem_wdata <= mem1_pdata2;
+      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
       mem1_wb_out.mem_rdata <= '0;
       
       unique case (mem1_transaction_to_pop.mem_funct3)
@@ -597,13 +601,13 @@ import rv32i_types::*;
       mem1_wb_out.rs1_addr  <= mem1_transaction_to_pop.rs1_addr;
       mem1_wb_out.rs2_addr  <= mem1_transaction_to_pop.rs2_addr;
       mem1_wb_out.rs1_rdata <= mem1_pdata1;
-      mem1_wb_out.rs2_rdata <= mem1_pdata2;
+      mem1_wb_out.rs2_rdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
       mem1_wb_out.pc        <= mem1_transaction_to_pop.pc;
       mem1_wb_out.pc_next   <= mem1_transaction_to_pop.pc_next;
 
       mem1_wb_out.mem_addr  <= {mem1_addr[31:2], 2'b00};
       mem1_wb_out.mem_rmask <= '0;
-      mem1_wb_out.mem_wdata <= mem1_pdata2;
+      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
       mem1_wb_out.mem_rdata <= '0;
       
       unique case (mem1_transaction_to_pop.mem_funct3)
