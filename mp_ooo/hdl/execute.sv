@@ -239,7 +239,7 @@ import rv32i_types::*;
   logic mem1_wb_was_busy;
   logic mem1_wb_was_busy_store;
 
-  assign mem1_addr = mem1_pdata1 + mem1_transaction_to_pop.mem_imm;
+  assign mem1_addr = mem1_pdata1 + {{20{mem1_transaction_to_pop.mem_imm[11]}}, mem1_transaction_to_pop.mem_imm};
 
   assign mem1_paddr1 = mem1_transaction_to_pop.mem_base_paddr1;
   assign mem1_paddr2 = mem1_transaction_to_pop.mem_src_paddr2;
@@ -357,7 +357,7 @@ import rv32i_types::*;
 
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       hold_dmem_rdata <= '0;
       dmem_addr       <= '0;
       dmem_rmask      <= '0;
@@ -521,7 +521,7 @@ import rv32i_types::*;
       mem1_wb_out.rd_v      <= next_rd_v_hold;
         
     end
-    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && !mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready) begin
       mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= '0;

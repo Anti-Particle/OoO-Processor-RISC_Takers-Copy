@@ -42,7 +42,8 @@ always_comb begin
             prd_s = free_reg;
             rename_reg.pdest = free_reg;
             rename_reg.pdest_ready = 1'b0;      // Not ready until writeback?
-            RAT_we = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
+            //RAT_we = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
+            RAT_we = decode_reg.valid;
             rs1_s = decode_reg.rs1;
             rs2_s = decode_reg.rs2;
             rd_s = decode_reg.rd;

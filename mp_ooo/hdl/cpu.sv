@@ -20,6 +20,7 @@ import centralized_params::*;
   logic [31:0] pc_next;
   logic [63:0] order;
 
+  logic fl_full;
   // Inst Cache CPU side signals
   logic   [31:0]  inst_addr;
   logic   [3:0]   inst_rmask;
@@ -698,7 +699,8 @@ import centralized_params::*;
     .comm_rrat_pdest(comm_rrat_pdest),
     .comm_rrat_rd(comm_rrat_rd),
     .rrat_fl_valid(rrat_fl_valid),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(comm_branch_taken),
+    .fl_full(fl_full)
   ); 
 
 rrat_regfile rrat(
@@ -719,7 +721,8 @@ rrat_regfile rrat(
     .re(fl_rn_valid),
     .rdata(fl_rn_paddr),
     .empty(fl_rn_stall),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(comm_branch_taken),
+    .full(fl_full)
     // Will never be trying to push to free list when full, since every committed instruction was 
     // first allocated in rename (and thus a spot in the free list was made available)
     // If empty - rename needs to wait until commit pushes entry

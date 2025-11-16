@@ -30,7 +30,8 @@ module cache_with_serdes(
 
   input   logic   [31:0]  bmem_raddr,
   input   logic   [63:0]  bmem_rdata,
-  input   logic           bmem_rvalid
+  input   logic           bmem_rvalid,
+  input   logic           comm_branch_taken
 );
 
   logic   [31:0]      dfp_addr;
@@ -61,7 +62,7 @@ module cache_with_serdes(
   logic occupied, next_occupied;
 
   always_ff @(posedge clk) begin
-    if (rst) begin
+    if (rst || comm_branch_taken) begin
       state <= INST;
       occupied <= 1'b0;
     end
@@ -99,26 +100,31 @@ module cache_with_serdes(
       end
       DATA  : begin
         ddfp_ready = 1'b1;
-        if (~occupied) begin
-          if (inst_rmask != 4'b0 || inst_wmask != 4'b0) begin
-            next_occupied = 1'b1;
-            next_state = INST;
-            ddfp_ready = 1'b0;
-            idfp_ready = 1'b1;
+        if(comm_branch_taken) begin
+          next_state = INST;
+        end
+        else begin
+          if (~occupied) begin
+            if (inst_rmask != 4'b0 || inst_wmask != 4'b0) begin
+              next_occupied = 1'b1;
+              next_state = INST;
+              ddfp_ready = 1'b0;
+              idfp_ready = 1'b1;
+            end
+            else if (data_rmask != 4'b0 || data_wmask != 4'b0) begin
+              next_occupied = 1'b1;
+            end
           end
-          else if (data_rmask != 4'b0 || data_wmask != 4'b0) begin
-            next_occupied = 1'b1;
+          if (occupied) begin
+            if (dfp_resp) begin
+              next_occupied = 1'b0;
+            end
           end
         end
-        if (occupied) begin
-          if (dfp_resp) begin
-            next_occupied = 1'b0;
-          end
         end
-      end
-      default : begin
-      end
-    endcase
+        default : begin
+        end
+      endcase
   end
 
   always_comb begin

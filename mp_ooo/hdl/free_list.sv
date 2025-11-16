@@ -86,7 +86,7 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full) begin
+    if (we && !full && !comm_branch_taken) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
     end
 end
