@@ -19,7 +19,8 @@ import centralized_params::*;
 
     input  logic [5:0]       paddr_index,
     input  logic             index_enable,
-    input logic             comm_branch_taken
+    input  logic             comm_branch_taken,
+    input  logic             sent_store_to_wb
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -68,6 +69,9 @@ always_ff @ (posedge clk) begin
         if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index)
           queue[i][WIDTH-3] <= 1'b1;
       end
+    end
+    else if(sent_store_to_wb) begin
+      queue[rptr[ADDR_WIDTH-1:0]][WIDTH-18] <= 1'b1;
     end
 end
 

@@ -48,6 +48,7 @@ module cache_with_serdes(
   logic   [255:0]     idfp_wdata;
   logic               idfp_resp;
   logic               idfp_ready;
+  logic               idfp_requesting;
 
   logic   [31:0]      ddfp_addr;
   logic               ddfp_read;
@@ -56,112 +57,74 @@ module cache_with_serdes(
   logic   [255:0]     ddfp_wdata;
   logic               ddfp_resp;
   logic               ddfp_ready;
+  logic               ddfp_requesting;
 
-  enum logic {INST, DATA} state, next_state;
-  logic occupied, next_occupied;
+
+  enum logic {INST, DATA} cache_priority;
+
+  always_comb begin
+
+    dfp_addr   = 'x;
+    dfp_read   = '0;
+    dfp_write  = '0;
+    idfp_rdata = 'x; 
+    ddfp_rdata = 'x; 
+    dfp_wdata  = 'x;
+    idfp_resp  = '0;
+    ddfp_resp  = '0;
+    idfp_ready = '0; 
+    ddfp_ready = '0; 
+
+    if(idfp_requesting && !ddfp_requesting) begin
+      dfp_addr   = idfp_addr;
+      dfp_read   = idfp_read;
+      dfp_write  = idfp_write;
+      idfp_rdata = dfp_rdata; 
+      dfp_wdata  = idfp_wdata;
+      idfp_resp  = dfp_resp;
+      idfp_ready = dfp_ready; 
+    end
+    else if(ddfp_requesting && !idfp_requesting) begin
+      dfp_addr   = ddfp_addr;
+      dfp_read   = ddfp_read;
+      dfp_write  = ddfp_write;
+      ddfp_rdata = dfp_rdata; 
+      dfp_wdata  = ddfp_wdata;
+      ddfp_resp  = dfp_resp;
+      ddfp_ready = dfp_ready; 
+    end
+    else if(idfp_requesting && ddfp_requesting) begin
+      if(cache_priority == INST) begin
+        dfp_addr   = idfp_addr;
+        dfp_read   = idfp_read;
+        dfp_write  = idfp_write;
+        idfp_rdata = dfp_rdata; 
+        dfp_wdata  = idfp_wdata;
+        idfp_resp  = dfp_resp;
+        idfp_ready = dfp_ready; 
+      end
+      else begin
+        dfp_addr   = ddfp_addr;
+        dfp_read   = ddfp_read;
+        dfp_write  = ddfp_write;
+        ddfp_rdata = dfp_rdata; 
+        dfp_wdata  = ddfp_wdata;
+        ddfp_resp  = dfp_resp;
+        ddfp_ready = dfp_ready;
+      end
+    end
+  end
 
   always_ff @(posedge clk) begin
-    if (rst) begin
-      state <= INST;
-      occupied <= 1'b0;
-    end
-    else begin
-      state <= next_state;
-      occupied <= next_occupied;
-    end
+    if(rst)
+      cache_priority <= INST;
+    else if(dfp_resp)
+      if(cache_priority == INST)
+        cache_priority <= DATA;
+      else
+        cache_priority <= INST;
   end
 
-  always_comb begin
-    next_state = state;
-    idfp_ready = 1'b0;
-    ddfp_ready = 1'b0;
-    next_occupied = occupied;
-    case(state)
-      INST  : begin
-        idfp_ready = 1'b1;
-        if (~occupied) begin
-          if (data_rmask != 4'b0 || data_wmask != 4'b0) begin
-            next_occupied = 1'b1;
-            next_state = DATA;
-            idfp_ready = 1'b0;
-            ddfp_ready = 1'b1;
-          end
-          else if (inst_rmask != 4'b0 || inst_wmask != 4'b0) begin
-            next_occupied = 1'b1;
-          end
-
-        end
-        if (occupied) begin
-          if (dfp_resp) begin
-            next_occupied = 1'b0;
-          end
-        end
-      end
-      DATA  : begin
-        ddfp_ready = 1'b1;
-        if (~occupied) begin
-          if (inst_rmask != 4'b0 || inst_wmask != 4'b0) begin
-            next_occupied = 1'b1;
-            next_state = INST;
-            ddfp_ready = 1'b0;
-            idfp_ready = 1'b1;
-          end
-          else if (data_rmask != 4'b0 || data_wmask != 4'b0) begin
-            next_occupied = 1'b1;
-          end
-        end
-        if (occupied) begin
-          if (dfp_resp) begin
-            next_occupied = 1'b0;
-          end
-        end
-      end
-      default : begin
-      end
-    endcase
-  end
-
-  always_comb begin
-    dfp_addr  = 'x;
-    dfp_read  = 1'bx;
-    dfp_write = 1'bx;
-    dfp_wdata = 'x;
-
-    if(state == INST && next_state == DATA) begin
-      dfp_addr  = ddfp_addr;
-      dfp_read  = ddfp_read;
-      dfp_write = ddfp_write;
-      dfp_wdata = ddfp_wdata;
-    end
-    else if(state == DATA && next_state == INST) begin
-      dfp_addr  = idfp_addr;
-      dfp_read  = idfp_read;
-      dfp_write = idfp_write;
-      dfp_wdata = idfp_wdata;
-    end
-    else if(state == DATA && next_state == DATA) begin
-      dfp_addr  = ddfp_addr;
-      dfp_read  = ddfp_read;
-      dfp_write = ddfp_write;
-      dfp_wdata = ddfp_wdata;
-    end
-    else if(state == INST && next_state == INST) begin
-      dfp_addr  = idfp_addr;
-      dfp_read  = idfp_read;
-      dfp_write = idfp_write;
-      dfp_wdata = idfp_wdata;
-    end
-
-  end
-
-  // assign dfp_addr = (state == INST || (state == DATA && next_state == INST)) ? idfp_addr : ddfp_addr;
-  // assign dfp_read = (state == INST || (state == DATA && next_state == INST)) ? idfp_read : ddfp_read;
-  // assign dfp_write = (state == INST || (state == DATA && next_state == INST)) ? idfp_write : ddfp_write;
-  // assign dfp_wdata = (state == INST || (state == DATA && next_state == INST)) ? idfp_wdata : ddfp_wdata;
-
-
-  // assign dfp_rdata = (state == INST) ? idfp_rdata : ddfp_rdata;
-  // assign dfp_resp = (state == INST) ? idfp_resp : ddfp_resp;
 
   fsm_cache   inst_cache (
     .clk(clk),
@@ -179,10 +142,11 @@ module cache_with_serdes(
     .dfp_addr(idfp_addr),
     .dfp_read(idfp_read),
     .dfp_write(idfp_write),
-    .dfp_rdata(dfp_rdata),
+    .dfp_rdata(idfp_rdata),
     .dfp_wdata(idfp_wdata),
-    .dfp_resp(dfp_resp),
-    .dfp_ready(idfp_ready & dfp_ready)
+    .dfp_resp(idfp_resp),
+    .dfp_ready(idfp_ready),
+    .dfp_requesting(idfp_requesting)
   );
   fsm_cache   data_cache (
     .clk(clk),
@@ -199,10 +163,11 @@ module cache_with_serdes(
     .dfp_addr(ddfp_addr),
     .dfp_read(ddfp_read),
     .dfp_write(ddfp_write),
-    .dfp_rdata(dfp_rdata),
+    .dfp_rdata(ddfp_rdata),
     .dfp_wdata(ddfp_wdata),
-    .dfp_resp(dfp_resp),
-    .dfp_ready(ddfp_ready & dfp_ready)
+    .dfp_resp(ddfp_resp),
+    .dfp_ready(ddfp_ready),
+    .dfp_requesting(ddfp_requesting)
   );
   dram_serdes serdes(
     .*

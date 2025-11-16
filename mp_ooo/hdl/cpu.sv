@@ -67,7 +67,7 @@ import centralized_params::*;
   logic rob_rn_stall;
   logic decode_stall;
   logic fl_rn_stall;  // Free list is empty
-  logic stall_branch, stall_div, stall_alu, stall_mem; // Backpressure from writeback if selecting other functional unit - reg should hold value
+  logic stall_branch, stall_div, stall_alu, stall_mem, stall_mul; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
   logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
@@ -161,6 +161,8 @@ import centralized_params::*;
   // CHECK DMEM_WRITE
 
   logic  committing_dmem_write;
+
+  logic  sent_store_to_wb;
 
   cache_with_serdes cache(.*);
 
@@ -420,7 +422,7 @@ import centralized_params::*;
 
   assign br1_writeback_busy = stall_branch;
   assign div1_writeback_busy = stall_div;
-  assign mul1_writeback_busy = '0;    // Mul can always move to writeback when finished
+  assign mul1_writeback_busy = stall_mul;    // Mul can always move to writeback when finished
   assign alu1_writeback_busy = stall_alu;
   assign mem1_writeback_busy = stall_mem;
 
@@ -505,6 +507,7 @@ import centralized_params::*;
     .mem1_pdata2(mem1_pdata2),
 
     .committing_dmem_write(committing_dmem_write),
+    .sent_store_to_wb     (sent_store_to_wb),
 
     .alu1_wb_out(alu1_wb_out),
     .mul1_wb_out(mul1_wb_out),
@@ -625,7 +628,8 @@ import centralized_params::*;
     .empty      (mem1_rsqueue_empty),
     .paddr_index(wb_rd_paddr),
     .index_enable(wb_rd_status),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(comm_branch_taken),
+    .sent_store_to_wb (sent_store_to_wb)
   );
 
   //=========================================================================
@@ -642,6 +646,7 @@ import centralized_params::*;
     .stall_div(stall_div),
     .stall_alu(stall_alu),
     .stall_mem(stall_mem),
+    .stall_mul(stall_mul),
     .ex_wb_reg_next(ex_wb_reg_next)
   );
 

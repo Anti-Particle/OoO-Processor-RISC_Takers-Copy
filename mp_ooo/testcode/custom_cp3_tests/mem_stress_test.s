@@ -44,51 +44,53 @@ _start:
     # Word loads + XOR rewrite
     lw      x6, 0(x1)
     lw      x7, 4(x1)
-    # lw      x8, 8(x1)   #16
-    # lw      x9, 12(x1)    
+    lw      x8, 8(x1)   #16
+    lw      x9, 12(x1)    
 
     xor     x6, x6, x3
     xor     x7, x7, x4
     xor     x8, x8, x5
     xor     x9, x9, x2
 
-    # sw      x6, 0(x1)
-    # sw      x7, 4(x1)
-    # sw      x8, 8(x1)
-    # sw      x9, 12(x1)
+    sw      x6, 0(x1)
+    sw      x7, 4(x1)
+    sw      x8, 8(x1)
+    sw      x9, 12(x1)   #25
 
     # # Halfword store/load mixed sign/zero extension
-    # sh      x2, 16(x1)
-    # sh      x3, 18(x1)
-    # lhu     x10, 16(x1)           # zero-extend
-    # lh      x11, 18(x1)           # sign-extend
-    # add     x10, x10, x11
-    # sw      x10, 20(x1)
+    sh      x2, 16(x1)
+    sh      x3, 18(x1)
+    lhu     x10, 16(x1)           # zero-extend
+    lh      x11, 18(x1)           # sign-extend
+    add     x10, x10, x11
+    sw      x10, 20(x1)
 
     # # Byte store/load mixed sign/zero extension
-    # sb      x4, 24(x1)
-    # sb      x5, 25(x1)
-    # lbu     x12, 24(x1)
-    # lb      x13, 25(x1)
-    # add     x12, x12, x13
-    # sw      x12, 28(x1)
+    sb      x4, 24(x1)
+    sb      x5, 25(x1)
+    lbu     x12, 24(x1)
+    lb      x13, 25(x1)
+    add     x12, x12, x13
+    sh      x4, 26(x1)
+    sh      x4, 28(x1)
+    sh      x4, 2(x1)
 
     # # Overlapping writes
-    # sw      x2, 32(x1)
-    # sh      x3, 32(x1)            # lower half rewrite
-    # sb      x4, 33(x1)            # byte rewrite
-    # lw      x14, 32(x1)
-    # sw      x14, 36(x1)
+    sw      x2, 32(x1)
+    sh      x3, 32(x1)            # lower half rewrite
+    sb      x4, 33(x1)            # byte rewrite
+    lw      x14, 32(x1)
+    sw      x14, 36(x1)
 
     # Optional: misaligned (uncomment only if core supports unaligned)
-    # sw      x5, 33(x1)
-    # lw      x15, 33(x1)
+    sw      x5, 32(x1)
+    lw      x15, 32(x1)
 
     # # End: store a known final signature
-    # li      x16, 0xCAFEBABE
-    # sw      x16, 40(x1)
+    li      x16, 0xCAFEBABE
+    sw      x16, 40(x1)
 
     # Done: fall off (or ecall if you want)
     # ecall
-halt:
+halt:  #32
     slti x0, x0, -256

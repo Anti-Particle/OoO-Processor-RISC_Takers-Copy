@@ -21,7 +21,9 @@ import cache_types::*;
     input   logic   [255:0] dfp_rdata,
     output  logic   [255:0] dfp_wdata,
     input   logic           dfp_resp,
-    input   logic           dfp_ready
+    input   logic           dfp_ready,
+
+    output  logic           dfp_requesting
 );
 
     cache_state fsm_current, fsm_next;
@@ -241,6 +243,7 @@ import cache_types::*;
       dfp_write = 1'b0;
       dfp_wdata = '0;
 
+      dfp_requesting = 1'b0;
 
       lru_cs = 1'b0;  //True
       lru_we = 1'b1;
@@ -405,6 +408,7 @@ import cache_types::*;
           end
         end
         prewrite: begin
+          dfp_requesting = 1'b1;
           if(!dfp_ready)
             fsm_next = prewrite;
           else begin
@@ -419,6 +423,7 @@ import cache_types::*;
           end
         end
         writeback: begin
+          dfp_requesting = 1'b1;
           dfp_addr[31:9] = rtag_arrays[coldest_way][31:9];
           dfp_addr[8:5]  = addr_index;
           dfp_addr[4:0]  = '0;
@@ -435,6 +440,7 @@ import cache_types::*;
             fsm_next = prealloc;
         end
         prealloc: begin
+          dfp_requesting = 1'b1;
           if(!dfp_ready)
             fsm_next = prealloc;
           else begin
@@ -446,6 +452,7 @@ import cache_types::*;
           end
         end
         allocate: begin
+          dfp_requesting = 1'b1;
           lru_cs = 1'b0;
           lru_we = 1'b1; //False
 

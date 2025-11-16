@@ -73,6 +73,8 @@ import rv32i_types::*;
 
   input  logic        committing_dmem_write,
 
+  output logic        sent_store_to_wb,
+
   output ex_wb_t      alu1_wb_out,
   output ex_wb_t      mul1_wb_out,
   output ex_wb_t      div1_wb_out,
@@ -229,6 +231,9 @@ import rv32i_types::*;
   mem_transaction_t mem1_transaction_to_pop;
   assign mem1_transaction_to_pop = mem1_rsqueue_rdata;
 
+  logic  dont_store_sent_store_to_wb;
+  assign dont_store_sent_store_to_wb = mem1_rsqueue_rdata.sent_store_to_wb;
+
   mem_transaction_t mem1_hold_transaction;
 
   logic [31:0]  hold_dmem_rdata;
@@ -255,6 +260,11 @@ import rv32i_types::*;
   logic [31:0] next_rd_v, next_rd_v_hold;
 
   always_comb begin
+    next_mem_rdata      = 'x;
+    next_mem_rdata_hold = 'x;
+    next_rd_v           = 'x;
+    next_rd_v_hold      = 'x;
+
     unique case(hold_dmem_rmask)
       4'b1111: begin
         next_mem_rdata      = dmem_rdata;
@@ -412,7 +422,8 @@ import rv32i_types::*;
       
       dmem_addr  <= {mem1_addr[31:2], 2'b00};
 
-      dmem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
+      dmem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : (mem1_pdata2 << (mem1_addr[1:0] * 8));
+
       //hold_dmem_addr <= {mem1_addr[31:2], 2'b00};
 
       //hold_dmem_funct3 <= mem1_transaction_to_pop.mem_funct3;
@@ -435,17 +446,24 @@ import rv32i_types::*;
   end
 
   always_comb begin
+    sent_store_to_wb = 1'b0;
+
+    if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && !mem1_writeback_busy)
+      sent_store_to_wb = 1'b1;
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_writeback_busy)
+      sent_store_to_wb = 1'b1;
+  end
+
+  always_comb begin
     mem1_rsqueue_re = 1'b0;
 
     if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty)
       mem1_rsqueue_re = 1'b1;
     else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy && !mem1_rsqueue_empty)
       mem1_rsqueue_re = 1'b1;
-    // else if(is_mem1_store_inst && mem1_already_stored && dmem_resp)
-    //   mem1_rsqueue_re = 1'b1;
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty)
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy && !mem1_rsqueue_empty)
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy && !mem1_rsqueue_empty && dmem_resp)
       mem1_rsqueue_re = 1'b1;
   end
 
@@ -489,10 +507,10 @@ import rv32i_types::*;
       mem1_wb_out.rd_v      <= next_rd_v;
         
     end
-    else if(mem1_writeback_busy) begin
+    else if(is_mem1_load_inst && dmem_resp && mem1_writeback_busy && !mem1_rsqueue_empty) begin
       mem1_wb_was_busy <= 1'b1;
     end
-    else if(mem1_wb_was_busy && !mem1_writeback_busy) begin
+    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy) begin
 
       mem1_wb_was_busy  <= 1'b0;
 
@@ -521,12 +539,13 @@ import rv32i_types::*;
       mem1_wb_out.rd_v      <= next_rd_v_hold;
         
     end
-    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && !mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && !mem1_writeback_busy && !dont_store_sent_store_to_wb) begin
       mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= '0;
       mem1_wb_out.rd        <= '0;
       mem1_wb_out.rob_index <= mem1_transaction_to_pop.rob_index;
+      mem1_wb_out.rd_v      <= '0;
 
       mem1_wb_out.order     <= mem1_transaction_to_pop.order;
       mem1_wb_out.instr     <= mem1_transaction_to_pop.instr;
@@ -539,9 +558,11 @@ import rv32i_types::*;
 
       mem1_wb_out.mem_addr  <= {mem1_addr[31:2], 2'b00};
       mem1_wb_out.mem_rmask <= '0;
-      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
+      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : (mem1_pdata2 << (mem1_addr[1:0] * 8));
       mem1_wb_out.mem_rdata <= '0;
       
+      mem1_wb_out.rd_v  <= '0;
+
       unique case (mem1_transaction_to_pop.mem_funct3)
         sw: begin //also sw
           mem1_wb_out.mem_wmask <= 4'b1111;
@@ -560,7 +581,7 @@ import rv32i_types::*;
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && mem1_writeback_busy) begin
       mem1_wb_was_busy_store <= 1'b1;
     end
-    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_writeback_busy && !dont_store_sent_store_to_wb) begin
       mem1_wb_was_busy_store <= 1'b0;
 
       mem1_wb_out.valid <= 1'b1;
@@ -568,6 +589,7 @@ import rv32i_types::*;
       mem1_wb_out.pdest     <= '0;
       mem1_wb_out.rd        <= '0;
       mem1_wb_out.rob_index <= mem1_transaction_to_pop.rob_index;
+      mem1_wb_out.rd_v      <= '0;
 
       mem1_wb_out.order     <= mem1_transaction_to_pop.order;
       mem1_wb_out.instr     <= mem1_transaction_to_pop.instr;
@@ -580,7 +602,7 @@ import rv32i_types::*;
 
       mem1_wb_out.mem_addr  <= {mem1_addr[31:2], 2'b00};
       mem1_wb_out.mem_rmask <= '0;
-      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : mem1_pdata2;
+      mem1_wb_out.mem_wdata <= (mem1_transaction_to_pop.rs2_addr == '0) ? '0 : (mem1_pdata2 << (mem1_addr[1:0] * 8));
       mem1_wb_out.mem_rdata <= '0;
       
       unique case (mem1_transaction_to_pop.mem_funct3)
@@ -1165,9 +1187,9 @@ import rv32i_types::*;
     end
     else if(mul1_begin) begin
       remember_mul1_op      <= mul1_correct_rdata.mul_operation;
-      mul1_wb_out.pdest     <= mul1_correct_rdata.pdest;
-      mul1_wb_out.rd        <= mul1_correct_rdata.rd_addr;
-      mul1_wb_out.rob_index <= mul1_correct_rdata.rob_index;
+      //mul1_wb_out.pdest     <= mul1_correct_rdata.pdest;
+      //mul1_wb_out.rd        <= mul1_correct_rdata.rd_addr;
+      //mul1_wb_out.rob_index <= mul1_correct_rdata.rob_index;
       remember_mul1_valid   <= 1'b1;
     end
     else if(mul1_finished && !mul1_writeback_busy) begin
@@ -1225,8 +1247,10 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst)
       mul1_begin <= '0;
-    else
+    else if(mul1_begin_pulse && !mul1_begin)
       mul1_begin <= mul1_begin_pulse && !mul1_begin;
+    else
+      mul1_begin <= '0;
   end
 
   always_ff @(posedge clk) begin
@@ -1246,6 +1270,9 @@ import rv32i_types::*;
         mul1_wb_out.rs2_rdata <= mul1_pdata2;
         mul1_wb_out.pc <= mul1_correct_rdata.pc;
         mul1_wb_out.pc_next <= mul1_correct_rdata.pc_next;
+        mul1_wb_out.pdest     <= mul1_correct_rdata.pdest;
+        mul1_wb_out.rd        <= mul1_correct_rdata.rd_addr;
+        mul1_wb_out.rob_index <= mul1_correct_rdata.rob_index;
 
         unique case(remember_mul1_op)
           sig_sig_lo: begin
@@ -1259,7 +1286,7 @@ import rv32i_types::*;
           end
         endcase
       end
-      else begin
+      else if(!mul1_writeback_busy && mul1_wb_out.valid) begin
         mul1_wb_out.valid <= 1'b0;
         mul1_wb_out.rd_v  <= '0;
       end
@@ -1283,7 +1310,7 @@ import rv32i_types::*;
     else if(div1_finished)
       div1_busy <= 1'b0;
   end
-
+  
   always_ff @(posedge clk) begin
     if(rst || comm_branch_taken) begin
       remember_div1_op      <= '0;
