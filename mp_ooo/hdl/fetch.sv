@@ -58,7 +58,7 @@ import rv32i_types::*;
                 instr_valid = 1'b1;
                 cache_mem_stall = 1'b0;
             end
-            else if (!fetch_stall && pc[4:0] == 5'b00000) begin    // If not stalling, make a cache request
+            else if (!fetch_stall) begin    // If not stalling, make a cache request
                 ufp_rmask = 4'b1111;
                 cache_mem_stall = 1'b1;
             end

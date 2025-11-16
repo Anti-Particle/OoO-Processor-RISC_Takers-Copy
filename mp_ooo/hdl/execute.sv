@@ -337,7 +337,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst || (mem1_rsqueue_re && is_mem1_store_inst))
       mem1_already_stored <= 1'b0;
-    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready)
+    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready && !mem1_writeback_busy)
       mem1_already_stored <= 1'b1;
   end
 
@@ -346,7 +346,7 @@ import rv32i_types::*;
       mem1_wb_out      <= '0;
       mem1_wb_was_busy <= '0;
     end
-    else if(dmem_resp && !mem1_writeback_busy && is_mem1_load_inst) begin
+    else if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy) begin
       mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
@@ -438,7 +438,7 @@ import rv32i_types::*;
         end
       endcase
     end
-    else if(dmem_resp && mem1_writeback_busy && is_mem1_load_inst) begin
+    else if(is_mem1_load_inst && dmem_resp && mem1_writeback_busy) begin
       mem1_wb_was_busy <= 1'b1;
     end
     else if(mem1_wb_was_busy && !mem1_writeback_busy) begin
@@ -536,7 +536,7 @@ import rv32i_types::*;
         end
       endcase
     end
-    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready) begin
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && !mem1_writeback_busy) begin
       mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= '0;
