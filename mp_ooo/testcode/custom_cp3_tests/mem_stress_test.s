@@ -43,7 +43,7 @@ _start:
 
     # Word loads + XOR rewrite
     lw      x6, 0(x1)
-    # lw      x7, 4(x1)
+    lw      x7, 4(x1)
     # lw      x8, 8(x1)   #16
     # lw      x9, 12(x1)    
 

@@ -574,7 +574,7 @@ import rv32i_types::*;
       end
       endcase
     end
-    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && mem1_writeback_busy) begin
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && mem1_writeback_busy) begin
       mem1_wb_was_busy_store <= 1'b1;
     end
     else if(is_mem1_store_inst && mem1_wb_was_busy_store && !mem1_writeback_busy) begin
