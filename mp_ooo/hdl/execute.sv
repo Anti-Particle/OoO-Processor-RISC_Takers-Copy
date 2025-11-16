@@ -71,6 +71,8 @@ import rv32i_types::*;
   input  logic [31:0]                  mem1_pdata1,
   input  logic [31:0]                  mem1_pdata2,  
 
+  input  logic        committing_dmem_write,
+
   output ex_wb_t      alu1_wb_out,
   output ex_wb_t      mul1_wb_out,
   output ex_wb_t      div1_wb_out,
@@ -241,7 +243,9 @@ import rv32i_types::*;
 
   logic [31:0] mem1_pdata2_sink;
   assign mem1_pdata2_sink = mem1_pdata2;
-  assign dmem_wdata = '0;
+
+  logic mem1_already_stored;
+
 
   always_ff @(posedge clk) begin
     if(rst) begin
@@ -250,6 +254,7 @@ import rv32i_types::*;
       dmem_rmask      <= '0;
       dmem_wmask      <= '0;
       dmem_busy       <= 1'b0;
+      dmem_wdata      <= '0;
     end
     else if(dmem_resp) begin
       hold_dmem_rdata <= dmem_rdata;
@@ -257,6 +262,7 @@ import rv32i_types::*;
       dmem_rmask      <= '0;
       dmem_wmask      <= '0;
       dmem_busy       <= 1'b0;
+      dmem_wdata      <= '0;
     end
     else if(!mem1_rsqueue_empty && mem1_to_pop_valid && is_mem1_load_inst && mem_inst_load_ready) begin
 
@@ -281,12 +287,37 @@ import rv32i_types::*;
         hold_dmem_rmask <= 4'b0001 << mem1_addr[1:0];
       end
       default: begin
-        dmem_rmask <= 'x;
-        dmem_rmask <= 'x;
+        dmem_rmask      <= 'x;
+        hold_dmem_rmask <= 'x;
       end
       endcase
 
       dmem_wmask <= '0;
+    end
+    else if(committing_dmem_write) begin
+      dmem_busy  <= 1'b1;
+      
+      dmem_addr  <= {mem1_addr[31:2], 2'b00};
+
+      dmem_wdata <= mem1_pdata2;
+      //hold_dmem_addr <= {mem1_addr[31:2], 2'b00};
+
+      //hold_dmem_funct3 <= mem1_transaction_to_pop.mem_funct3;
+      
+      unique case (mem1_transaction_to_pop.mem_funct3)
+      sw: begin //also sw
+        dmem_wmask  <= 4'b1111;
+      end
+      sh: begin //also sh
+        dmem_wmask  <= 4'b0011 << {mem1_addr[1], 1'b0};
+      end
+      sb: begin //also sb
+        dmem_wmask  <= 4'b0001 << mem1_addr[1:0];
+      end
+      default: begin
+        dmem_wmask  <= 'x;
+      end
+      endcase
     end
   end
 
@@ -297,6 +328,15 @@ import rv32i_types::*;
       mem1_rsqueue_re = 1'b1;
     else if(mem1_wb_was_busy && !mem1_writeback_busy && is_mem1_load_inst)
       mem1_rsqueue_re = 1'b1;
+    else if(is_mem1_store_inst && mem1_already_stored && dmem_resp)
+      mem1_rsqueue_re = 1'b1;
+  end
+
+  always_ff @(posedge clk) begin
+    if(rst || (mem1_rsqueue_re && is_mem1_store_inst))
+      mem1_already_stored <= 1'b0;
+    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready)
+      mem1_already_stored <= 1'b1;
   end
 
   always_ff @(posedge clk) begin
@@ -492,6 +532,42 @@ import rv32i_types::*;
           mem1_wb_out.mem_rdata <= 'x;
           mem1_wb_out.rd_v      <= 'x;
         end
+      endcase
+    end
+    else if(!mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && is_mem1_store_inst && mem_inst_store_ready) begin
+      mem1_wb_out.valid <= 1'b1;
+
+      mem1_wb_out.pdest     <= '0;
+      mem1_wb_out.rd        <= '0;
+      mem1_wb_out.rob_index <= mem1_transaction_to_pop.rob_index;
+
+      mem1_wb_out.order     <= mem1_transaction_to_pop.order;
+      mem1_wb_out.instr     <= mem1_transaction_to_pop.instr;
+      mem1_wb_out.rs1_addr  <= mem1_transaction_to_pop.rs1_addr;
+      mem1_wb_out.rs2_addr  <= mem1_transaction_to_pop.rs2_addr;
+      mem1_wb_out.rs1_rdata <= mem1_pdata1;
+      mem1_wb_out.rs2_rdata <= mem1_pdata2;
+      mem1_wb_out.pc        <= mem1_transaction_to_pop.pc;
+      mem1_wb_out.pc_next   <= mem1_transaction_to_pop.pc_next;
+
+      mem1_wb_out.mem_addr  <= {mem1_addr[31:2], 2'b00};
+      mem1_wb_out.mem_rmask <= '0;
+      mem1_wb_out.mem_wdata <= mem1_pdata2;
+      mem1_wb_out.mem_rdata <= '0;
+      
+      unique case (mem1_transaction_to_pop.mem_funct3)
+      sw: begin //also sw
+        mem1_wb_out.mem_wmask <= 4'b1111;
+      end
+      sh: begin //also sh
+        mem1_wb_out.mem_wmask <= 4'b0011 << {mem1_addr[1], 1'b0};
+      end
+      sb: begin //also sb
+        mem1_wb_out.mem_wmask <= 4'b0001 << mem1_addr[1:0];
+      end
+      default: begin
+        mem1_wb_out.mem_wmask <= 'x;
+      end
       endcase
     end
     else begin

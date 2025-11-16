@@ -984,6 +984,8 @@ import rv32i_types::*;
       mem_transaction.mem_imm[4:0]  = instruction_to_push.s_type.imm_s_bot;
 
       mem_transaction.rob_index = rn_is_in.rob_index;
+
+      mem_transaction.is_store = 1'b1;
     end
     else if(load_operation) begin
       mem_transaction.valid            = 1'b1;
@@ -1013,6 +1015,8 @@ import rv32i_types::*;
       mem_transaction.mem_imm[11:0] = instruction_to_push.i_type.i_imm;
 
       mem_transaction.rob_index = rn_is_in.rob_index;
+
+      mem_transaction.is_store = 1'b0;
     end
 
     alu1_rsqueue_wdata = alu_transaction;

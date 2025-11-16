@@ -153,6 +153,10 @@ import centralized_params::*;
   logic [4:0] wb_rd_rd;
   logic wb_rd_status;
 
+  // CHECK DMEM_WRITE
+
+  logic  committing_dmem_write;
+
   cache_with_serdes cache(.*);
 
   always_comb begin
@@ -481,6 +485,8 @@ import centralized_params::*;
     .mem1_pdata1(mem1_pdata1),
     .mem1_pdata2(mem1_pdata2),
 
+    .committing_dmem_write(committing_dmem_write),
+
     .alu1_wb_out(alu1_wb_out),
     .mul1_wb_out(mul1_wb_out),
     .div1_wb_out(div1_wb_out),
@@ -579,7 +585,7 @@ import centralized_params::*;
     .index_enable  (wb_rd_status) //Writeback - Needs changed
   );
 
-  buffer_queue #(
+  combined_lsq #(
     .DEPTH(MEM1_RES_Q_DEPTH),
     .WIDTH(MEM1_RES_Q_WIDTH)
   ) mem1_in_order_queue(
@@ -591,7 +597,9 @@ import centralized_params::*;
     .re         (mem1_rsqueue_re),
     .rdata      (mem1_rsqueue_rdata),
     .full       (mem1_rsqueue_full),
-    .empty      (mem1_rsqueue_empty)
+    .empty      (mem1_rsqueue_empty),
+    .paddr_index(wb_rd_paddr),
+    .index_enable(wb_rd_status)
   );
 
   //=========================================================================
@@ -744,5 +752,7 @@ rrat_regfile rrat(
         monitor_mem_wdata = '0;
       end
     end
+
+    assign committing_dmem_write = monitor_valid && (monitor_mem_wmask != 4'b0000);
 
 endmodule : cpu
