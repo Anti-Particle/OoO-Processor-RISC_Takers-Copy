@@ -624,7 +624,8 @@ import centralized_params::*;
     .full       (mem1_rsqueue_full),
     .empty      (mem1_rsqueue_empty),
     .paddr_index(wb_rd_paddr),
-    .index_enable(wb_rd_status)
+    .index_enable(wb_rd_status),
+    .comm_branch_taken(comm_branch_taken)
   );
 
   //=========================================================================
