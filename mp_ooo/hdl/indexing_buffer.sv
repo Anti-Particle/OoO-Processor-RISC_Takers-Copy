@@ -48,7 +48,7 @@ end
 always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
-    if(we && !full) begin
+    if(we && !full && !comm_branch_taken) begin
         wptr_next = wptr + 1'b1;
     end
     if(re && (wptr != rptr)) begin
@@ -61,15 +61,15 @@ end
 
 always_comb begin
     queue_next = queue;
-    if (we && !full) begin
+    if (we && !full && !comm_branch_taken) begin
         queue_next[wptr[ADDR_WIDTH-1:0]] = wdata;
     end
-    if(index_enable) begin
+    if(index_enable && !comm_branch_taken) begin
         queue_next[index] = queue_next[index] | index_data;
         queue_next[index][370] = wb_branch_taken;       // Hardcoded for now
     end
 
-    if(re) begin
+    if(re && !comm_branch_taken) begin
         queue_next[rptr[ADDR_WIDTH-1:0]] = '0;
     end
 end
@@ -88,8 +88,8 @@ always_ff @ (posedge clk) begin
 end
 
 
-assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
-assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
+assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (wptr == rptr);
 assign wptr_index = wptr[ADDR_WIDTH-1:0];
 

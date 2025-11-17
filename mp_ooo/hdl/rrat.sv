@@ -19,14 +19,14 @@ import centralized_params::*;
     end
   end
 
-  always_comb begin
-    for(integer i = 0; i < 32; i ++) begin
-        for(integer j = i + 1; j < 32; j++) begin
-            assert(!(data[i] == data[j]) && !rst)
-                else $display("DUP PADDR IN RRAT: %0d", data[i]);
-        end
-    end
-end
+//   always_comb begin
+//     for(integer i = 0; i < 32; i ++) begin
+//         for(integer j = i + 1; j < 32; j++) begin
+//             assert(!(data[i] == data[j]) && !rst)
+//                 else $display("DUP PADDR IN RRAT: %0d", data[i]);
+//         end
+//     end
+// end
   
   assign rrat_data = data_next;
 

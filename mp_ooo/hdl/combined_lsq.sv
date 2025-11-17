@@ -59,10 +59,10 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full) begin
+    if (we && !full && !comm_branch_taken) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
     end
-    if(index_enable) begin
+    if(index_enable && !comm_branch_taken) begin
       for(integer unsigned i = 0; i < DEPTH; i++) begin
         if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index)
           queue[i][WIDTH-2] <= 1'b1;
@@ -70,13 +70,13 @@ always_ff @ (posedge clk) begin
           queue[i][WIDTH-3] <= 1'b1;
       end
     end
-    else if(sent_store_to_wb) begin
+    else if(sent_store_to_wb && !comm_branch_taken) begin
       queue[rptr[ADDR_WIDTH-1:0]][WIDTH-18] <= 1'b1;
     end
 end
 
-assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
-assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
-assign empty = (wptr == rptr);
+assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (comm_branch_taken ? 1'b1 :(wptr == rptr));
 
 endmodule

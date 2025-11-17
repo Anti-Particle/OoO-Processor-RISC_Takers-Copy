@@ -263,7 +263,7 @@ import rv32i_types::*;
   logic [31:0] next_rd_v, next_rd_v_hold;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       store_in_progress_flopped <= 1'b0;
     else if(dmem_resp && store_in_progress_flopped)
       store_in_progress_flopped <= 1'b0;
@@ -482,7 +482,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty))
+    if(rst || comm_branch_taken || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty))
       mem1_already_stored <= 1'b0;
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && !mem1_writeback_busy)
       mem1_already_stored <= 1'b1;
@@ -491,7 +491,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst) begin
+    if(rst || comm_branch_taken) begin
       mem1_wb_out            <= '0;
       mem1_wb_was_busy       <= '0;
       mem1_wb_was_busy_store <= '0;
@@ -779,7 +779,7 @@ import rv32i_types::*;
   logic mul1_just_popped;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       mul1_just_popped <= 1'b0;
     else if(!mul1_finished)
       mul1_just_popped <= 1'b0;
@@ -791,7 +791,7 @@ import rv32i_types::*;
   logic div1_just_popped;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       div1_just_popped <= 1'b0;
     else if(!div1_finished)
       div1_just_popped <= 1'b0;
@@ -817,7 +817,7 @@ import rv32i_types::*;
   logic alu1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       alu1_was_busy <= 1'b0;
     else if(alu1_writeback_busy)
       alu1_was_busy <= 1'b1;
@@ -828,7 +828,7 @@ import rv32i_types::*;
   alu_transaction_t alu1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       alu1_rsdata_hold <= '0;
     else if(alu1_writeback_busy && !alu1_was_busy)
       alu1_rsdata_hold <= alu1_rsqueue_rdata;
@@ -842,7 +842,7 @@ import rv32i_types::*;
   logic br1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       br1_was_busy <= 1'b0;
     else if(br1_writeback_busy)
       br1_was_busy <= 1'b1;
@@ -853,7 +853,7 @@ import rv32i_types::*;
   br_cmp_transaction_t br1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       br1_rsdata_hold <= '0;
     else if(br1_writeback_busy && !br1_was_busy)
       br1_rsdata_hold <= br1_rsqueue_rdata;
@@ -867,7 +867,7 @@ import rv32i_types::*;
   logic mul1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       mul1_was_busy <= 1'b0;
     else if(mul1_writeback_busy)
       mul1_was_busy <= 1'b1;
@@ -878,7 +878,7 @@ import rv32i_types::*;
   mul_transaction_t mul1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       mul1_rsdata_hold <= '0;
     else if(mul1_writeback_busy && !mul1_was_busy)
       mul1_rsdata_hold <= mul1_rsqueue_rdata;
@@ -891,7 +891,7 @@ import rv32i_types::*;
 
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       div1_was_busy <= 1'b0;
     else if(div1_writeback_busy)
       div1_was_busy <= 1'b1;
@@ -900,7 +900,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       div1_rsdata_hold <= '0;
     else if(div1_writeback_busy && !div1_was_busy)
       div1_rsdata_hold <= div1_rsqueue_rdata;
@@ -1182,7 +1182,7 @@ import rv32i_types::*;
   //                      MUL1
   // ===================================================
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       mul1_busy <= 1'b0;
     else if(mul1_begin)
       mul1_busy <= 1'b1;
@@ -1259,7 +1259,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       mul1_begin <= '0;
     else if(mul1_begin_pulse && !mul1_begin)
       mul1_begin <= mul1_begin_pulse && !mul1_begin;
@@ -1317,7 +1317,7 @@ import rv32i_types::*;
   //                      DIV1
   // ===================================================
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       div1_busy <= 1'b0;
     else if(div1_begin)
       div1_busy <= 1'b1;
@@ -1392,7 +1392,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       div1_begin <= '0;
     else begin
       if(div1_begin_pulse && !div1_begin) begin

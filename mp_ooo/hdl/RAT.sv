@@ -52,7 +52,11 @@ integer i;
 
 always_comb begin
     // using forwading logic
-    if(rs1_s == '0) begin
+    if(comm_branch_taken) begin
+        pr1_s = '0;
+        pr1_r = '0;
+    end
+    else if(rs1_s == '0) begin
         pr1_s = '0;
         pr1_r = 1'b1;
     end
@@ -60,7 +64,11 @@ always_comb begin
         pr1_s = paddr[rs1_s];
         pr1_r = ready[rs1_s];
     end
-    if(rs2_s == '0) begin
+    if(comm_branch_taken) begin
+        pr2_s = '0;
+        pr2_r = '0;
+    end
+    else if(rs2_s == '0) begin
         pr2_s = '0;
         pr2_r = 1'b1;
     end
@@ -155,12 +163,12 @@ always_ff @(posedge clk) begin
     end
     else begin
         // Writes destination register and de-asserts ready
-        if (rename_we) begin
+        if (rename_we && !comm_branch_taken) begin
             ready[rd_s] <= 1'b0;
             paddr[rd_s] <= prd_s;
         end
         // If writeback architectural address's correspoding physical address hasn't changed
-        if (wb_we) begin
+        if (wb_we && !comm_branch_taken) begin
             if (paddr[wb_rd_s] == wb_prd_s) begin
                 if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
                     ready[wb_rd_s] <= 1'b1;

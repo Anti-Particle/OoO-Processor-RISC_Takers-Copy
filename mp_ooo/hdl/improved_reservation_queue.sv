@@ -44,9 +44,11 @@ assign int_read_index[31:ADDR_WIDTH] = '0;
 
 always_comb begin
     empty = 1'b1;
-    for(integer i = 0; i < DEPTH; i++) begin
-        if(v[i] != '0) begin
-            empty = 1'b0;
+    if(!comm_branch_taken) begin
+        for(integer i = 0; i < DEPTH; i++) begin
+            if(v[i] != '0) begin
+                empty = 1'b0;
+            end
         end
     end
 end
@@ -56,13 +58,15 @@ always_comb begin
     // w_i logic -> look for valid v == 0
     w_i = -1;
     full = '0;
-    for(integer i = 0; i < DEPTH; i++) begin
-        if(v[i] == 1'b0) begin
-            w_i = i;
-            break;
-        end
-        else if(i == DEPTH - 1) begin
-            full = 1'b1;
+    if(!comm_branch_taken) begin
+        for(integer i = 0; i < DEPTH; i++) begin
+            if(v[i] == 1'b0) begin
+                w_i = i;
+                break;
+            end
+            else if(i == DEPTH - 1) begin
+                full = 1'b1;
+            end
         end
     end
 
@@ -81,10 +85,20 @@ always_comb begin
     end
 
     //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
-    for(integer i = 0; i < DEPTH; i++) begin
-      valid_signals[i] = data[i][WIDTH-1];
+    if(!comm_branch_taken) begin
+        for(integer i = 0; i < DEPTH; i++) begin
+        valid_signals[i] = data[i][WIDTH-1];
+        end
     end
-    ready_output = ready;
+    else begin
+        valid_signals = '{default: '0};
+    end
+    if(!comm_branch_taken) begin
+        ready_output = ready;
+    end
+    else begin
+        ready_output = '{default: '0};
+    end
 end
 
 
@@ -106,7 +120,7 @@ always_ff @(posedge clk) begin
     else begin
         not_ready <= '0;
         // potentially pop
-        if(re) begin
+        if(re && !comm_branch_taken) begin
 
             // Review below
             
@@ -146,7 +160,7 @@ always_ff @(posedge clk) begin
             rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
-        if(we) begin
+        if(we && !comm_branch_taken) begin
             if (w_i != -1) begin
                 v[w_i] <= wdata[WIDTH-1];   // valid
                 data[w_i] <= wdata;
@@ -161,7 +175,7 @@ always_ff @(posedge clk) begin
         end
 
         // potentially index
-        if(index_enable) begin
+        if(index_enable && !comm_branch_taken) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready

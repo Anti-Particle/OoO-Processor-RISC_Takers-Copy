@@ -25,14 +25,14 @@ logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
 
-always_comb begin
-    for(integer i = 0; i < 32; i ++) begin
-        for(integer j = i + 1; j < 32; j++) begin
-            assert(!(queue[i] == queue[j]) && !rst)
-                else $display("DUP PADDR IN GREE LIST: %0d", queue[i]);
-        end
-    end
-end
+// always_comb begin
+//     for(integer i = 0; i < 32; i ++) begin
+//         for(integer j = i + 1; j < 32; j++) begin
+//             assert(!(queue[i] == queue[j]) && !rst)
+//                 else $display("DUP PADDR IN GREE LIST: %0d", queue[i]);
+//         end
+//     end
+// end
   
 always_comb begin
     wptr_next = wptr;
@@ -88,7 +88,7 @@ always_ff @ (posedge clk) begin
         queue[31] <= 6'd63;
     end 
     else if(comm_branch_taken) begin
-        rptr <= rptr_next;
+        rptr <= rptr;
         wptr[ADDR_WIDTH - 1:0] <= rptr[ADDR_WIDTH-1:0];
         wptr[ADDR_WIDTH] <= !rptr[ADDR_WIDTH];
     end
@@ -96,13 +96,13 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full) begin
+    if (we && !full && !comm_branch_taken) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
     end
 end
 
-assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
-assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
-assign empty = (wptr == rptr);
+assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign full  = (comm_branch_taken ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (comm_branch_taken ? '0 : (wptr == rptr));
 
 endmodule

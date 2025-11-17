@@ -40,13 +40,13 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full) begin
+    if (we && !full && !comm_branch_taken) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
     end
 end
 
-assign rdata = queue[rptr[ADDR_WIDTH-1:0]];
-assign full  = (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]);
-assign empty = (wptr == rptr);
+assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (comm_branch_taken ? 1'b1 :(wptr == rptr));
 
 endmodule

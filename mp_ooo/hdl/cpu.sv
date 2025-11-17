@@ -89,6 +89,9 @@ import centralized_params::*;
   rob_type commit_rob_output;  // Head of ROB
 
   logic comm_branch_taken;
+  logic flopped_branch_taken;
+  logic [63:0] flopped_order;
+  logic [31:0] flopped_pc;
 
   // Commit signals
   logic comm_rrat_valid;
@@ -168,7 +171,21 @@ import centralized_params::*;
   logic store_in_progress;
   logic store_in_progress_flopped;
 
+  logic commit_store;
+
   cache_with_serdes cache(.*);
+
+  always_ff @(posedge clk) begin
+    if(rst) begin
+      commit_store <= 1'b0;
+    end
+    else if(committing_dmem_write && !commit_store) begin
+      commit_store <= 1'b1;
+    end
+    else if(commit_store && data_resp) begin
+      commit_store <= 1'b0;
+    end
+  end
 
   always_comb begin
     if(rst) begin
@@ -180,6 +197,19 @@ import centralized_params::*;
   end
 
   always_ff @(posedge clk) begin
+    if(rst) begin
+      flopped_branch_taken <= '0;
+      flopped_pc <= '0;
+      flopped_order <= '0;
+    end
+    else begin
+      flopped_branch_taken <= comm_branch_taken;
+      flopped_pc <= commit_rob_output.pc_next;
+      flopped_order <= commit_rob_output.order + 1;
+    end
+  end
+
+  always_ff @(posedge clk) begin
     if (rst) begin
       pc    <= 32'haaaaa000;
       id_rn_reg <= '0;
@@ -187,12 +217,12 @@ import centralized_params::*;
       rn_is_reg <= '0;
       order <= '0;
     end
-    else if(comm_branch_taken) begin
+    else if(flopped_branch_taken) begin
       id_rn_reg <= '0;
       ex_wb_reg <= '0;
       rn_is_reg <= '0;
-      order <= commit_rob_output.order + 1;
-      pc <= commit_rob_output.pc_next;
+      order <= flopped_order;
+      pc <= flopped_pc;
     end
     else begin
       if(rob_rn_stall || fl_rn_stall) begin
@@ -245,7 +275,7 @@ import centralized_params::*;
     .i_queue_input(i_queue_input),
     .instr_valid(instr_valid),
     .cache_mem_stall(cache_mem_stall),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
@@ -257,7 +287,7 @@ import centralized_params::*;
     .rdata(i_queue_output),
     .full(fetch_stall),
     .empty(instruction_queue_empty),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   decode decode(
@@ -315,7 +345,7 @@ import centralized_params::*;
     .pr1_s(rn_rat_pr1_s),
     .pr2_s(rn_rat_pr2_s),
     .rrat_data(rrat_data),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   logic [31:0] pdata1 [5];  
@@ -528,7 +558,7 @@ import centralized_params::*;
     .dmem_wdata(data_wdata),
     .dmem_resp(data_resp),
 
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -552,7 +582,7 @@ import centralized_params::*;
 
     .ready_output  (alu1_rsqueue_ready_output), //Execute
     .valid_signals (alu1_rsqueue_valid_outputs),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -573,7 +603,7 @@ import centralized_params::*;
     .not_ready     (mul1_rsqueue_empty),
     .ready_output  (mul1_rsqueue_ready_output),
     .valid_signals (mul1_rsqueue_valid_outputs),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -594,7 +624,7 @@ import centralized_params::*;
     .valid_signals (div1_rsqueue_valid_outputs),
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rd_status), //Writeback - Needs changed
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -616,7 +646,7 @@ import centralized_params::*;
 
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rd_status), //Writeback - Needs changed
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
   );
 
   combined_lsq #(
@@ -634,7 +664,7 @@ import centralized_params::*;
     .empty      (mem1_rsqueue_empty),
     .paddr_index(wb_rd_paddr),
     .index_enable(wb_rd_status),
-    .comm_branch_taken(comm_branch_taken),
+    .comm_branch_taken(flopped_branch_taken),
     .sent_store_to_wb (sent_store_to_wb)
   );
 
@@ -673,7 +703,7 @@ import centralized_params::*;
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.commit == 1'b1) begin
+    if(commit_rob_output.commit == 1'b1 && !flopped_branch_taken && !commit_store) begin
       commit_rob_status = 1'b1;
     end
     else begin
@@ -696,7 +726,7 @@ import centralized_params::*;
     .rdata(commit_rob_output),
     .full(rob_rn_stall),
     .wb_branch_taken(wb_branch_taken),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(flopped_branch_taken)
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
   );
@@ -711,7 +741,7 @@ import centralized_params::*;
     .rrat_fl_valid(rrat_fl_valid),
     .comm_branch_taken(comm_branch_taken),
     .fl_full(fl_full),
-    .store_in_progress(store_in_progress)
+    .flopped_branch_taken(flopped_branch_taken)
   ); 
 
 rrat_regfile rrat(
@@ -732,7 +762,7 @@ rrat_regfile rrat(
     .re(fl_rn_valid),
     .rdata(fl_rn_paddr),
     .empty(fl_rn_stall),
-    .comm_branch_taken(comm_branch_taken),
+    .comm_branch_taken(flopped_branch_taken),
     .full(fl_full)
     // Will never be trying to push to free list when full, since every committed instruction was 
     // first allocated in rename (and thus a spot in the free list was made available)
