@@ -62,7 +62,7 @@ always_ff @ (posedge clk) begin
     if (we && !full) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
     end
-    else if(index_enable) begin
+    if(index_enable) begin
       for(integer unsigned i = 0; i < DEPTH; i++) begin
         if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index)
           queue[i][WIDTH-2] <= 1'b1;
