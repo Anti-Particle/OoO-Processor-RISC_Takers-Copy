@@ -331,6 +331,7 @@ typedef enum logic [6:0] {
     logic [5:0]  mem_src_paddr2;
 
     logic        is_store;
+    logic        sent_store_to_wb;
 
     //RVFI
     logic [63:0] order;

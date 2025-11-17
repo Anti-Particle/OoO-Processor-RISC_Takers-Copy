@@ -11,7 +11,8 @@ import rv32i_types::*;
   output logic       stall_branch,
   output logic       stall_div,
   output logic       stall_alu,
-  output logic       stall_mem
+  output logic       stall_mem,
+  output logic       stall_mul
 );
 
 // Made decision on order of priority for funct units
@@ -26,7 +27,23 @@ import rv32i_types::*;
     stall_div = '0;
     stall_alu = '0;
     stall_mem = '0;
-    if(mul1_wb_out.valid) begin
+    stall_mul = '0;
+    if(mem1_wb_out.valid) begin
+        ex_wb_reg_next = mem1_wb_out;
+        if(br1_wb_out.valid) begin
+            stall_branch = 1'b1;
+        end
+        if(div1_wb_out.valid) begin
+            stall_div = 1'b1;
+        end
+        if(alu1_wb_out.valid) begin
+            stall_alu = 1'b1;
+        end
+        if(mul1_wb_out.valid) begin
+            stall_mul = 1'b1;
+        end
+    end
+    else if(mul1_wb_out.valid) begin
         ex_wb_reg_next = mul1_wb_out;
         ex_wb_reg_next.branch_taken = '0;
         if(br1_wb_out.valid) begin
@@ -38,9 +55,6 @@ import rv32i_types::*;
         if(alu1_wb_out.valid) begin
             stall_alu = 1'b1;
         end
-        if(mem1_wb_out.valid) begin
-            stall_mem = 1'b1;
-        end
     end
     else if(br1_wb_out.valid) begin
         ex_wb_reg_next = br1_wb_out;
@@ -50,9 +64,6 @@ import rv32i_types::*;
         if(alu1_wb_out.valid) begin
             stall_alu = 1'b1;
         end
-        if(mem1_wb_out.valid) begin
-            stall_mem = 1'b1;
-        end
     end
     else if(div1_wb_out.valid) begin
         ex_wb_reg_next = div1_wb_out;
@@ -60,19 +71,10 @@ import rv32i_types::*;
         if(alu1_wb_out.valid) begin
             stall_alu = 1'b1;
         end
-        if(mem1_wb_out.valid) begin
-            stall_mem = 1'b1;
-        end
     end
     else if(alu1_wb_out.valid) begin
         ex_wb_reg_next = alu1_wb_out;
         ex_wb_reg_next.branch_taken = '0;
-        if(mem1_wb_out.valid) begin
-            stall_mem = 1'b1;
-        end
-    end
-    else if(mem1_wb_out.valid) begin
-        ex_wb_reg_next = mem1_wb_out;
     end
     end
 endmodule : ex_wb_bus
