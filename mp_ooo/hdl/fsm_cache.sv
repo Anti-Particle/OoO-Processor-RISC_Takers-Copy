@@ -53,6 +53,8 @@ import cache_types::*;
         is_holding <= 1'b1;
       else if (fsm_current == hit && ufp_resp)
         is_holding <= 1'b0;
+      else if(ufp_rmask_latch != 0 && ufp_rmask == 0 && fsm_current == prealloc) 
+        is_holding <= 1'b0;
     end
 
     always_ff @(posedge clk) begin

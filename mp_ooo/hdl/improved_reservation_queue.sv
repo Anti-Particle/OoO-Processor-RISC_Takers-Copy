@@ -94,7 +94,9 @@ always_comb begin
         valid_signals = '{default: '0};
     end
     if(!comm_branch_taken) begin
-        ready_output = ready;
+        for(integer unsigned i = 0; i < DEPTH; i++) begin
+            ready_output[i] = ready[i];
+        end
     end
     else begin
         ready_output = '{default: '0};
