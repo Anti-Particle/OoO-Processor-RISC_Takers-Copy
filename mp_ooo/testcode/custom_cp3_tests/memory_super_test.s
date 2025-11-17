@@ -1,25 +1,29 @@
-    .option norvc
-    .text
-    .globl mem_stress
-mem_stress:
-    ############################################################
-    # Base pointers (assume RAM is mapped at 0x00010000 region)
-    ############################################################
+    .section .bss
+    .align 4
+mem_area:
+    .space 16384    # 16 KB test region
 
-    # x10 = base_word_region = 0x00010000
-    li x10, 0xaaaab000
 
-    # x11 = base_half_region = 0x00010200
-    lui     x11, 0x00010
-    addi    x11, x11, 0x200
+    .section .text
+    .globl _start
+_start:
 
-    # x12 = base_byte_region = 0x00010400
-    lui     x12, 0x00010
-    addi    x12, x12, 0x400
+    # Base pointer: x1 = &mem_area
+    lui   x1, %hi(mem_area)
+    addi  x1, x1, %lo(mem_area)
 
-    # x13 = temp base for mixed patterns = 0x00010600
-    lui     x13, 0x00010
-    addi    x13, x13, 0x600
+    # x10 = word region base (&mem_area +   0)
+    addi    x10, x1, 0
+
+    # x11 = halfword region (&mem_area + 512)
+    addi    x11, x1, 512
+
+    # x12 = byte region (&mem_area + 1024)
+    addi    x12, x1, 1024
+
+    # x13 = mixed region (&mem_area + 1536)
+    addi    x13, x1, 1536
+
 
     ############################################################
     # Seed some registers with patterns using simple immediates
@@ -36,7 +40,7 @@ mem_stress:
     addi    x9,  x0, 9
 
     # some wider patterns via LUI/ADDI (still simple)
-    lui     x14, 0x0000F        # 0x0000F000
+    lui     x14, 0x0000F        # 0x0000F000  #17
     addi    x14, x14, 0x0F0     # 0x0000F0F0
     lui     x15, 0x0000A        # 0x0000A000
     addi    x15, x15, 0x0A0     # 0x0000A0A0
@@ -50,7 +54,7 @@ mem_stress:
     ############################################################
 
     # words at base_word_region + 4*n
-    sw      x1,   0(x10)
+    sw      x1,   0(x10)   #25
     sw      x2,   4(x10)
     sw      x3,   8(x10)
     sw      x4,  12(x10)
@@ -415,8 +419,10 @@ mem_stress:
     ############################################################
 
     # use x10 as running pointer through a big window of words
-    lui     x10, 0x00010
-    addi    x10, x10, 0x200      # new region at 0x00010800
+    #addi    x10, x10, 0x800      # new region at 0x00010800
+    addi    x10, x10, 2047
+    addi    x10, x10, 1
+
 
     addi    x1, x0, 100
     addi    x2, x0, 200
@@ -484,9 +490,11 @@ mem_stress:
     ############################################################
     # Halfword striding: packed structure-style access
     ############################################################
+    #addi    x11, x11, 0xA00      # 0x00010A00, even
+    addi    x11, x11, 2047
+    addi    x11, x11, 256
+    addi    x11, x11, 257
 
-    lui     x11, 0x00010
-    addi    x11, x11, 0xA0      # 0x00010A00, even
 
     addi    x1, x0, 10
     addi    x2, x0, 20
@@ -520,9 +528,11 @@ mem_stress:
     ############################################################
     # Byte striding: simulate char arrays / packed bytes
     ############################################################
+    #addi    x12, x12, 0xC00      # 0x00010C00
+    addi    x12, x12, 2047
+    addi    x12, x12, 513
+    addi    x12, x12, 512
 
-    lui     x12, 0x00010
-    addi    x12, x12, 0xC      # 0x00010C00
 
     addi    x1, x0, 1
     addi    x2, x0, 2
