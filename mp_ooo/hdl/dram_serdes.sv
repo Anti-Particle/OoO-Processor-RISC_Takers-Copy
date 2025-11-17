@@ -53,7 +53,9 @@ import bram_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if((serdes_current == read1) && bmem_rvalid && (dfp_addr_latch == bmem_raddr))
+    if(serdes_current == idle)
+      deserialized_rdata <= '0;
+    else if((serdes_current == read1) && bmem_rvalid && (dfp_addr_latch == bmem_raddr))
       deserialized_rdata[63:0] <= bmem_rdata;
     else if((serdes_current == read2) && bmem_rvalid && (dfp_addr_latch == bmem_raddr))
       deserialized_rdata[127:64] <= bmem_rdata;

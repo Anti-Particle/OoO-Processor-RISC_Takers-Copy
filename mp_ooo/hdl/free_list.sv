@@ -24,6 +24,15 @@ import centralized_params::*;
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
+
+always_comb begin
+    for(integer i = 0; i < 32; i ++) begin
+        for(integer j = i + 1; j < 32; j++) begin
+            assert(!(queue[i] == queue[j]) && !rst)
+                else $display("DUP PADDR IN GREE LIST: %0d", queue[i]);
+        end
+    end
+end
   
 always_comb begin
     wptr_next = wptr;

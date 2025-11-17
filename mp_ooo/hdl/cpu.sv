@@ -673,7 +673,7 @@ import centralized_params::*;
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.commit == 1'b1 && !store_in_progress_flopped) begin
+    if(commit_rob_output.commit == 1'b1) begin
       commit_rob_status = 1'b1;
     end
     else begin

@@ -20,7 +20,7 @@ import centralized_params::*;
     comm_rrat_rd = '0;
     rrat_fl_valid = '0;
     comm_branch_taken = '0;
-    if(commit_rob_status && !fl_full && !store_in_progress) begin
+    if(commit_rob_status && !fl_full) begin
         comm_rrat_valid = 1'b1;
         comm_rrat_pdest = commit_rob_output.pdest;
         comm_rrat_rd = commit_rob_output.rd;
