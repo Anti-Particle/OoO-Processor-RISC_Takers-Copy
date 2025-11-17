@@ -79,8 +79,9 @@ always_ff @ (posedge clk) begin
         queue[31] <= 6'd63;
     end 
     else if(comm_branch_taken) begin
-        rptr[ADDR_WIDTH-1:0] <= wptr[ADDR_WIDTH-1:0];
-        rptr[ADDR_WIDTH] <= !wptr[ADDR_WIDTH];
+        rptr <= rptr_next;
+        wptr[ADDR_WIDTH - 1:0] <= rptr[ADDR_WIDTH-1:0];
+        wptr[ADDR_WIDTH] <= !rptr[ADDR_WIDTH];
     end
     else begin
         wptr <= wptr_next;
