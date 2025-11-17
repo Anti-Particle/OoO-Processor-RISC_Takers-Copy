@@ -75,6 +75,9 @@ import rv32i_types::*;
 
   output logic        sent_store_to_wb,
 
+  output logic        store_in_progress,
+  output logic        store_in_progress_flopped,
+
   output ex_wb_t      alu1_wb_out,
   output ex_wb_t      mul1_wb_out,
   output ex_wb_t      div1_wb_out,
@@ -258,6 +261,17 @@ import rv32i_types::*;
 
   logic [31:0] next_mem_rdata, next_mem_rdata_hold;
   logic [31:0] next_rd_v, next_rd_v_hold;
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      store_in_progress_flopped <= 1'b0;
+    else if(dmem_resp && store_in_progress_flopped)
+      store_in_progress_flopped <= 1'b0;
+    else if(committing_dmem_write)
+      store_in_progress_flopped <= 1'b1;
+  end
+
+  assign store_in_progress = committing_dmem_write || store_in_progress_flopped;
 
   always_comb begin
     next_mem_rdata      = 'x;

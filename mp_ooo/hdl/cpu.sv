@@ -165,6 +165,9 @@ import centralized_params::*;
 
   logic  sent_store_to_wb;
 
+  logic store_in_progress;
+  logic store_in_progress_flopped;
+
   cache_with_serdes cache(.*);
 
   always_comb begin
@@ -509,6 +512,8 @@ import centralized_params::*;
 
     .committing_dmem_write(committing_dmem_write),
     .sent_store_to_wb     (sent_store_to_wb),
+    .store_in_progress    (store_in_progress),
+    .store_in_progress_flopped(store_in_progress_flopped),
 
     .alu1_wb_out(alu1_wb_out),
     .mul1_wb_out(mul1_wb_out),
@@ -668,7 +673,7 @@ import centralized_params::*;
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.commit == 1'b1) begin
+    if(commit_rob_output.commit == 1'b1 && !store_in_progress_flopped) begin
       commit_rob_status = 1'b1;
     end
     else begin
@@ -705,7 +710,8 @@ import centralized_params::*;
     .comm_rrat_rd(comm_rrat_rd),
     .rrat_fl_valid(rrat_fl_valid),
     .comm_branch_taken(comm_branch_taken),
-    .fl_full(fl_full)
+    .fl_full(fl_full),
+    .store_in_progress(store_in_progress)
   ); 
 
 rrat_regfile rrat(
