@@ -62,6 +62,9 @@ module cache_with_serdes(
 
   enum logic {INST, DATA} cache_priority;
 
+  logic icache_busy;
+  logic dcache_busy;
+
   always_comb begin
 
     dfp_addr   = 'x;
@@ -74,24 +77,53 @@ module cache_with_serdes(
     ddfp_resp  = '0;
     idfp_ready = '0; 
     ddfp_ready = '0; 
-
-    if(idfp_requesting && !ddfp_requesting) begin
+    if(icache_busy) begin
       dfp_addr   = idfp_addr;
       dfp_read   = idfp_read;
       dfp_write  = idfp_write;
       idfp_rdata = dfp_rdata; 
+      ddfp_rdata = 'x; 
       dfp_wdata  = idfp_wdata;
       idfp_resp  = dfp_resp;
+      ddfp_resp  = '0;
       idfp_ready = dfp_ready; 
+      ddfp_ready = '0;
+    end
+    else if(dcache_busy) begin
+      dfp_addr   = ddfp_addr;
+      dfp_read   = ddfp_read;
+      dfp_write  = ddfp_write;
+      ddfp_rdata = dfp_rdata; 
+      idfp_rdata = 'x; 
+      dfp_wdata  = ddfp_wdata;
+      ddfp_resp  = dfp_resp;
+      idfp_resp  = '0;
+      ddfp_ready = dfp_ready; 
+      idfp_ready = '0; 
+    end
+    else if(idfp_requesting && !ddfp_requesting) begin
+      dfp_addr   = idfp_addr;
+      dfp_read   = idfp_read;
+      dfp_write  = idfp_write;
+      idfp_rdata = dfp_rdata; 
+      ddfp_rdata = 'x; 
+      dfp_wdata  = idfp_wdata;
+      idfp_resp  = dfp_resp;
+      ddfp_resp  = '0;
+      idfp_ready = dfp_ready; 
+      ddfp_ready = '0;
     end
     else if(ddfp_requesting && !idfp_requesting) begin
       dfp_addr   = ddfp_addr;
       dfp_read   = ddfp_read;
       dfp_write  = ddfp_write;
       ddfp_rdata = dfp_rdata; 
+      idfp_rdata = 'x; 
       dfp_wdata  = ddfp_wdata;
       ddfp_resp  = dfp_resp;
+      idfp_resp  = '0;
       ddfp_ready = dfp_ready; 
+      idfp_ready = '0; 
     end
     else if(idfp_requesting && ddfp_requesting) begin
       if(cache_priority == INST) begin
@@ -99,19 +131,47 @@ module cache_with_serdes(
         dfp_read   = idfp_read;
         dfp_write  = idfp_write;
         idfp_rdata = dfp_rdata; 
+        ddfp_rdata = 'x; 
         dfp_wdata  = idfp_wdata;
         idfp_resp  = dfp_resp;
+        ddfp_resp  = '0;
         idfp_ready = dfp_ready; 
+        ddfp_ready = '0; 
       end
       else begin
         dfp_addr   = ddfp_addr;
         dfp_read   = ddfp_read;
         dfp_write  = ddfp_write;
         ddfp_rdata = dfp_rdata; 
+        idfp_rdata = 'x; 
         dfp_wdata  = ddfp_wdata;
         ddfp_resp  = dfp_resp;
-        ddfp_ready = dfp_ready;
+        idfp_resp  = '0;
+        ddfp_ready = dfp_ready; 
+        idfp_ready = '0; 
       end
+    end
+  end
+
+  always_ff @(posedge clk) begin
+    if(rst) begin
+      icache_busy <= 1'b0;
+      dcache_busy <= 1'b0;
+    end
+    else if(dcache_busy && dfp_resp)
+      dcache_busy <= 1'b0;
+    else if(icache_busy && dfp_resp)
+      icache_busy <= 1'b0;
+    else if(idfp_requesting && !ddfp_requesting && !dcache_busy)
+      icache_busy <= 1'b1;
+    else if(ddfp_requesting && !idfp_requesting && !icache_busy)
+      dcache_busy <= 1'b1;
+    else if(idfp_requesting && ddfp_requesting) begin
+      if(cache_priority == INST && !dcache_busy) begin
+        icache_busy <= 1'b1;
+      end
+      else if(cache_priority == DATA && !icache_busy)
+        dcache_busy <= 1'b1;
     end
   end
 
