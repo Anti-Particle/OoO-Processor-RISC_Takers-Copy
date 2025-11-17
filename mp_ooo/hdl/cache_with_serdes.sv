@@ -30,7 +30,9 @@ module cache_with_serdes(
 
   input   logic   [31:0]  bmem_raddr,
   input   logic   [63:0]  bmem_rdata,
-  input   logic           bmem_rvalid
+  input   logic           bmem_rvalid,
+
+  input   logic           comm_branch_taken
 );
 
   logic   [31:0]      dfp_addr;
@@ -176,7 +178,7 @@ module cache_with_serdes(
   end
 
   always_ff @(posedge clk) begin
-    if(rst)
+    if(rst || comm_branch_taken)
       cache_priority <= INST;
     else if(dfp_resp)
       if(cache_priority == INST)

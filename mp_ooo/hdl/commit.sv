@@ -9,7 +9,8 @@ import centralized_params::*;
     output logic [PADDR_WIDTH-1:0] comm_rrat_pdest,
     output logic [4:0] comm_rrat_rd,
     output logic rrat_fl_valid,
-    output logic comm_branch_taken
+    output logic comm_branch_taken,
+    input logic fl_full
 );
 
   always_comb begin
@@ -18,7 +19,7 @@ import centralized_params::*;
     comm_rrat_rd = '0;
     rrat_fl_valid = '0;
     comm_branch_taken = '0;
-    if(commit_rob_status) begin
+    if(commit_rob_status && !fl_full) begin
         comm_rrat_valid = 1'b1;
         comm_rrat_pdest = commit_rob_output.pdest;
         comm_rrat_rd = commit_rob_output.rd;
