@@ -20,6 +20,7 @@ module cache_with_serdes(
   input   logic   [31:0]  data_wdata,
   output  logic           data_resp,
   output  logic   [255:0] data_line,
+  output  logic   [31:0]  dmem_raddr,
 
   // dram side signals
   output  logic   [31:0]  bmem_addr,
@@ -221,6 +222,7 @@ module cache_with_serdes(
     .ufp_wdata(data_wdata),
     .ufp_resp(data_resp),
     .ufp_line(data_line),
+    .ufp_addr_latch(dmem_raddr),
 
     .dfp_addr(ddfp_addr),
     .dfp_read(ddfp_read),

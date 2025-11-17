@@ -39,6 +39,7 @@ import centralized_params::*;
   logic   [31:0]  data_wdata;
   logic           data_resp;
   logic [255:0]   data_line;
+  logic [31:0]    dmem_raddr;
 
   logic dfp_resp;
 
@@ -557,6 +558,7 @@ import centralized_params::*;
     .dmem_rdata(data_rdata),
     .dmem_wdata(data_wdata),
     .dmem_resp(data_resp),
+    .dmem_raddr(dmem_raddr),
 
     .comm_branch_taken(flopped_branch_taken)
   );

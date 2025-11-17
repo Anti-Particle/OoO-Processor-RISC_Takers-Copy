@@ -90,6 +90,7 @@ import rv32i_types::*;
   input  logic [31:0] dmem_rdata,
   output logic [31:0] dmem_wdata,
   input  logic        dmem_resp,
+  input  logic [31:0] dmem_raddr,
 
   input logic comm_branch_taken
   
@@ -471,10 +472,13 @@ import rv32i_types::*;
   always_comb begin
     mem1_rsqueue_re = 1'b0;
 
-    if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty)
+  //LOADS
+    if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty && (dmem_raddr == dmem_addr))
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy && !mem1_rsqueue_empty)
+    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy && !mem1_rsqueue_empty && (dmem_raddr == dmem_addr))
       mem1_rsqueue_re = 1'b1;
+
+      //STORES
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty)
       mem1_rsqueue_re = 1'b1;
     else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy && !mem1_rsqueue_empty && dmem_resp)
@@ -497,7 +501,7 @@ import rv32i_types::*;
       mem1_wb_was_busy_store <= '0;
     end
     else if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty) begin
-      mem1_wb_out.valid <= 1'b1;
+      mem1_wb_out.valid <= dmem_raddr == dmem_addr;
 
       mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
       mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
@@ -528,7 +532,7 @@ import rv32i_types::*;
 
       mem1_wb_was_busy  <= 1'b0;
 
-      mem1_wb_out.valid <= 1'b1;
+      mem1_wb_out.valid <= dmem_raddr == dmem_addr;
 
       mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
       mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
@@ -553,6 +557,8 @@ import rv32i_types::*;
       mem1_wb_out.rd_v      <= next_rd_v_hold;
         
     end
+
+    //STORES
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem_inst_store_ready && !mem1_writeback_busy && !dont_store_sent_store_to_wb) begin
       mem1_wb_out.valid <= 1'b1;
 
