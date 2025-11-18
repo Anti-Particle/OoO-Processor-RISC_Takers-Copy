@@ -22,6 +22,9 @@ module cache_with_serdes(
   output  logic   [255:0] data_line,
   output  logic   [31:0]  dmem_raddr,
 
+  output  logic           dcache_is_holding,
+  output  logic           dcache_started_holding,
+
   // dram side signals
   output  logic   [31:0]  bmem_addr,
   output  logic           bmem_read,
@@ -231,7 +234,9 @@ module cache_with_serdes(
     .dfp_wdata(ddfp_wdata),
     .dfp_resp(ddfp_resp),
     .dfp_ready(ddfp_ready),
-    .dfp_requesting(ddfp_requesting)
+    .dfp_requesting(ddfp_requesting),
+    .is_holding(dcache_is_holding),
+    .started_holding(dcache_started_holding)
   );
   dram_serdes serdes(
     .*

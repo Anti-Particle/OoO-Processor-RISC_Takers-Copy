@@ -174,6 +174,10 @@ import centralized_params::*;
 
   logic commit_store;
 
+  logic dcache_is_holding;
+
+  logic dcache_started_holding;
+
   cache_with_serdes cache(.*);
 
   always_ff @(posedge clk) begin
@@ -545,6 +549,9 @@ import centralized_params::*;
     .sent_store_to_wb     (sent_store_to_wb),
     .store_in_progress    (store_in_progress),
     .store_in_progress_flopped(store_in_progress_flopped),
+
+    .dcache_is_holding(dcache_is_holding),
+    .dcache_started_holding(dcache_started_holding),
 
     .alu1_wb_out(alu1_wb_out),
     .mul1_wb_out(mul1_wb_out),

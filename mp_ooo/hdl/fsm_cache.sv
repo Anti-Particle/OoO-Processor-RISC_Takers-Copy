@@ -23,7 +23,9 @@ import cache_types::*;
     input   logic           dfp_resp,
     input   logic           dfp_ready,
 
-    output  logic           dfp_requesting
+    output  logic           dfp_requesting,
+    output  logic           is_holding,
+    output  logic           started_holding
 );
 
     cache_state fsm_current, fsm_next;
@@ -40,7 +42,6 @@ import cache_types::*;
     logic [31:0]  ufp_wdata_latch;
 
     logic start_holding;
-    logic is_holding;
 
     logic latched_write_request;
     assign latched_write_request = ufp_wmask_latch != '0;
@@ -53,8 +54,8 @@ import cache_types::*;
         is_holding <= 1'b1;
       else if (fsm_current == hit && ufp_resp)
         is_holding <= 1'b0;
-      else if(ufp_rmask_latch != 0 && ufp_rmask == 0 && fsm_current == prealloc) 
-        is_holding <= 1'b0;
+      // else if(ufp_rmask_latch != 0 && ufp_rmask == 0 && fsm_current == prealloc) 
+      //   is_holding <= 1'b0;
     end
 
     always_ff @(posedge clk) begin
@@ -214,6 +215,14 @@ import cache_types::*;
           hit_index = 2'd0;
       endcase
     end
+
+    always_ff @(posedge clk) begin
+      if(rst || ufp_resp || started_holding)
+        started_holding <= 1'b0;
+      else if(start_holding)
+        started_holding <= 1'b1;
+    end
+
 
     always_comb begin
 

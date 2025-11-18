@@ -78,6 +78,10 @@ import rv32i_types::*;
   output logic        store_in_progress,
   output logic        store_in_progress_flopped,
 
+  input  logic        dcache_is_holding,
+
+  input  logic        dcache_started_holding,
+
   output ex_wb_t      alu1_wb_out,
   output ex_wb_t      mul1_wb_out,
   output ex_wb_t      div1_wb_out,
@@ -266,7 +270,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst || comm_branch_taken)
       store_in_progress_flopped <= 1'b0;
-    else if(dmem_resp && store_in_progress_flopped)
+    else if(dmem_resp && store_in_progress_flopped && dcache_started_holding)
       store_in_progress_flopped <= 1'b0;
     else if(committing_dmem_write)
       store_in_progress_flopped <= 1'b1;
@@ -381,6 +385,12 @@ import rv32i_types::*;
   end
 
 
+  logic is_holding_sink;
+  assign is_holding_sink = dcache_is_holding;
+
+  logic dcache_started_holding_sink;
+  assign dcache_started_holding_sink = dcache_started_holding;
+
   always_ff @(posedge clk) begin
     if(rst || comm_branch_taken) begin
       hold_dmem_rdata <= '0;
@@ -394,7 +404,7 @@ import rv32i_types::*;
       hold_dmem_funct3 <= '0;
       hold_dmem_rmask <= '0;
     end
-    else if(dmem_resp) begin
+    else if(dmem_resp && dcache_started_holding) begin
       hold_dmem_rdata <= dmem_rdata;
       dmem_addr       <= '0;
       dmem_rmask      <= '0;
@@ -473,20 +483,20 @@ import rv32i_types::*;
     mem1_rsqueue_re = 1'b0;
 
   //LOADS
-    if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty && (dmem_raddr == dmem_addr))
+    if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty && (dmem_raddr == dmem_addr) && dcache_started_holding)
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy && !mem1_rsqueue_empty && (dmem_raddr == dmem_addr))
+    else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy && !mem1_rsqueue_empty)
       mem1_rsqueue_re = 1'b1;
 
       //STORES
-    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty)
+    else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty && dcache_started_holding)
       mem1_rsqueue_re = 1'b1;
-    else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy && !mem1_rsqueue_empty && dmem_resp)
+    else if(is_mem1_store_inst && mem1_wb_was_busy_store && mem1_already_stored && !mem1_writeback_busy && !mem1_rsqueue_empty && dmem_resp && dcache_started_holding)
       mem1_rsqueue_re = 1'b1;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && !mem1_rsqueue_empty))
+    if(rst || comm_branch_taken || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && dcache_started_holding && !mem1_rsqueue_empty))
       mem1_already_stored <= 1'b0;
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && !mem1_writeback_busy)
       mem1_already_stored <= 1'b1;
@@ -500,8 +510,8 @@ import rv32i_types::*;
       mem1_wb_was_busy       <= '0;
       mem1_wb_was_busy_store <= '0;
     end
-    else if(is_mem1_load_inst && dmem_resp && !mem1_writeback_busy && !mem1_rsqueue_empty) begin
-      mem1_wb_out.valid <= dmem_raddr == dmem_addr;
+    else if(is_mem1_load_inst && dmem_resp && dcache_started_holding && !mem1_writeback_busy && !mem1_rsqueue_empty && dmem_raddr == dmem_addr) begin
+      mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
       mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
@@ -525,14 +535,14 @@ import rv32i_types::*;
       mem1_wb_out.rd_v      <= next_rd_v;
         
     end
-    else if(is_mem1_load_inst && dmem_resp && mem1_writeback_busy && !mem1_rsqueue_empty) begin
+    else if(is_mem1_load_inst && dmem_resp && dcache_started_holding && mem1_writeback_busy && !mem1_rsqueue_empty && dmem_raddr == dmem_addr) begin
       mem1_wb_was_busy <= 1'b1;
     end
     else if(is_mem1_load_inst && mem1_wb_was_busy && !mem1_writeback_busy) begin
 
-      mem1_wb_was_busy  <= 1'b0;
+      mem1_wb_was_busy  <= 1'b1;
 
-      mem1_wb_out.valid <= dmem_raddr == dmem_addr;
+      mem1_wb_out.valid <= 1'b1;
 
       mem1_wb_out.pdest     <= mem1_transaction_to_pop.pdest;
       mem1_wb_out.rd        <= mem1_transaction_to_pop.rd_addr;
