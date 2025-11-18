@@ -1,0 +1,8 @@
+Sam :
+
+My main task for CP3 was to implement branch mispredicts. This required tracing the entire path of a branch instruction, and ensuring that all data structures
+in OOO were properly reset when a branch is mispredicted. To manage this signal, the commit stage looks at the head of the ROB. When it is ready to commit,
+if there is a branch mispredict taken, we must flush the reservation stations, the stage registers, and the instruction queue. We must also set the
+RAT to the RRAT, and reset the free list (set the pointers to indicate full). After combining branch mispredicting with memory, I found a large bug in the 
+timing of branching. The free list was seeing duplicate entries, because there were timing issues with writing/reading to the free list at the same time as
+reseting it due to a branch. To ammend this issue, I flopped the branch taken signal, which allowed the branching instruction to finish committing before clearing any structures. This required an extra stall of the ROB, but otherwise provided a much smoother opportunity for success. I also helped debug the entirety of the program, which primarily consisted of observing the interaction between the different caches and the execute stage. There were also some adjustments that were needed to be made to the ROB and reservation stations to properly preserve timing during branch mispredicts. Looking towards advanced features, there are many adjustments that can be made to branch instructions to greatly increase the IPC of the processor.
