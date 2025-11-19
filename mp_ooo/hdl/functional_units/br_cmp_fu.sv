@@ -112,7 +112,7 @@ import rv32i_types::*;
 
     if(br1_correct_rdata.is_jal) begin
       cmp1_out_router = br1_correct_rdata.pc_next;
-      br1_wb_out.branch_taken = 1'b1;
+      br1_wb_out.branch_taken = 1'b0; // Taken care of in fetch
     end
     else if(br1_correct_rdata.is_jalr) begin
       cmp1_out_router = br1_correct_rdata.pc_next;

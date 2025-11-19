@@ -16,12 +16,18 @@ import rv32i_types::*;
   output i_queue_t i_queue_input,
   output logic instr_valid,
   output logic cache_mem_stall,
-  input logic comm_branch_taken
+  input logic comm_branch_taken,
+  output logic jal_detected,
+  output logic [31:0] jal_new_pc
 );
 
     logic [26:0] linebuffer_address;
     logic [255:0] linebuffer_data;
     logic linebuffer_valid;
+
+    instr_t instruction;
+    logic [31:0] imm;
+    logic [20:0] jal_imm;
 
     // linebuffer logic
     always_ff @(posedge clk) begin
@@ -37,12 +43,16 @@ import rv32i_types::*;
         end
     end
 
+    // If incoming instruction is a jal, automatically adjust pc to new pc from target
+    // No longer comm_branch_taken for jal
     always_comb begin
         ufp_addr = {pc[31:5], 5'b00000};
         ufp_rmask = '0;
         i_queue_input = '0;
         instr_valid = '0;
         cache_mem_stall = 1'b1;
+        jal_detected = '0;
+        jal_new_pc = '0;
         if(comm_branch_taken) begin
             instr_valid = '0;
             cache_mem_stall = 1'b1;
@@ -56,6 +66,13 @@ import rv32i_types::*;
                 i_queue_input.pc_next = pc_next;
                 i_queue_input.order = order;
                 instr_valid = 1'b1;
+                instruction = i_queue_input.instr;
+                if(instruction.j_type.opcode == 7'b1101111) begin        // JAL
+                    jal_detected = 1'b1;
+                    imm = {{12{instruction[31]}}, instruction[19:12], instruction[20], instruction[30:21], 1'b0};
+                    jal_imm = imm[20:0];
+                    jal_new_pc = pc + {{11{jal_imm[20]}}, jal_imm[20:1], 1'b0};
+                end
                 cache_mem_stall = 1'b0;
             end
             else if (!fetch_stall) begin    // If not stalling, make a cache request

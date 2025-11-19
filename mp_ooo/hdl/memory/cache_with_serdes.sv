@@ -13,12 +13,12 @@ module cache_with_serdes(
   output  logic   [31:0]  inst_addr_latch,
 
   // data cpu side signals
-  input   logic   [31:0]  data_addr,
-  input   logic   [3:0]   data_rmask,
-  input   logic   [3:0]   data_wmask,
-  output  logic   [31:0]  data_rdata,
-  input   logic   [31:0]  data_wdata,
-  output  logic           data_resp,
+  input   logic   [31:0]  dmem_addr,
+  input   logic   [3:0]   dmem_rmask,
+  input   logic   [3:0]   dmem_wmask,
+  output  logic   [31:0]  dmem_rdata,
+  input   logic   [31:0]  dmem_wdata,
+  output  logic           dmem_resp,
   output  logic   [255:0] data_line,
   output  logic   [31:0]  dmem_raddr,
 
@@ -36,7 +36,7 @@ module cache_with_serdes(
   input   logic   [63:0]  bmem_rdata,
   input   logic           bmem_rvalid,
 
-  input   logic           flopped_branch_taken
+  input   logic           comm_branch_taken
 );
 
   logic   [31:0]      dfp_addr;
@@ -182,7 +182,7 @@ module cache_with_serdes(
   end
 
   always_ff @(posedge clk) begin
-    if(rst || flopped_branch_taken)
+    if(rst || comm_branch_taken)
       cache_priority <= INST;
     else if(dfp_resp)
       if(cache_priority == INST)
@@ -218,12 +218,12 @@ module cache_with_serdes(
     .clk(clk),
     .rst(rst),
 
-    .ufp_addr(data_addr),
-    .ufp_rmask(data_rmask),
-    .ufp_wmask(data_wmask),
-    .ufp_rdata(data_rdata),
-    .ufp_wdata(data_wdata),
-    .ufp_resp(data_resp),
+    .ufp_addr(dmem_addr),
+    .ufp_rmask(dmem_rmask),
+    .ufp_wmask(dmem_wmask),
+    .ufp_rdata(dmem_rdata),
+    .ufp_wdata(dmem_wdata),
+    .ufp_resp(dmem_resp),
     .ufp_line(data_line),
     .ufp_addr_latch(dmem_raddr),
 

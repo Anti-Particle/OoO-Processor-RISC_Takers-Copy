@@ -16,11 +16,14 @@ import centralized_params::*;
     input   logic               bmem_rvalid
 );
 
+  // Fetch signals
+
   logic [31:0] pc;
   logic [31:0] pc_next;
   logic [63:0] order;
+  logic jal_detected;
+  logic [31:0] jal_new_pc;
 
-  logic fl_full;
   // Inst Cache CPU side signals
   logic   [31:0]  inst_addr;
   logic   [3:0]   inst_rmask;
@@ -32,12 +35,12 @@ import centralized_params::*;
   logic [31:0] inst_addr_latch;
 
   // Data Cache CPU side signals
-  logic   [31:0]  data_addr;
-  logic   [3:0]   data_rmask;
-  logic   [3:0]   data_wmask;
-  logic   [31:0]  data_rdata;
-  logic   [31:0]  data_wdata;
-  logic           data_resp;
+  logic   [31:0]  dmem_addr;
+  logic   [3:0]   dmem_rmask;
+  logic   [3:0]   dmem_wmask;
+  logic   [31:0]  dmem_rdata;
+  logic   [31:0]  dmem_wdata;
+  logic           dmem_resp;
   logic [255:0]   data_line;
   logic [31:0]    dmem_raddr;
 
@@ -45,6 +48,8 @@ import centralized_params::*;
 
   logic [255:0] data_line_sink;
   assign data_line_sink = data_line;
+
+  logic fl_full;
 
   logic [PADDR_WIDTH-1:0] rrat_data[32];
 
@@ -68,6 +73,7 @@ import centralized_params::*;
   logic issue_stall;
   logic rob_rn_stall;
   logic decode_stall;
+  assign decode_stall = instruction_queue_empty || issue_stall;
   logic fl_rn_stall;  // Free list is empty
   logic stall_branch, stall_div, stall_alu, stall_mem, stall_mul; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
@@ -81,18 +87,18 @@ import centralized_params::*;
   // Writeback signals
   logic [ROB_ADDR_WIDTH-1:0] wb_rob_index;
   logic wb_rob_status;
-  logic [PADDR_WIDTH-1:0] wb_rd_paddr;
-  logic [31:0] wb_rd_data;
+  logic [PADDR_WIDTH-1:0] wb_rn_paddr;
+  logic [31:0] wb_rn_data;
 
   // WB/ROB signals
   logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
   logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
   rob_type commit_rob_output;  // Head of ROB
 
+  logic found_comm_branch_taken;
   logic comm_branch_taken;
-  logic flopped_branch_taken;
-  logic [63:0] flopped_order;
-  logic [31:0] flopped_pc;
+  logic [63:0] branch_taken_order;
+  logic [31:0] branch_taken_pc;
 
   // Commit signals
   logic comm_rrat_valid;
@@ -160,8 +166,11 @@ import centralized_params::*;
 
   // WB
 
-  logic [4:0] wb_rd_rd;
-  logic wb_rd_status;
+  logic [4:0] wb_rn_rd;
+  logic wb_rn_status;
+
+  logic i_queue_stall;
+  assign i_queue_stall = (!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall);
 
   // CHECK DMEM_WRITE
 
@@ -187,7 +196,7 @@ import centralized_params::*;
     else if(committing_dmem_write && !commit_store) begin
       commit_store <= 1'b1;
     end
-    else if(commit_store && data_resp) begin
+    else if(commit_store && dmem_resp) begin
       commit_store <= 1'b0;
     end
   end
@@ -203,14 +212,14 @@ import centralized_params::*;
 
   always_ff @(posedge clk) begin
     if(rst) begin
-      flopped_branch_taken <= '0;
-      flopped_pc <= '0;
-      flopped_order <= '0;
+      comm_branch_taken <= '0;
+      branch_taken_pc <= '0;
+      branch_taken_order <= '0;
     end
     else begin
-      flopped_branch_taken <= comm_branch_taken;
-      flopped_pc <= commit_rob_output.pc_next;
-      flopped_order <= commit_rob_output.order + 1;
+      comm_branch_taken <= found_comm_branch_taken;
+      branch_taken_pc <= commit_rob_output.pc_next;
+      branch_taken_order <= commit_rob_output.order + 1;
     end
   end
 
@@ -222,12 +231,12 @@ import centralized_params::*;
       rn_is_reg <= '0;
       order <= '0;
     end
-    else if(flopped_branch_taken) begin
+    else if(comm_branch_taken) begin
       id_rn_reg <= '0;
       ex_wb_reg <= '0;
       rn_is_reg <= '0;
-      order <= flopped_order;
-      pc <= flopped_pc;
+      order <= branch_taken_order;
+      pc <= branch_taken_pc;
     end
     else begin
       if(rob_rn_stall || fl_rn_stall) begin
@@ -242,10 +251,10 @@ import centralized_params::*;
       ex_wb_reg <= ex_wb_reg_next;
       if(issue_stall) begin
         rn_is_reg <= rn_is_reg;
-        if(wb_rd_status && wb_rd_paddr == rn_is_reg.paddr1) begin
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg.paddr1) begin
           rn_is_reg.paddr1_ready <= 1'b1;
         end
-        if(wb_rd_status && wb_rd_paddr == rn_is_reg.paddr2) begin
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg.paddr2) begin
           rn_is_reg.paddr2_ready <= 1'b1;
         end
       end 
@@ -256,7 +265,12 @@ import centralized_params::*;
       pc <= pc;
     end
       else begin
-        pc <= pc_next;
+        if(jal_detected) begin
+          pc <= jal_new_pc;
+        end
+        else begin
+          pc <= pc_next;
+        end
         order <= order + 'd1;
       end
     end
@@ -273,6 +287,8 @@ import centralized_params::*;
     .pc_next(pc_next),
     .order(order),
     .inst_addr_latch(inst_addr_latch),
+    .jal_detected(jal_detected),
+    .jal_new_pc(jal_new_pc),
     
     // outputs
     .ufp_rmask(inst_rmask),
@@ -280,7 +296,7 @@ import centralized_params::*;
     .i_queue_input(i_queue_input),
     .instr_valid(instr_valid),
     .cache_mem_stall(cache_mem_stall),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
@@ -288,16 +304,16 @@ import centralized_params::*;
     .rst(rst),
     .we(instr_valid),
     .wdata(i_queue_input),
-    .re((!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall)),
+    .re(i_queue_stall),
     .rdata(i_queue_output),
     .full(fetch_stall),
     .empty(instruction_queue_empty),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   decode decode(
     .i_queue_output(i_queue_output),
-    .decode_stall(instruction_queue_empty || issue_stall),
+    .decode_stall(decode_stall),
     .decode_reg(id_rn_reg_next)
   );
 
@@ -329,8 +345,8 @@ import centralized_params::*;
     .rob_wenable(rn_rob_status),        // To ROB
     .rob_wdata(rn_rob_input),
     .rn_rob_index(rn_rob_index),
-    .ex_wb_status(wb_rd_status),
-    .ex_wb_paddr(wb_rd_paddr)
+    .ex_wb_status(wb_rn_status),
+    .ex_wb_paddr(wb_rn_paddr)
   );
 
 
@@ -338,11 +354,11 @@ import centralized_params::*;
     .rst(rst),
     .clk(clk),
     .rename_we(rn_RAT_we),
-    .wb_we(wb_rd_status),
+    .wb_we(wb_rn_status),
     .pr1_r(rn_rat_pr1_r),
     .pr2_r(rn_rat_pr2_r),
-    .wb_rd_s(wb_rd_rd),   // should be wb_rn_rd, need to add
-    .wb_prd_s(wb_rd_paddr),
+    .wb_rd_s(wb_rn_rd),   // should be wb_rn_rd, need to add
+    .wb_prd_s(wb_rn_paddr),
     .rs1_s(rn_rat_rs1_s),
     .rs2_s(rn_rat_rs2_s),
     .rd_s(rn_rat_rd_s),
@@ -350,7 +366,7 @@ import centralized_params::*;
     .pr1_s(rn_rat_pr1_s),
     .pr2_s(rn_rat_pr2_s),
     .rrat_data(rrat_data),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   logic [31:0] pdata1 [5];  
@@ -419,9 +435,9 @@ import centralized_params::*;
     .paddr2(paddr2),
     .pdata1(pdata1),
     .pdata2(pdata2),
-    .we(wb_rd_status),
-    .waddr(wb_rd_paddr),
-    .wdata(wb_rd_data)
+    .we(wb_rn_status),
+    .waddr(wb_rn_paddr),
+    .wdata(wb_rn_data)
 );
 
   //=========================================================================
@@ -451,8 +467,8 @@ import centralized_params::*;
     .mem1_rsqueue_full  (mem1_rsqueue_full),
 
     .issue_stall        (issue_stall),
-    .wb_rd_status(wb_rd_status),
-    .wb_rd_paddr(wb_rd_paddr)
+    .wb_rn_status(wb_rn_status),
+    .wb_rn_paddr(wb_rn_paddr)
   );
 
   // for lint
@@ -557,15 +573,15 @@ import centralized_params::*;
     .br1_wb_out(br1_wb_out),
     .mem1_wb_out(mem1_wb_out),
 
-    .dmem_addr(data_addr),
-    .dmem_rmask(data_rmask),
-    .dmem_wmask(data_wmask),
-    .dmem_rdata(data_rdata),
-    .dmem_wdata(data_wdata),
-    .dmem_resp(data_resp),
+    .dmem_addr(dmem_addr),
+    .dmem_rmask(dmem_rmask),
+    .dmem_wmask(dmem_wmask),
+    .dmem_rdata(dmem_rdata),
+    .dmem_wdata(dmem_wdata),
+    .dmem_resp(dmem_resp),
     .dmem_raddr(dmem_raddr),
 
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -584,12 +600,12 @@ import centralized_params::*;
     .full          (alu1_rsqueue_full), //Issue
     .not_ready     (alu1_rsqueue_empty), //Execute
 
-    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status), //Writeback - Needs changed
+    .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rn_status), //Writeback - Needs changed
 
     .ready_output  (alu1_rsqueue_ready_output), //Execute
     .valid_signals (alu1_rsqueue_valid_outputs),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -604,13 +620,13 @@ import centralized_params::*;
     .re            (mul1_rsqueue_re),
     .read_index    (mul1_rsqueue_read_index),
     .rdata         (mul1_rsqueue_rdata),
-    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status), //Writeback - Needs changed
+    .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rn_status), //Writeback - Needs changed
     .full          (mul1_rsqueue_full),
     .not_ready     (mul1_rsqueue_empty),
     .ready_output  (mul1_rsqueue_ready_output),
     .valid_signals (mul1_rsqueue_valid_outputs),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -629,9 +645,9 @@ import centralized_params::*;
     .not_ready     (div1_rsqueue_empty),
     .ready_output  (div1_rsqueue_ready_output),
     .valid_signals (div1_rsqueue_valid_outputs),
-    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status), //Writeback - Needs changed
-    .comm_branch_taken(flopped_branch_taken)
+    .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rn_status), //Writeback - Needs changed
+    .comm_branch_taken(comm_branch_taken)
   );
 
   improved_reservation_queue #(
@@ -651,9 +667,9 @@ import centralized_params::*;
     .ready_output  (br1_rsqueue_ready_output),
     .valid_signals (br1_rsqueue_valid_outputs),
 
-    .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
-    .index_enable  (wb_rd_status), //Writeback - Needs changed
-    .comm_branch_taken(flopped_branch_taken)
+    .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
+    .index_enable  (wb_rn_status), //Writeback - Needs changed
+    .comm_branch_taken(comm_branch_taken)
   );
 
   combined_lsq #(
@@ -669,9 +685,9 @@ import centralized_params::*;
     .rdata      (mem1_rsqueue_rdata),
     .full       (mem1_rsqueue_full),
     .empty      (mem1_rsqueue_empty),
-    .paddr_index(wb_rd_paddr),
-    .index_enable(wb_rd_status),
-    .comm_branch_taken(flopped_branch_taken),
+    .paddr_index(wb_rn_paddr),
+    .index_enable(wb_rn_status),
+    .comm_branch_taken(comm_branch_taken),
     .sent_store_to_wb (sent_store_to_wb)
   );
 
@@ -693,24 +709,24 @@ import centralized_params::*;
     .ex_wb_reg_next(ex_wb_reg_next)
   );
 
-  rob_type rvfi_signals;
+  rob_type wb_rob_data;
 
   writeback writeback (
     // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
     .ex_wb_reg(ex_wb_reg),
     .wb_rob_index(wb_rob_index),  // Index into ROB
     .wb_rob_status(wb_rob_status),  // If high, then index into ROB and set status to rdy to commit
-    .wb_rd_paddr(wb_rd_paddr), // p_addr information for wb_bus
-    .wb_rd_data(wb_rd_data), // data information for wb_bus -> goes to prf
-    .wb_rd_status(wb_rd_status), // indicates that wb_bus contains valid information
-    .wb_rd_rd(wb_rd_rd),
-    .rvfi_signals(rvfi_signals),
+    .wb_rn_paddr(wb_rn_paddr), // p_addr information for wb_bus
+    .wb_rn_data(wb_rn_data), // data information for wb_bus -> goes to prf
+    .wb_rn_status(wb_rn_status), // indicates that wb_bus contains valid information
+    .wb_rn_rd(wb_rn_rd),
+    .wb_rob_data(wb_rob_data),
     .wb_branch_taken(wb_branch_taken)
   );
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.commit == 1'b1 && !flopped_branch_taken && !commit_store) begin
+    if(commit_rob_output.commit == 1'b1 && !comm_branch_taken && !commit_store) begin
       commit_rob_status = 1'b1;
     end
     else begin
@@ -725,7 +741,7 @@ import centralized_params::*;
     .rst(rst),
     .index(wb_rob_index),
     .index_enable(wb_rob_status),
-    .index_data(rvfi_signals),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
+    .index_data(wb_rob_data),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
     .we(rn_rob_status),
     .wdata(rn_rob_input),
     .wptr_index(rn_rob_index),
@@ -733,7 +749,7 @@ import centralized_params::*;
     .rdata(commit_rob_output),
     .full(rob_rn_stall),
     .wb_branch_taken(wb_branch_taken),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
   );
@@ -746,9 +762,9 @@ import centralized_params::*;
     .comm_rrat_pdest(comm_rrat_pdest),
     .comm_rrat_rd(comm_rrat_rd),
     .rrat_fl_valid(rrat_fl_valid),
-    .comm_branch_taken(comm_branch_taken),
+    .found_comm_branch_taken(found_comm_branch_taken),
     .fl_full(fl_full),
-    .flopped_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(comm_branch_taken)
   ); 
 
 rrat_regfile rrat(
@@ -769,7 +785,7 @@ rrat_regfile rrat(
     .re(fl_rn_valid),
     .rdata(fl_rn_paddr),
     .empty(fl_rn_stall),
-    .comm_branch_taken(flopped_branch_taken),
+    .comm_branch_taken(comm_branch_taken),
     .full(fl_full)
     // Will never be trying to push to free list when full, since every committed instruction was 
     // first allocated in rename (and thus a spot in the free list was made available)
