@@ -583,6 +583,7 @@ import centralized_params::*;
 
     .full          (alu1_rsqueue_full), //Issue
     .not_ready     (alu1_rsqueue_empty), //Execute
+    .empty(),
 
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rd_status), //Writeback - Needs changed
@@ -608,6 +609,7 @@ import centralized_params::*;
     .index_enable  (wb_rd_status), //Writeback - Needs changed
     .full          (mul1_rsqueue_full),
     .not_ready     (mul1_rsqueue_empty),
+    .empty         (),
     .ready_output  (mul1_rsqueue_ready_output),
     .valid_signals (mul1_rsqueue_valid_outputs),
     .comm_branch_taken(flopped_branch_taken)
@@ -627,6 +629,7 @@ import centralized_params::*;
     .read_index     (div1_rsqueue_read_index),
     .full          (div1_rsqueue_full),
     .not_ready     (div1_rsqueue_empty),
+    .empty         (),
     .ready_output  (div1_rsqueue_ready_output),
     .valid_signals (div1_rsqueue_valid_outputs),
     .paddr_index   (wb_rd_paddr),  //Writeback - Needs changed
@@ -648,6 +651,8 @@ import centralized_params::*;
     .rdata         (br1_rsqueue_rdata),
     .full          (br1_rsqueue_full),
     .not_ready     (br1_rsqueue_empty),
+    .empty         (),
+
     .ready_output  (br1_rsqueue_ready_output),
     .valid_signals (br1_rsqueue_valid_outputs),
 
@@ -733,9 +738,10 @@ import centralized_params::*;
     .rdata(commit_rob_output),
     .full(rob_rn_stall),
     .wb_branch_taken(wb_branch_taken),
-    .comm_branch_taken(flopped_branch_taken)
+    .comm_branch_taken(flopped_branch_taken),
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
+    .empty()
   );
 
   commit commit(
