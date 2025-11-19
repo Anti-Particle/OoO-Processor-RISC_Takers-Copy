@@ -36,6 +36,18 @@ import bram_types::*;
   assign serialized_wdata[2] = dfp_wdata_latch[191:128];
   assign serialized_wdata[3] = dfp_wdata_latch[255:192];
 
+  // logic [31:0] bmem_addr_comb;
+  // logic        bmem_read_comb;
+  // logic        bmem_write_comb;
+  // logic [63:0] bmem_wdata_comb;
+
+  // always_ff @(posedge clk) begin
+  //   bmem_addr  <= bmem_addr_comb;
+  //   bmem_read  <= bmem_read_comb;
+  //   bmem_write <= bmem_write_comb; 
+  //   bmem_wdata <= bmem_wdata_comb;
+  // end
+
   bram_serdes_state serdes_current, serdes_next;
 
   always_ff @(posedge clk) begin
@@ -71,9 +83,13 @@ import bram_types::*;
     dfp_resp = 1'b0;
     dfp_rdata = '0;
 
+    //bmem_addr_comb = '0;
     bmem_addr = '0;
+    //bmem_read_comb = 1'b0;
     bmem_read = 1'b0;
+    //bmem_write_comb = 1'b0;
     bmem_write = 1'b0;
+    //bmem_wdata_comb = '0;
     bmem_wdata = '0;
 
     unique case(serdes_current)
@@ -85,25 +101,15 @@ import bram_types::*;
           serdes_next = read0;
         else if(dfp_write)
           serdes_next = write0;
-        // if(bmem_ready && dfp_read) begin
-        //   serdes_next = read1;
-        //   bmem_addr = dfp_addr;
-        //   bmem_read = 1'b1;
-        // end
-        // else if(bmem_ready && dfp_write) begin
-        //   serdes_next = write1;
-        //   bmem_addr = dfp_addr;
-        //   bmem_write = 1'b1;
-        //   bmem_wdata = serialized_wdata[0];
-        //   dfp_ready = 1'b0;
-        // end
       end
       read0: begin
         if(!bmem_ready)
           serdes_next = read0;
         else begin
           serdes_next = read1;
+          //bmem_addr_comb = dfp_addr;
           bmem_addr = dfp_addr;
+          //bmem_read_comb = 1'b1;
           bmem_read = 1'b1;
         end
       end
@@ -135,30 +141,42 @@ import bram_types::*;
           serdes_next = write0;
         else begin
           serdes_next = write1;
+          //bmem_addr_comb = dfp_addr;
           bmem_addr = dfp_addr;
+          //bmem_write_comb = 1'b1;
           bmem_write = 1'b1;
+          //bmem_wdata_comb = serialized_wdata[0];
           bmem_wdata = serialized_wdata[0];
           dfp_ready = 1'b0;
         end
       end
       write1: begin
         serdes_next = write2;
+        //bmem_addr_comb = dfp_addr_latch;
         bmem_addr = dfp_addr_latch;
+        //bmem_write_comb = 1'b1;
         bmem_write = 1'b1;
+        //bmem_wdata_comb = serialized_wdata[1];
         bmem_wdata = serialized_wdata[1];
         dfp_ready = 1'b0;
       end
       write2: begin
         serdes_next = write3;
+        //bmem_addr_comb = dfp_addr_latch;
         bmem_addr = dfp_addr_latch;
+        //bmem_write_comb = 1'b1;
         bmem_write = 1'b1;
+        //bmem_wdata_comb = serialized_wdata[2];
         bmem_wdata = serialized_wdata[2];
         dfp_ready = 1'b0;
       end
       write3: begin
         serdes_next = idle;
+        //bmem_addr_comb = dfp_addr_latch;
         bmem_addr = dfp_addr_latch;
+        //bmem_write_comb = 1'b1;
         bmem_write = 1'b1;
+        //bmem_wdata_comb = serialized_wdata[3];
         bmem_wdata = serialized_wdata[3];
         dfp_resp = 1'b1;
       end

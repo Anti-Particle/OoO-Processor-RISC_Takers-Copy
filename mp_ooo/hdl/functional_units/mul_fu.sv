@@ -212,6 +212,7 @@ import rv32i_types::*;
     if(rst || comm_branch_taken) begin
       mul1_wb_out.valid <= 1'b0;
       mul1_wb_out.rd_v  <= '0;
+      mul1_wb_out.branch_taken <= 1'b0;
     end
     else begin
       if(mul1_finished && remember_mul1_valid && !mul1_writeback_busy) begin

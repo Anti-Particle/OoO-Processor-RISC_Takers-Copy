@@ -212,7 +212,9 @@ module cache_with_serdes(
     .dfp_wdata(idfp_wdata),
     .dfp_resp(idfp_resp),
     .dfp_ready(idfp_ready),
-    .dfp_requesting(idfp_requesting)
+    .dfp_requesting(idfp_requesting),
+    .is_holding(),
+    .started_holding()
   );
   fsm_cache   data_cache (
     .clk(clk),

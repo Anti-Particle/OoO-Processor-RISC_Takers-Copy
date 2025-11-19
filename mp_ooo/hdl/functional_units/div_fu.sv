@@ -230,6 +230,7 @@ import rv32i_types::*;
     if(rst || comm_branch_taken) begin
       div1_wb_out.valid <= 1'b0;
       div1_wb_out.rd_v  <= '0;
+      div1_wb_out.branch_taken <= 1'b0;
     end
     else begin
       if(div1_finished && remember_div1_valid && !div1_writeback_busy) begin
