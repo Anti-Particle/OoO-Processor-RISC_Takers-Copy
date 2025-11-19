@@ -754,7 +754,7 @@ import centralized_params::*;
     .rdata(commit_rob_output),
     .full(rob_rn_stall),
     .wb_branch_taken(wb_branch_taken),
-    .comm_branch_taken(comm_branch_taken)
+    .comm_branch_taken(comm_branch_taken),
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
     .empty()
