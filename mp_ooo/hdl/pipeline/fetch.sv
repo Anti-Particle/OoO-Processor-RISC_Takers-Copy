@@ -7,19 +7,24 @@ import rv32i_types::*;
   input logic ufp_resp,
   input logic fetch_stall,
   input logic [31:0] pc,
-  input logic [31:0] pc_next,
   input logic [63:0] order,
   input logic [31:0] inst_addr_latch,
+  input logic almost_full,
 
   output logic [3:0] ufp_rmask,
   output logic [31:0] ufp_addr,
-  output i_queue_t i_queue_input,
-  output logic instr_valid,
+  output i_queue_t i_queue_input0,
+  output i_queue_t i_queue_input1,
+  output logic instr0_valid,
+  output logic instr1_valid,
   output logic cache_mem_stall,
   input logic comm_branch_taken,
   output logic jal_detected,
   output logic [31:0] jal_new_pc
 );
+
+    logic [31:0] pc_next;
+    assign pc_next = pc + 'd4;
 
     logic [26:0] linebuffer_address;
     logic [255:0] linebuffer_data;
@@ -28,6 +33,10 @@ import rv32i_types::*;
     instr_t instruction;
     logic [31:0] imm;
     logic [20:0] jal_imm;
+
+    instr_t instruction1;
+    logic [31:0] imm1;
+    logic [20:0] jal_imm1;
 
     // linebuffer logic
     always_ff @(posedge clk) begin
@@ -48,30 +57,53 @@ import rv32i_types::*;
     always_comb begin
         ufp_addr = {pc[31:5], 5'b00000};
         ufp_rmask = '0;
-        i_queue_input = '0;
-        instr_valid = '0;
+        i_queue_input0 = '0;
+        instr0_valid = '0;
+        i_queue_input1 = '0;
+        instr1_valid = '0;
         cache_mem_stall = 1'b1;
         jal_detected = '0;
         jal_new_pc = '0;
         if(comm_branch_taken) begin
-            instr_valid = '0;
+            instr0_valid = '0;
+            instr1_valid = '0;
             cache_mem_stall = 1'b1;
         end
         else begin
             if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
+
+            // First instruction
                 logic [7:0] idx;
                 idx = {pc[4:2], 5'b00000};
-                i_queue_input.instr = linebuffer_data[idx +: 32];
-                i_queue_input.pc = pc; // Is this necessary?
-                i_queue_input.pc_next = pc_next;
-                i_queue_input.order = order;
-                instr_valid = 1'b1;
-                instruction = i_queue_input.instr;
+                i_queue_input0.instr = linebuffer_data[idx +: 32];
+                i_queue_input0.pc = pc; // Is this necessary?
+                i_queue_input0.pc_next = pc_next;
+                i_queue_input0.order = order;
+                instr0_valid = 1'b1;
+                instruction = i_queue_input0.instr;
                 if(instruction.j_type.opcode == 7'b1101111) begin        // JAL
                     jal_detected = 1'b1;
                     imm = {{12{instruction[31]}}, instruction[19:12], instruction[20], instruction[30:21], 1'b0};
                     jal_imm = imm[20:0];
                     jal_new_pc = pc + {{11{jal_imm[20]}}, jal_imm[20:1], 1'b0};
+                end
+
+                // Second instruction
+                if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
+                    logic [7:0] idx1;
+                    idx1 = {pc_next[4:2], 5'b00000};
+                    i_queue_input1.instr = linebuffer_data[idx1 +: 32];
+                    i_queue_input1.pc = pc_next; // Is this necessary?
+                    i_queue_input1.pc_next = pc_next + 'd4;
+                    i_queue_input1.order = order + 1;
+                    instr1_valid = 1'b1;
+                    instruction1 = i_queue_input1.instr;
+                    if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
+                        jal_detected = 1'b1;
+                        imm1 = {{12{instruction1[31]}}, instruction1[19:12], instruction1[20], instruction1[30:21], 1'b0};
+                        jal_imm1 = imm1[20:0];
+                        jal_new_pc = pc_next + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
+                    end
                 end
                 cache_mem_stall = 1'b0;
             end

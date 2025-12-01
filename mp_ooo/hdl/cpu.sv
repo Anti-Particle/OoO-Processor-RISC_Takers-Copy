@@ -54,9 +54,9 @@ import centralized_params::*;
   logic [PADDR_WIDTH-1:0] rrat_data[32];
 
   // Instruction Queue signals
-  i_queue_t i_queue_input, i_queue_output;
+  i_queue_t i_queue_input0, i_queue_input1, i_queue_output;
   logic instruction_queue_empty;
-  logic instr_valid;
+  logic instr0_valid, instr1_valid;
 
   // Decode signals
   logic [63:0] decode_instr;
@@ -206,7 +206,12 @@ import centralized_params::*;
       pc_next = pc;
     end
     else begin
-      pc_next = pc + 'd4;
+      if(instr1_valid) begin
+        pc_next = pc + 'd8;
+      end
+      else begin
+        pc_next = pc + 'd4;
+      end
     end
   end
 
@@ -261,7 +266,7 @@ import centralized_params::*;
       else begin
       rn_is_reg <= rn_is_reg_next;
       end
-    if(cache_mem_stall || fetch_stall || !instr_valid) begin
+    if(cache_mem_stall || fetch_stall || !instr0_valid) begin
       pc <= pc;
     end
       else begin
@@ -271,10 +276,17 @@ import centralized_params::*;
         else begin
           pc <= pc_next;
         end
-        order <= order + 'd1;
+        if(instr1_valid) begin
+          order <= order + 'd2;
+        end
+        else begin
+          order <= order + 'd1;
+        end
       end
     end
   end
+
+  logic fetch_almost_full;
 
   fetch fetch(
     //inputs
@@ -284,17 +296,19 @@ import centralized_params::*;
     .ufp_resp(inst_resp),
     .fetch_stall(fetch_stall),
     .pc(pc),
-    .pc_next(pc_next),
     .order(order),
     .inst_addr_latch(inst_addr_latch),
     .jal_detected(jal_detected),
     .jal_new_pc(jal_new_pc),
+    .almost_full(fetch_almost_full),
     
     // outputs
     .ufp_rmask(inst_rmask),
     .ufp_addr(inst_addr),
-    .i_queue_input(i_queue_input),
-    .instr_valid(instr_valid),
+    .i_queue_input0(i_queue_input0),
+    .instr0_valid(instr0_valid),
+    .i_queue_input1(i_queue_input1),
+    .instr1_valid(instr1_valid),
     .cache_mem_stall(cache_mem_stall),
     .comm_branch_taken(comm_branch_taken)
   );
@@ -302,11 +316,14 @@ import centralized_params::*;
   buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
     .clk(clk),
     .rst(rst),
-    .we(instr_valid),
-    .wdata(i_queue_input),
+    .we0(instr0_valid),
+    .wdata0(i_queue_input0),
+    .we1(instr1_valid),
+    .wdata1(i_queue_input1),
     .re(i_queue_stall),
     .rdata(i_queue_output),
     .full(fetch_stall),
+    .almost_full(fetch_almost_full),
     .empty(instruction_queue_empty),
     .comm_branch_taken(comm_branch_taken)
   );
