@@ -21,10 +21,13 @@ import rv32i_types::*;
 
     input  logic             we,
     input  logic [WIDTH-1:0] wdata,
-    input  logic             re,
+    input  logic             re0,
+    input  logic             re1,
     output logic [ADDR_WIDTH-1:0] wptr_index,
-    output logic [WIDTH-1:0] rdata,
+    output logic [WIDTH-1:0] rdata0,
+    output  logic [WIDTH-1:0]           rdata1,
     output logic             full,
+    output logic             almost_empty,
     output logic             empty,
     input logic wb_branch_taken,
     input logic comm_branch_taken
@@ -35,9 +38,10 @@ logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
 logic [WIDTH-1 : 0] queue_next[DEPTH];
 
-
-
 rob_type rob_type_debug[DEPTH];
+
+logic [ADDR_WIDTH:0] rptr_plus;
+assign rptr_plus = rptr + 1'b1;
 
 always_comb begin
     for(integer i = 0; i < DEPTH; i++) begin
@@ -51,8 +55,11 @@ always_comb begin
     if(we && !full && !comm_branch_taken) begin
         wptr_next = wptr + 1'b1;
     end
-    if(re && (wptr != rptr)) begin
-        rptr_next = rptr + 1'b1;
+    if(re0 && (wptr != rptr)) begin
+        rptr_next = rptr_next + 1'b1;
+    end
+    if(re1 && wptr != rptr && !almost_empty) begin
+        rptr_next = rptr_next + 1'b1;
     end
     // if(re) begin    // If testing without writing first
     //     rptr_next = rptr + 1'b1;
@@ -69,10 +76,13 @@ always_comb begin
         queue_next[index][370] = wb_branch_taken;       // Hardcoded for now
     end
 
-    if(re && !comm_branch_taken) begin
+    if(re0 && !comm_branch_taken) begin
         queue_next[rptr[ADDR_WIDTH-1:0]] = '0;
     end
-end
+    if(re1 && !comm_branch_taken && !almost_empty && wptr != rptr) begin
+        queue_next[rptr_plus[ADDR_WIDTH-1:0]] = '0;
+    end
+end 
 
 always_ff @ (posedge clk) begin
     if (rst || comm_branch_taken) begin
@@ -87,10 +97,15 @@ always_ff @ (posedge clk) begin
     end
 end
 
+logic [ADDR_WIDTH:0] diff;
+assign diff = wptr - rptr;
 
-assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata0 = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (comm_branch_taken ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
 assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (wptr == rptr);
+// assign almost_empty = (wptr[ADDR_WIDTH] == rptr[ADDR_WIDTH] && wptr[ADDR_WIDTH-1:0] == rptr_plus[ADDR_WIDTH-1:0]); 
+assign almost_empty = (diff == '0);
 assign wptr_index = wptr[ADDR_WIDTH-1:0];
 
 endmodule

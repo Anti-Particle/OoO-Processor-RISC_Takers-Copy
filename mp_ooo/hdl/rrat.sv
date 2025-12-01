@@ -3,10 +3,14 @@ import centralized_params::*;
 (
   input logic         clk,
   input logic         rst,
-  input logic         rrat_enable,
-  input logic [PADDR_WIDTH-1:0]   new_paddr,
-  input logic [4:0]   rd,
-  output logic [PADDR_WIDTH-1:0]  old_paddr,
+  input logic         rrat_enable0,
+  input logic [PADDR_WIDTH-1:0]   new_paddr0,
+  input logic [4:0]   rd0,
+  output logic [PADDR_WIDTH-1:0]  old_paddr0,
+  input logic         rrat_enable1,
+  input logic [PADDR_WIDTH-1:0]   new_paddr1,
+  input logic [4:0]   rd1,
+  output logic [PADDR_WIDTH-1:0]  old_paddr1,
   output logic [PADDR_WIDTH-1:0] rrat_data[32]
 
 );
@@ -14,15 +18,24 @@ import centralized_params::*;
   logic   [PADDR_WIDTH-1:0] data_next[32];
   always_comb begin
     data_next = data;
-    if(rrat_enable) begin
-      data_next[rd] = new_paddr;
+    if(rrat_enable0) begin
+      data_next[rd0] = new_paddr0;
+    end
+    if(rrat_enable1) begin
+      data_next[rd1] = new_paddr1;
     end
   end
   
   assign rrat_data = data_next;
 
   always_comb begin
-    old_paddr = data[rd];
+    old_paddr0 = data[rd0];
+    if(rd0 == rd1 && rrat_enable0 && rrat_enable1) begin
+      old_paddr1 = new_paddr0;
+    end
+    else begin
+      old_paddr1 = data[rd1];
+    end
   end
 
   always_ff @(posedge clk) begin
@@ -61,9 +74,13 @@ import centralized_params::*;
           data[29] <= 6'd29;
           data[30] <= 6'd30;
           data[31] <= 6'd31;
-      end else if (rrat_enable) begin
-          data[rd] <= new_paddr;
-      end
+      end else 
+        if (rrat_enable0 && !(rrat_enable1 && rd0 == rd1)) begin
+          data[rd0] <= new_paddr0;
+        end
+        if(rrat_enable1) begin
+          data[rd1] <= new_paddr1;
+        end
   end
 
 endmodule : rrat_regfile

@@ -50,6 +50,7 @@ import centralized_params::*;
   assign data_line_sink = data_line;
 
   logic fl_full;
+  logic fl_almost_full;
 
   logic [PADDR_WIDTH-1:0] rrat_data[32];
 
@@ -92,8 +93,10 @@ import centralized_params::*;
 
   // WB/ROB signals
   logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
-  logic commit_rob_status;  // Use comb logic to determine if should be high (look at head data)
-  rob_type commit_rob_output;  // Head of ROB
+  logic commit_rob_status0;  // Use comb logic to determine if should be high (look at head data)
+  logic commit_rob_status1;
+  rob_type commit_rob_output0;  // Head of ROB
+  rob_type commit_rob_output1;
 
   logic found_comm_branch_taken;
   logic comm_branch_taken;
@@ -101,11 +104,17 @@ import centralized_params::*;
   logic [31:0] branch_taken_pc;
 
   // Commit signals
-  logic comm_rrat_valid;
-  logic [PADDR_WIDTH-1:0] comm_rrat_pdest;
-  logic [4:0] comm_rrat_rd;
-  logic rrat_fl_valid;
-  logic [PADDR_WIDTH-1:0] rrat_fl_paddr;
+  logic comm_rrat_valid0;
+  logic comm_rrat_valid1;
+  logic [PADDR_WIDTH-1:0] comm_rrat_pdest0;
+  logic [PADDR_WIDTH-1:0] comm_rrat_pdest1;
+  logic [4:0] comm_rrat_rd0;
+  logic [4:0] comm_rrat_rd1;
+  logic rrat_fl_valid0;
+  logic rrat_fl_valid1;
+  logic [PADDR_WIDTH-1:0] rrat_fl_paddr0;
+  logic [PADDR_WIDTH-1:0] rrat_fl_paddr1;
+  logic found_cbt_reg;
 
   assign inst_wmask = '0;  // Not writing to cache
   assign inst_wdata = '0;  // Not writing to cache
@@ -223,8 +232,14 @@ import centralized_params::*;
     end
     else begin
       comm_branch_taken <= found_comm_branch_taken;
-      branch_taken_pc <= commit_rob_output.pc_next;
-      branch_taken_order <= commit_rob_output.order + 1;
+      if(found_cbt_reg == 1'b1) begin
+        branch_taken_pc <= commit_rob_output1.pc_next;
+        branch_taken_order <= commit_rob_output1.order + 1;
+      end
+      else begin
+        branch_taken_pc <= commit_rob_output0.pc_next;
+        branch_taken_order <= commit_rob_output0.order + 1;
+      end
     end
   end
 
@@ -748,11 +763,18 @@ import centralized_params::*;
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output.commit == 1'b1 && !comm_branch_taken && !commit_store) begin
-      commit_rob_status = 1'b1;
+    if(commit_rob_output0.commit == 1'b1 && !comm_branch_taken && !commit_store) begin
+      commit_rob_status0 = 1'b1;
     end
     else begin
-      commit_rob_status = 1'b0;
+      commit_rob_status0 = 1'b0;
+    end
+
+    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !comm_branch_taken && !commit_store && !commit_rob_output1.br_result && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
+      commit_rob_status1 = 1'b1;
+    end
+    else begin
+      commit_rob_status1 = 1'b0;
     end
   end
 
@@ -767,49 +789,67 @@ import centralized_params::*;
     .we(rn_rob_status),
     .wdata(rn_rob_input),
     .wptr_index(rn_rob_index),
-    .re(commit_rob_status), // If head of queue is ready to commit ("status" == 1)
-    .rdata(commit_rob_output),
+    .re0(commit_rob_status0), // If head of queue is ready to commit ("status" == 1)
+    .re1(commit_rob_status1),
+    .rdata0(commit_rob_output0),
+    .rdata1(commit_rob_output1),
     .full(rob_rn_stall),
     .wb_branch_taken(wb_branch_taken),
     .comm_branch_taken(comm_branch_taken),
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
-    .empty()
+    .empty(),
+    .almost_empty()
   );
 
   commit commit(
     // Send comm_rrat values to rrat for updating
-    .commit_rob_output(commit_rob_output),
-    .commit_rob_status(commit_rob_status),
-    .comm_rrat_valid(comm_rrat_valid),
-    .comm_rrat_pdest(comm_rrat_pdest),
-    .comm_rrat_rd(comm_rrat_rd),
-    .rrat_fl_valid(rrat_fl_valid),
+    .commit_rob_output0(commit_rob_output0),
+    .commit_rob_status0(commit_rob_status0),
+    .comm_rrat_valid0(comm_rrat_valid0),
+    .comm_rrat_pdest0(comm_rrat_pdest0),
+    .comm_rrat_rd0(comm_rrat_rd0),
+    .rrat_fl_valid0(rrat_fl_valid0),
+    .commit_rob_output1(commit_rob_output1),
+    .commit_rob_status1(commit_rob_status1),
+    .comm_rrat_valid1(comm_rrat_valid1),
+    .comm_rrat_pdest1(comm_rrat_pdest1),
+    .comm_rrat_rd1(comm_rrat_rd1),
+    .rrat_fl_valid1(rrat_fl_valid1),
     .found_comm_branch_taken(found_comm_branch_taken),
+    .found_cbt_reg(found_cbt_reg),
     .fl_full(fl_full),
+    .fl_almost_full(fl_almost_full),
     .comm_branch_taken(comm_branch_taken)
   ); 
 
 rrat_regfile rrat(
   .clk(clk),
   .rst(rst),
-  .rrat_enable(comm_rrat_valid),
-  .new_paddr(comm_rrat_pdest),
-  .rd(comm_rrat_rd),
-  .old_paddr(rrat_fl_paddr),
+  .rrat_enable0(comm_rrat_valid0),
+  .rrat_enable1(comm_rrat_valid1),
+  .new_paddr0(comm_rrat_pdest0),
+  .new_paddr1(comm_rrat_pdest1),
+  .rd0(comm_rrat_rd0),
+  .rd1(comm_rrat_rd1),
+  .old_paddr0(rrat_fl_paddr0),
+  .old_paddr1(rrat_fl_paddr1),
   .rrat_data(rrat_data)
   );
 
   free_list #(.DEPTH(NUM_PHYS_REGS - 32), .WIDTH(PADDR_WIDTH))free_list(
     .clk(clk),
     .rst(rst),
-    .we(rrat_fl_valid),
-    .wdata(rrat_fl_paddr),
+    .we0(rrat_fl_valid0),
+    .we1(rrat_fl_valid1),
+    .wdata0(rrat_fl_paddr0),
+    .wdata1(rrat_fl_paddr1),
     .re(fl_rn_valid),
     .rdata(fl_rn_paddr),
     .empty(fl_rn_stall),
     .comm_branch_taken(comm_branch_taken),
-    .full(fl_full)
+    .full(fl_full),
+    .almost_full(fl_almost_full)
     // Will never be trying to push to free list when full, since every committed instruction was 
     // first allocated in rename (and thus a spot in the free list was made available)
     // If empty - rename needs to wait until commit pushes entry
@@ -818,63 +858,118 @@ rrat_regfile rrat(
   
 // Monitor Signals
 
-    logic           monitor_valid;
-    logic   [63:0]  monitor_order;
-    logic   [31:0]  monitor_inst;
-    logic   [4:0]   monitor_rs1_addr;
-    logic   [4:0]   monitor_rs2_addr;
-    logic   [31:0]  monitor_rs1_rdata;
-    logic   [31:0]  monitor_rs2_rdata;
-    logic           monitor_regf_we;
-    logic   [4:0]   monitor_rd_addr;
-    logic   [31:0]  monitor_rd_wdata;
-    logic   [31:0]  monitor_pc_rdata;
-    logic   [31:0]  monitor_pc_wdata;
-    logic   [31:0]  monitor_mem_addr;
-    logic   [3:0]   monitor_mem_rmask;
-    logic   [3:0]   monitor_mem_wmask;
-    logic   [31:0]  monitor_mem_rdata;
-    logic   [31:0]  monitor_mem_wdata;
+    logic           monitor0_valid;
+    logic   [63:0]  monitor0_order;
+    logic   [31:0]  monitor0_inst;
+    logic   [4:0]   monitor0_rs1_addr;
+    logic   [4:0]   monitor0_rs2_addr;
+    logic   [31:0]  monitor0_rs1_rdata;
+    logic   [31:0]  monitor0_rs2_rdata;
+    logic           monitor0_regf_we;
+    logic   [4:0]   monitor0_rd_addr;
+    logic   [31:0]  monitor0_rd_wdata;
+    logic   [31:0]  monitor0_pc_rdata;
+    logic   [31:0]  monitor0_pc_wdata;
+    logic   [31:0]  monitor0_mem_addr;
+    logic   [3:0]   monitor0_mem_rmask;
+    logic   [3:0]   monitor0_mem_wmask;
+    logic   [31:0]  monitor0_mem_rdata;
+    logic   [31:0]  monitor0_mem_wdata;
+
+    logic           monitor1_valid;
+    logic   [63:0]  monitor1_order;
+    logic   [31:0]  monitor1_inst;
+    logic   [4:0]   monitor1_rs1_addr;
+    logic   [4:0]   monitor1_rs2_addr;
+    logic   [31:0]  monitor1_rs1_rdata;
+    logic   [31:0]  monitor1_rs2_rdata;
+    logic           monitor1_regf_we;
+    logic   [4:0]   monitor1_rd_addr;
+    logic   [31:0]  monitor1_rd_wdata;
+    logic   [31:0]  monitor1_pc_rdata;
+    logic   [31:0]  monitor1_pc_wdata;
+    logic   [31:0]  monitor1_mem_addr;
+    logic   [3:0]   monitor1_mem_rmask;
+    logic   [3:0]   monitor1_mem_wmask;
+    logic   [31:0]  monitor1_mem_rdata;
+    logic   [31:0]  monitor1_mem_wdata;
 
     always_comb begin
-      if(commit_rob_status) begin
-        monitor_valid     = commit_rob_output.valid;
-        monitor_order     = commit_rob_output.order;
-        monitor_inst      = commit_rob_output.instr;
-        monitor_rs1_addr  = commit_rob_output.rs1_addr;
-        monitor_rs2_addr  = commit_rob_output.rs2_addr;
-        monitor_rs1_rdata = commit_rob_output.rs1_rdata;
-        monitor_rs2_rdata = commit_rob_output.rs2_rdata;
-        monitor_rd_addr   = commit_rob_output.rd;
-        monitor_rd_wdata  = commit_rob_output.rd_wdata;
-        monitor_pc_rdata  = commit_rob_output.pc;
-        monitor_pc_wdata  = commit_rob_output.pc_next;
-        monitor_mem_addr  = commit_rob_output.mem_addr;
-        monitor_mem_rmask = commit_rob_output.mem_rmask;
-        monitor_mem_wmask = commit_rob_output.mem_wmask;
-        monitor_mem_rdata = commit_rob_output.mem_rdata;
-        monitor_mem_wdata = commit_rob_output.mem_wdata;
+      if(commit_rob_status0) begin
+        monitor0_valid     = commit_rob_output0.valid;
+        monitor0_order     = commit_rob_output0.order;
+        monitor0_inst      = commit_rob_output0.instr;
+        monitor0_rs1_addr  = commit_rob_output0.rs1_addr;
+        monitor0_rs2_addr  = commit_rob_output0.rs2_addr;
+        monitor0_rs1_rdata = commit_rob_output0.rs1_rdata;
+        monitor0_rs2_rdata = commit_rob_output0.rs2_rdata;
+        monitor0_rd_addr   = commit_rob_output0.rd;
+        monitor0_rd_wdata  = commit_rob_output0.rd_wdata;
+        monitor0_pc_rdata  = commit_rob_output0.pc;
+        monitor0_pc_wdata  = commit_rob_output0.pc_next;
+        monitor0_mem_addr  = commit_rob_output0.mem_addr;
+        monitor0_mem_rmask = commit_rob_output0.mem_rmask;
+        monitor0_mem_wmask = commit_rob_output0.mem_wmask;
+        monitor0_mem_rdata = commit_rob_output0.mem_rdata;
+        monitor0_mem_wdata = commit_rob_output0.mem_wdata;
       end
       else begin
-        monitor_valid     = '0;
-        monitor_order     = '0;
-        monitor_inst      = '0;
-        monitor_rs1_addr  = '0;
-        monitor_rs2_addr  = '0;
-        monitor_rs1_rdata = '0;
-        monitor_rs2_rdata = '0;
-        monitor_rd_addr   = '0;
-        monitor_rd_wdata  = '0;
-        monitor_pc_rdata  = '0;
-        monitor_pc_wdata  = '0;
-        monitor_mem_addr  = '0;
-        monitor_mem_rmask = '0;
-        monitor_mem_wmask = '0;
-        monitor_mem_rdata = '0;
-        monitor_mem_wdata = '0;
+        monitor0_valid     = '0;
+        monitor0_order     = '0;
+        monitor0_inst      = '0;
+        monitor0_rs1_addr  = '0;
+        monitor0_rs2_addr  = '0;
+        monitor0_rs1_rdata = '0;
+        monitor0_rs2_rdata = '0;
+        monitor0_rd_addr   = '0;
+        monitor0_rd_wdata  = '0;
+        monitor0_pc_rdata  = '0;
+        monitor0_pc_wdata  = '0;
+        monitor0_mem_addr  = '0;
+        monitor0_mem_rmask = '0;
+        monitor0_mem_wmask = '0;
+        monitor0_mem_rdata = '0;
+        monitor0_mem_wdata = '0;
+      end
+
+      if(commit_rob_status1) begin
+        monitor1_valid     = commit_rob_output1.valid;
+        monitor1_order     = commit_rob_output1.order;
+        monitor1_inst      = commit_rob_output1.instr;
+        monitor1_rs1_addr  = commit_rob_output1.rs1_addr;
+        monitor1_rs2_addr  = commit_rob_output1.rs2_addr;
+        monitor1_rs1_rdata = commit_rob_output1.rs1_rdata;
+        monitor1_rs2_rdata = commit_rob_output1.rs2_rdata;
+        monitor1_rd_addr   = commit_rob_output1.rd;
+        monitor1_rd_wdata  = commit_rob_output1.rd_wdata;
+        monitor1_pc_rdata  = commit_rob_output1.pc;
+        monitor1_pc_wdata  = commit_rob_output1.pc_next;
+        monitor1_mem_addr  = commit_rob_output1.mem_addr;
+        monitor1_mem_rmask = commit_rob_output1.mem_rmask;
+        monitor1_mem_wmask = commit_rob_output1.mem_wmask;
+        monitor1_mem_rdata = commit_rob_output1.mem_rdata;
+        monitor1_mem_wdata = commit_rob_output1.mem_wdata;
+      end
+      else begin
+        monitor1_valid     = '0;
+        monitor1_order     = '0;
+        monitor1_inst      = '0;
+        monitor1_rs1_addr  = '0;
+        monitor1_rs2_addr  = '0;
+        monitor1_rs1_rdata = '0;
+        monitor1_rs2_rdata = '0;
+        monitor1_rd_addr   = '0;
+        monitor1_rd_wdata  = '0;
+        monitor1_pc_rdata  = '0;
+        monitor1_pc_wdata  = '0;
+        monitor1_mem_addr  = '0;
+        monitor1_mem_rmask = '0;
+        monitor1_mem_wmask = '0;
+        monitor1_mem_rdata = '0;
+        monitor1_mem_wdata = '0;
       end
     end
 
-    assign committing_dmem_write = monitor_valid && (monitor_mem_wmask != 4'b0000);
+    assign committing_dmem_write = (monitor0_valid && (monitor0_mem_wmask != 4'b0000)) || (monitor1_valid && (monitor1_mem_wmask != 4'b0000));
 
 endmodule : cpu
