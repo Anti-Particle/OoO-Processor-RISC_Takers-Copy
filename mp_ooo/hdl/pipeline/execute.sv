@@ -87,7 +87,6 @@ import rv32i_types::*;
   input  logic                                    dcache_is_holding,
   input  logic                                    dcache_started_holding,
 
-  output ex_wb_t                                  alu1_wb_out,
   output ex_wb_t                                  mul1_wb_out,
   output ex_wb_t                                  div1_wb_out,
   output ex_wb_t                                  br1_wb_out,
