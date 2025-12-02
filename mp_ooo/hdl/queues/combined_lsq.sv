@@ -20,8 +20,10 @@ import centralized_params::*;
     output logic             almost_full,
     output logic             empty,
 
-    input  logic [5:0]       paddr_index,
-    input  logic             index_enable,
+    input  logic [5:0]       paddr_index0,
+    input  logic             index_enable0,
+    input  logic [5:0]       paddr_index1,
+    input  logic             index_enable1,
     input  logic             comm_branch_taken,
     input  logic             sent_store_to_wb
 );
@@ -77,13 +79,24 @@ always_ff @ (posedge clk) begin
     else if(we1 && !we0 && !full && !almost_full && !comm_branch_taken) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata1;
     end
-    if(index_enable && !comm_branch_taken) begin
-      for(integer unsigned i = 0; i < DEPTH; i++) begin
-        if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index)
-          queue[i][WIDTH-2] <= 1'b1;
-        if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index)
-          queue[i][WIDTH-3] <= 1'b1;
-      end
+    if(!comm_branch_taken && (index_enable0 || index_enable1)) begin
+        if(index_enable0 && !comm_branch_taken) begin
+        for(integer unsigned i = 0; i < DEPTH; i++) begin
+            if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index0)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index0)
+            queue[i][WIDTH-3] <= 1'b1;
+        end
+        end
+
+        if(index_enable1 && !comm_branch_taken) begin
+        for(integer unsigned i = 0; i < DEPTH; i++) begin
+            if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index1)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index1)
+            queue[i][WIDTH-3] <= 1'b1;
+        end
+        end
     end
     else if(sent_store_to_wb && !comm_branch_taken) begin
       queue[rptr[ADDR_WIDTH-1:0]][WIDTH-18] <= 1'b1;

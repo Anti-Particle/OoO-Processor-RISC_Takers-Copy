@@ -22,8 +22,10 @@ import rv32i_types::*;
     output logic                not_ready,
     output logic                empty,
 
-    input  logic [5:0]          paddr_index,
-    input  logic                index_enable,
+    input  logic [5:0]          paddr_index0,
+    input  logic                index_enable0,
+    input  logic [5:0]          paddr_index1,
+    input  logic                index_enable1,
 
     // Need these to be ready one clock cycle earlier
     output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
@@ -39,7 +41,8 @@ integer w_i1;
 integer index_i;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
-logic [1:0] set_ready [DEPTH];
+logic [1:0] set_ready0 [DEPTH];
+logic [1:0] set_ready1 [DEPTH];
 
 integer unsigned int_read_index;
 assign int_read_index[ADDR_WIDTH-1:0] = read_index;
@@ -86,14 +89,26 @@ always_comb begin
 
     // Indexing logic, look for valid register where paddr matches paddr_index
 
-    set_ready = '{default: '0};
+    set_ready0 = '{default: '0};
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
-            if(data[i][WIDTH-4:WIDTH-9] == paddr_index) begin        // paddr1 == paddr_index
-                set_ready[i][0] = 1'b1;
+            if(data[i][WIDTH-4:WIDTH-9] == paddr_index0) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
             end
-            if(data[i][WIDTH-11:WIDTH-16] == paddr_index) begin    // paddr2 == paddr_index
-                set_ready[i][1] = 1'b1;
+            if(data[i][WIDTH-11:WIDTH-16] == paddr_index0) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
+            end
+        end
+    end
+
+    set_ready1 = '{default: '0};
+    for(integer i = 0; i < DEPTH; i++) begin
+        if(v[i] == 1'b1) begin
+            if(data[i][WIDTH-4:WIDTH-9] == paddr_index1) begin        // paddr1 == paddr_index
+                set_ready1[i][0] = 1'b1;
+            end
+            if(data[i][WIDTH-11:WIDTH-16] == paddr_index1) begin    // paddr2 == paddr_index
+                set_ready1[i][1] = 1'b1;
             end
         end
     end
@@ -206,13 +221,26 @@ always_ff @(posedge clk) begin
         end
 
         // potentially index
-        if(index_enable && !comm_branch_taken) begin
+        if(index_enable0 && !comm_branch_taken) begin
             for(integer i = 0; i < DEPTH; i++) begin
-                if(set_ready[i][0] == 1'b1) begin
+                if(set_ready0[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready
                     data[i][WIDTH-2] <= 1'b1;
                 end
-                if(set_ready[i][1] == 1'b1) begin
+                if(set_ready0[i][1] == 1'b1) begin
+                    ready[i][1] <= 1'b1;        // rs2_ready
+                    data[i][WIDTH-3] <= 1'b1;
+                 end     
+        end
+        end
+
+        if(index_enable1 && !comm_branch_taken) begin
+            for(integer i = 0; i < DEPTH; i++) begin
+                if(set_ready1[i][0] == 1'b1) begin
+                    ready[i][0] <= 1'b1;        //rs1_ready
+                    data[i][WIDTH-2] <= 1'b1;
+                end
+                if(set_ready1[i][1] == 1'b1) begin
                     ready[i][1] <= 1'b1;        // rs2_ready
                     data[i][WIDTH-3] <= 1'b1;
                  end     

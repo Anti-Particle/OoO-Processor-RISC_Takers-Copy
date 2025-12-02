@@ -42,8 +42,10 @@ import rv32i_types::*;
 
   output logic     issue_stall,
 
-  input logic wb_rn_status,
-  input logic [PADDR_WIDTH-1:0] wb_rn_paddr
+  input logic wb_rn_status0,
+  input logic [PADDR_WIDTH-1:0] wb_rn_paddr0,
+  input logic wb_rn_status1,
+  input logic [PADDR_WIDTH-1:0] wb_rn_paddr1
   
 );
 
@@ -226,11 +228,17 @@ import rv32i_types::*;
         add: begin   //ADDI
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = 1'b1;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -258,11 +266,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = 1'b1;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -290,7 +304,10 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = 1'b1;
@@ -324,7 +341,10 @@ import rv32i_types::*;
           alu_transaction0.alu_operation   = alu_xor;
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.paddr2          = '0;
@@ -348,7 +368,10 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = 1'b1;
@@ -377,7 +400,10 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = 1'b1;
@@ -406,7 +432,10 @@ import rv32i_types::*;
 
           br_cmp_transaction0.valid            = 1'b1;
           br_cmp_transaction0.rs1_ready        = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready        = 1'b1;
@@ -436,7 +465,10 @@ import rv32i_types::*;
 
           br_cmp_transaction0.valid            = 1'b1;
           br_cmp_transaction0.rs1_ready        = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready        = 1'b1;
@@ -475,11 +507,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -507,11 +545,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -539,11 +583,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -571,11 +621,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -603,11 +659,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -635,11 +697,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -667,11 +735,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -699,11 +773,17 @@ import rv32i_types::*;
 
           alu_transaction0.valid           = 1'b1;
           alu_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            alu_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             alu_transaction0.rs1_ready = 1'b1;
           end
           alu_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            alu_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             alu_transaction0.rs2_ready = 1'b1;
           end
           alu_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -731,11 +811,17 @@ import rv32i_types::*;
 
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -763,11 +849,17 @@ import rv32i_types::*;
 
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -796,11 +888,17 @@ import rv32i_types::*;
 
           mul_transaction0.valid           = 1'b1;
           mul_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            mul_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             mul_transaction0.rs1_ready = 1'b1;
           end
           mul_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            mul_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             mul_transaction0.rs2_ready = 1'b1;
           end
           mul_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -823,11 +921,17 @@ import rv32i_types::*;
 
           mul_transaction0.valid           = 1'b1;
           mul_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            mul_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             mul_transaction0.rs1_ready = 1'b1;
           end
           mul_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            mul_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             mul_transaction0.rs2_ready = 1'b1;
           end
           mul_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -850,11 +954,17 @@ import rv32i_types::*;
 
           mul_transaction0.valid           = 1'b1;
           mul_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            mul_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             mul_transaction0.rs1_ready = 1'b1;
           end
           mul_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            mul_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             mul_transaction0.rs2_ready = 1'b1;
           end
           mul_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -877,11 +987,17 @@ import rv32i_types::*;
 
           mul_transaction0.valid           = 1'b1;
           mul_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            mul_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             mul_transaction0.rs1_ready = 1'b1;
           end
           mul_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            mul_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             mul_transaction0.rs2_ready = 1'b1;
           end
           mul_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -904,11 +1020,17 @@ import rv32i_types::*;
 
           div_transaction0.valid           = 1'b1;
           div_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            div_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             div_transaction0.rs1_ready = 1'b1;
           end
           div_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            div_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             div_transaction0.rs2_ready = 1'b1;
           end
           div_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -931,11 +1053,17 @@ import rv32i_types::*;
 
           div_transaction0.valid           = 1'b1;
           div_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            div_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             div_transaction0.rs1_ready = 1'b1;
           end
           div_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            div_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             div_transaction0.rs2_ready = 1'b1;
           end
           div_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -958,11 +1086,17 @@ import rv32i_types::*;
 
           div_transaction0.valid           = 1'b1;
           div_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            div_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             div_transaction0.rs1_ready = 1'b1;
           end
           div_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            div_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             div_transaction0.rs2_ready = 1'b1;
           end
           div_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -985,11 +1119,17 @@ import rv32i_types::*;
 
           div_transaction0.valid           = 1'b1;
           div_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            div_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             div_transaction0.rs1_ready = 1'b1;
           end
           div_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            div_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             div_transaction0.rs2_ready = 1'b1;
           end
           div_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1021,15 +1161,20 @@ import rv32i_types::*;
       mem_transaction0.mem_base_paddr1  = rn_is_in0.paddr1;
 
       mem_transaction0.rs1_ready        = rn_is_in0.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+      if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
         mem_transaction0.rs1_ready      = 1'b1;
       end
-      
+      else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
+        mem_transaction0.rs1_ready      = 1'b1;
+      end
       mem_transaction0.mem_src_paddr2   = rn_is_in0.paddr2;
       mem_transaction0.paddr2_exists    = 1'b1;
 
       mem_transaction0.rs2_ready        = rn_is_in0.paddr2_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+      if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+        mem_transaction0.rs2_ready      = 1'b1;
+      end
+      else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
         mem_transaction0.rs2_ready      = 1'b1;
       end
 
@@ -1059,7 +1204,10 @@ import rv32i_types::*;
       mem_transaction0.mem_base_paddr1  = rn_is_in0.paddr1;
 
       mem_transaction0.rs1_ready        = rn_is_in0.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+      if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+        mem_transaction0.rs1_ready      = 1'b1;
+      end
+      else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
         mem_transaction0.rs1_ready      = 1'b1;
       end
       
@@ -1106,7 +1254,10 @@ import rv32i_types::*;
     else if(jalr_operation0) begin
       br_cmp_transaction0.valid           = 1'b1;
       br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+      if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+        br_cmp_transaction0.rs1_ready = 1'b1;
+      end
+      if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
         br_cmp_transaction0.rs1_ready = 1'b1;
       end
       br_cmp_transaction0.rs2_ready       = 1'b1;
@@ -1133,11 +1284,17 @@ import rv32i_types::*;
         beq: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1164,11 +1321,17 @@ import rv32i_types::*;
         bne: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1195,11 +1358,17 @@ import rv32i_types::*;
         blt: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1226,11 +1395,17 @@ import rv32i_types::*;
         bge: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1257,11 +1432,17 @@ import rv32i_types::*;
         bltu: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1288,11 +1469,17 @@ import rv32i_types::*;
         bgeu: begin
           br_cmp_transaction0.valid           = 1'b1;
           br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr1) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
+            br_cmp_transaction0.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr1) begin
             br_cmp_transaction0.rs1_ready = 1'b1;
           end
           br_cmp_transaction0.rs2_ready       = rn_is_in0.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in0.paddr2) begin
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr2) begin
+            br_cmp_transaction0.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in0.paddr2) begin
             br_cmp_transaction0.rs2_ready = 1'b1;
           end
           br_cmp_transaction0.paddr1          = rn_is_in0.paddr1;
@@ -1411,11 +1598,17 @@ import rv32i_types::*;
         add: begin   //ADDI
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = 1'b1;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1443,11 +1636,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = 1'b1;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1475,7 +1674,10 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = 1'b1;
@@ -1509,7 +1711,10 @@ import rv32i_types::*;
           alu_transaction1.alu_operation   = alu_xor;
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.paddr2          = '0;
@@ -1533,7 +1738,10 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = 1'b1;
@@ -1562,7 +1770,10 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = 1'b1;
@@ -1591,7 +1802,10 @@ import rv32i_types::*;
 
           br_cmp_transaction1.valid            = 1'b1;
           br_cmp_transaction1.rs1_ready        = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready        = 1'b1;
@@ -1621,7 +1835,10 @@ import rv32i_types::*;
 
           br_cmp_transaction1.valid            = 1'b1;
           br_cmp_transaction1.rs1_ready        = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready        = 1'b1;
@@ -1660,11 +1877,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1692,11 +1915,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1724,11 +1953,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1756,11 +1991,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1788,11 +2029,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1820,11 +2067,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1852,11 +2105,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1884,11 +2143,17 @@ import rv32i_types::*;
 
           alu_transaction1.valid           = 1'b1;
           alu_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            alu_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             alu_transaction1.rs1_ready = 1'b1;
           end
           alu_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            alu_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             alu_transaction1.rs2_ready = 1'b1;
           end
           alu_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1916,11 +2181,17 @@ import rv32i_types::*;
 
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1948,11 +2219,17 @@ import rv32i_types::*;
 
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -1981,11 +2258,17 @@ import rv32i_types::*;
 
           mul_transaction1.valid           = 1'b1;
           mul_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            mul_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             mul_transaction1.rs1_ready = 1'b1;
           end
           mul_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            mul_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             mul_transaction1.rs2_ready = 1'b1;
           end
           mul_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2008,11 +2291,17 @@ import rv32i_types::*;
 
           mul_transaction1.valid           = 1'b1;
           mul_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            mul_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             mul_transaction1.rs1_ready = 1'b1;
           end
           mul_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            mul_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             mul_transaction1.rs2_ready = 1'b1;
           end
           mul_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2035,11 +2324,17 @@ import rv32i_types::*;
 
           mul_transaction1.valid           = 1'b1;
           mul_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            mul_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             mul_transaction1.rs1_ready = 1'b1;
           end
           mul_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            mul_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             mul_transaction1.rs2_ready = 1'b1;
           end
           mul_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2062,11 +2357,17 @@ import rv32i_types::*;
 
           mul_transaction1.valid           = 1'b1;
           mul_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            mul_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             mul_transaction1.rs1_ready = 1'b1;
           end
           mul_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            mul_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             mul_transaction1.rs2_ready = 1'b1;
           end
           mul_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2089,11 +2390,17 @@ import rv32i_types::*;
 
           div_transaction1.valid           = 1'b1;
           div_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            div_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             div_transaction1.rs1_ready = 1'b1;
           end
           div_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            div_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             div_transaction1.rs2_ready = 1'b1;
           end
           div_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2116,11 +2423,17 @@ import rv32i_types::*;
 
           div_transaction1.valid           = 1'b1;
           div_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            div_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             div_transaction1.rs1_ready = 1'b1;
           end
           div_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            div_transaction1.rs2_ready = 1'b1;
+          end
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             div_transaction1.rs2_ready = 1'b1;
           end
           div_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2143,11 +2456,17 @@ import rv32i_types::*;
 
           div_transaction1.valid           = 1'b1;
           div_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            div_transaction1.rs1_ready = 1'b1;
+          end
+          if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             div_transaction1.rs1_ready = 1'b1;
           end
           div_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            div_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             div_transaction1.rs2_ready = 1'b1;
           end
           div_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2170,11 +2489,17 @@ import rv32i_types::*;
 
           div_transaction1.valid           = 1'b1;
           div_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            div_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             div_transaction1.rs1_ready = 1'b1;
           end
           div_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            div_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             div_transaction1.rs2_ready = 1'b1;
           end
           div_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2206,7 +2531,10 @@ import rv32i_types::*;
       mem_transaction1.mem_base_paddr1  = rn_is_in1.paddr1;
 
       mem_transaction1.rs1_ready        = rn_is_in1.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+      if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+        mem_transaction1.rs1_ready      = 1'b1;
+      end
+      else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
         mem_transaction1.rs1_ready      = 1'b1;
       end
       
@@ -2214,7 +2542,10 @@ import rv32i_types::*;
       mem_transaction1.paddr2_exists    = 1'b1;
 
       mem_transaction1.rs2_ready        = rn_is_in1.paddr2_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+      if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+        mem_transaction1.rs2_ready      = 1'b1;
+      end
+      else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
         mem_transaction1.rs2_ready      = 1'b1;
       end
 
@@ -2244,7 +2575,10 @@ import rv32i_types::*;
       mem_transaction1.mem_base_paddr1  = rn_is_in1.paddr1;
 
       mem_transaction1.rs1_ready        = rn_is_in1.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+      if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+        mem_transaction1.rs1_ready      = 1'b1;
+      end
+      else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
         mem_transaction1.rs1_ready      = 1'b1;
       end
       
@@ -2291,7 +2625,10 @@ import rv32i_types::*;
     else if(jalr_operation1) begin
       br_cmp_transaction1.valid           = 1'b1;
       br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-      if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+      if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+        br_cmp_transaction1.rs1_ready = 1'b1;
+      end
+      else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
         br_cmp_transaction1.rs1_ready = 1'b1;
       end
       br_cmp_transaction1.rs2_ready       = 1'b1;
@@ -2318,11 +2655,17 @@ import rv32i_types::*;
         beq: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2349,11 +2692,17 @@ import rv32i_types::*;
         bne: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2380,11 +2729,17 @@ import rv32i_types::*;
         blt: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2411,11 +2766,17 @@ import rv32i_types::*;
         bge: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2442,11 +2803,17 @@ import rv32i_types::*;
         bltu: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;
@@ -2473,11 +2840,17 @@ import rv32i_types::*;
         bgeu: begin
           br_cmp_transaction1.valid           = 1'b1;
           br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr1) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin
+            br_cmp_transaction1.rs1_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr1) begin
             br_cmp_transaction1.rs1_ready = 1'b1;
           end
           br_cmp_transaction1.rs2_ready       = rn_is_in1.paddr2_ready;
-          if(wb_rn_status && wb_rn_paddr == rn_is_in1.paddr2) begin
+          if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr2) begin
+            br_cmp_transaction1.rs2_ready = 1'b1;
+          end
+          else if(wb_rn_status0 && wb_rn_paddr0 == rn_is_in1.paddr2) begin
             br_cmp_transaction1.rs2_ready = 1'b1;
           end
           br_cmp_transaction1.paddr1          = rn_is_in1.paddr1;

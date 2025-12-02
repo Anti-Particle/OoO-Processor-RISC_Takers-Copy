@@ -15,9 +15,13 @@ import rv32i_types::*;
     input  logic             clk,
     input  logic             rst,
 
-    input logic [ADDR_WIDTH-1:0] index,
-    input logic index_enable,
-    input logic [WIDTH-1:0] index_data,
+    input logic [ADDR_WIDTH-1:0] index0,
+    input logic index_enable0,
+    input logic [WIDTH-1:0] index_data0,
+
+    input logic [ADDR_WIDTH-1:0] index1,
+    input logic index_enable1,
+    input logic [WIDTH-1:0] index_data1,
 
     input  logic             we0,
     input  logic [WIDTH-1:0] wdata0,
@@ -84,9 +88,14 @@ always_comb begin
     if (we1 && !full && !almost_full && !comm_branch_taken) begin
         queue_next[wptr_plus[ADDR_WIDTH-1:0]] = wdata1;
     end
-    if(index_enable && !comm_branch_taken) begin
-        queue_next[index] = queue_next[index] | index_data;
-        queue_next[index][370] = wb_branch_taken;       // Hardcoded for now
+    if(index_enable0 && !comm_branch_taken) begin
+        queue_next[index0] = queue_next[index0] | index_data0;
+        queue_next[index0][370] = wb_branch_taken;       // Hardcoded for now
+    end
+
+    if(index_enable1 && !comm_branch_taken) begin
+        queue_next[index1] = queue_next[index1] | index_data1;
+        // queue_next[index0][370] = wb_branch_taken;     cannot be a branch instruction
     end
 
     if(re0 && !comm_branch_taken) begin

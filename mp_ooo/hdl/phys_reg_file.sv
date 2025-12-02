@@ -8,9 +8,12 @@ import rv32i_types::*;
     input logic rst, clk,
     input logic [$clog2(FILE_SIZE)-1:0] paddr1[NUM_EXEC_UNITS], paddr2[NUM_EXEC_UNITS],                // comes from resevoir queues
     output logic [31:0] pdata1[NUM_EXEC_UNITS], pdata2[NUM_EXEC_UNITS],                                // goes to execute
-    input logic we,                                                                                    // writet to regfile
-    input   logic [$clog2(FILE_SIZE)-1:0] waddr,
-    input logic [31:0] wdata
+    input logic we0,                                                                                    // writet to regfile
+    input   logic [$clog2(FILE_SIZE)-1:0] waddr0,
+    input logic [31:0] wdata0,
+    input logic we1,                                                                                    // writet to regfile
+    input   logic [$clog2(FILE_SIZE)-1:0] waddr1,
+    input logic [31:0] wdata1
 );
 
 logic [31:0] data[FILE_SIZE];
@@ -40,7 +43,12 @@ always_ff @(posedge clk) begin
         end
     end
     else begin
-        if (we) data[waddr] <= wdata;
+        if (we0) begin
+            data[waddr0] <= wdata0;
+        end
+        if (we1) begin
+            data[waddr1] <= wdata1;
+        end
     end
 end
 

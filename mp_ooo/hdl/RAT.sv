@@ -6,11 +6,13 @@ import centralized_params::*;
     parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we0, rename_we1, wb_we,
+    input logic rst, clk, rename_we0, rename_we1, wb_we0, wb_we1,
     output logic pr1_r0, pr2_r0,
     output logic pr1_r1, pr2_r1,
-    input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
-    input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
+    input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s0,
+    input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s0,
+    input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s1,
+    input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s1,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s0, rs2_s0, rd_s0,  // comes from rename
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s1, rs2_s1, rd_s1,
     input logic [$clog2(NUM_P_REG)-1:0] prd_s0,          // comes from rename
@@ -201,11 +203,20 @@ always_ff @(posedge clk) begin
             paddr[rd_s1] <= prd_s1;
         end
         // If writeback architectural address's correspoding physical address hasn't changed
-        if (wb_we && !comm_branch_taken) begin
-            if (paddr[wb_rd_s] == wb_prd_s) begin
+        if (wb_we0 && !comm_branch_taken) begin
+            if (paddr[wb_rd_s0] == wb_prd_s0) begin
                 // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
-                if((!rename_we0 || (rename_we0 && wb_rd_s != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s != rd_s1))) begin
-                    ready[wb_rd_s] <= 1'b1;
+                if((!rename_we0 || (rename_we0 && wb_rd_s0 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s0 != rd_s1))) begin
+                    ready[wb_rd_s0] <= 1'b1;
+                end
+            end
+        end
+
+        if (wb_we1 && !comm_branch_taken) begin
+            if (paddr[wb_rd_s1] == wb_prd_s1) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s1 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s1 != rd_s1))) begin
+                    ready[wb_rd_s1] <= 1'b1;
                 end
             end
         end

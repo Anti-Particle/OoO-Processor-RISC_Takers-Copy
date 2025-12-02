@@ -33,8 +33,10 @@ import centralized_params::*;
     output rob_type rob_wdata1,       // To ROB
     input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index0,
     input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index1,
-    input logic ex_wb_status,
-    input logic [PADDR_WIDTH-1:0] ex_wb_paddr
+    input logic ex_wb_status0,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr0,
+    input logic ex_wb_status1,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr1
 );
 
 always_comb begin
@@ -94,14 +96,20 @@ always_comb begin
                 rename_reg0.paddr1_ready = 1'b1;
             end
             // forwarding logic
-            else if(ex_wb_status && ex_wb_paddr == pr1_s0) begin
+            else if(ex_wb_status0 && ex_wb_paddr0 == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
+            end
+            else if(ex_wb_status1 && ex_wb_paddr1 == pr1_s0) begin
                 rename_reg0.paddr1_ready = 1'b1;
             end
             rename_reg0.paddr2_ready = pr2_r0;
             if (decode_reg0.opcode == op_lui || decode_reg0.opcode == op_auipc) begin
                 rename_reg0.paddr2_ready = 1'b1;
             end
-            else if(ex_wb_status && ex_wb_paddr == pr2_s0) begin
+            else if(ex_wb_status0 && ex_wb_paddr0 == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status1 && ex_wb_paddr1 == pr2_s0) begin
                 rename_reg0.paddr2_ready = 1'b1;
             end
 
@@ -169,7 +177,10 @@ always_comb begin
                         rename_reg1.paddr1_ready = 1'b1;
                     end
                     // forwarding logic
-                    else if(ex_wb_status && ex_wb_paddr == rename_reg1.paddr1) begin
+                    else if(ex_wb_status0 && ex_wb_paddr0 == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                    else if(ex_wb_status1 && ex_wb_paddr1 == rename_reg1.paddr1) begin
                         rename_reg1.paddr1_ready = 1'b1;
                     end
                 end
@@ -184,7 +195,10 @@ always_comb begin
                     if (decode_reg1.opcode == op_lui || decode_reg1.opcode == op_auipc) begin
                         rename_reg1.paddr2_ready = 1'b1;
                     end
-                    else if(ex_wb_status && ex_wb_paddr == rename_reg1.paddr2) begin
+                    else if(ex_wb_status0 && ex_wb_paddr0 == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status1 && ex_wb_paddr1 == rename_reg1.paddr2) begin
                         rename_reg1.paddr2_ready = 1'b1;
                     end
                 end
