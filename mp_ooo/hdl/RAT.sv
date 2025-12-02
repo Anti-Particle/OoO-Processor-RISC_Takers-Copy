@@ -204,7 +204,7 @@ always_ff @(posedge clk) begin
         if (wb_we && !comm_branch_taken) begin
             if (paddr[wb_rd_s] == wb_prd_s) begin
                 // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
-                if(!rename_we0 || (rename_we0 && wb_rd_s != rd_s1) || !rename_we1 || (rename_we1 && wb_rd_s != rd_s1)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s != rd_s1))) begin
                     ready[wb_rd_s] <= 1'b1;
                 end
             end
