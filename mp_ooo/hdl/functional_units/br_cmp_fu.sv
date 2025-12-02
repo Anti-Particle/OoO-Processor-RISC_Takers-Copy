@@ -82,7 +82,7 @@ import rv32i_types::*;
 
     if(!br1_writeback_busy && !br1_rsqueue_empty) begin
       for(integer unsigned i = BR1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!br1_can_pop && br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
+        if(br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
           br1_can_pop      = 1'b1;
           br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i-1); 
         end

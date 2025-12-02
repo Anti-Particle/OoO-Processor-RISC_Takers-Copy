@@ -10,11 +10,14 @@ import centralized_params::*;
     input  logic             clk,
     input  logic             rst,
 
-    input  logic             we,
-    input  logic [WIDTH-1:0] wdata,
+    input  logic             we0,
+    input  logic [WIDTH-1:0] wdata0,
+    input  logic             we1,
+    input  logic [WIDTH-1:0] wdata1,
     input  logic             re,
     output logic [WIDTH-1:0] rdata,
     output logic             full,
+    output logic             almost_full,
     output logic             empty,
 
     input  logic [5:0]       paddr_index,
@@ -31,6 +34,9 @@ logic [WIDTH-1 : 0] queue[DEPTH];
 
 mem_transaction_t queue_debug_data_type[DEPTH];
 
+logic [ADDR_WIDTH:0] wptr_plus;
+assign wptr_plus = wptr + 1'b1;
+
 always_comb begin
   for(integer unsigned i = 0; i < DEPTH; i++)
     queue_debug_data_type[i] = queue[i];
@@ -39,8 +45,11 @@ end
 always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
-    if(we && !full) begin
-        wptr_next = wptr + 1'b1;
+    if(we0 && !full) begin
+        wptr_next = wptr_next + 1'b1;
+    end
+    if(we1 && !full && !almost_full) begin
+        wptr_next = wptr_next + 1'b1;
     end
     if(re && (wptr != rptr)) begin
         rptr_next = rptr + 1'b1;
@@ -59,8 +68,14 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full && !comm_branch_taken) begin
-        queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
+    if (we0 && !full && !comm_branch_taken) begin
+        queue[wptr[ADDR_WIDTH-1:0]] <= wdata0;
+    end
+    if(we1 && we0 && !full && !almost_full && !comm_branch_taken) begin
+        queue[wptr_plus[ADDR_WIDTH-1:0]] <= wdata1;
+    end
+    else if(we1 && !we0 && !full && !almost_full && !comm_branch_taken) begin
+        queue[wptr[ADDR_WIDTH-1:0]] <= wdata1;
     end
     if(index_enable && !comm_branch_taken) begin
       for(integer unsigned i = 0; i < DEPTH; i++) begin
@@ -77,6 +92,7 @@ end
 
 assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
 assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (comm_branch_taken ? 1'b1 :(wptr == rptr));
 
 endmodule

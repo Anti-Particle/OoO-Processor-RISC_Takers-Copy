@@ -55,7 +55,7 @@ import centralized_params::*;
   logic [PADDR_WIDTH-1:0] rrat_data[32];
 
   // Instruction Queue signals
-  i_queue_t i_queue_input0, i_queue_input1, i_queue_output;
+  i_queue_t i_queue_input0, i_queue_input1, i_queue_output0, i_queue_output1;
   logic instruction_queue_empty;
   logic instr0_valid, instr1_valid;
 
@@ -63,8 +63,10 @@ import centralized_params::*;
   logic [63:0] decode_instr;
 
   // Stage registers
-  id_rn_t id_rn_reg, id_rn_reg_next;
-  rn_is_t rn_is_reg, rn_is_reg_next; // From Rename to Isuue
+  id_rn_t id_rn_reg0, id_rn_reg_next0;
+  id_rn_t id_rn_reg1, id_rn_reg_next1;
+  rn_is_t rn_is_reg0, rn_is_reg_next0; // From Rename to Isuue
+  rn_is_t rn_is_reg1, rn_is_reg_next1;
   //Issue -> Queues -> Exec pulls from Queues, no Pipeline Reg
   ex_wb_t ex_wb_reg, ex_wb_reg_next;
 
@@ -74,16 +76,23 @@ import centralized_params::*;
   logic issue_stall;
   logic rob_rn_stall;
   logic decode_stall;
-  assign decode_stall = instruction_queue_empty || issue_stall;
   logic fl_rn_stall;  // Free list is empty
   logic stall_branch, stall_div, stall_alu, stall_mem, stall_mul; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
-  logic rn_rob_status;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
-  rob_type rn_rob_input;  // Output from rename, struct with necessary fields set
+  logic rn_rob_status0;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
+  rob_type rn_rob_input0;  // Output from rename, struct with necessary fields set
+  logic rn_rob_status1;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
+  rob_type rn_rob_input1;  // Output from rename, struct with necessary fields set
 
-  logic fl_rn_valid;  // Input into free list, set when trying to pop value from free list
-  logic [PADDR_WIDTH-1:0] fl_rn_paddr;  // output from free list, paddr for rename to use
+  logic rob_almost_full;
+
+  logic div1_rsqueue_actually_empty;
+
+  logic fl_rn_valid0;  // Input into free list, set when trying to pop value from free list
+  logic fl_rn_valid1;
+  logic [PADDR_WIDTH-1:0] fl_rn_paddr0;  // output from free list, paddr for rename to use
+  logic [PADDR_WIDTH-1:0] fl_rn_paddr1;
   
   // Writeback signals
   logic [ROB_ADDR_WIDTH-1:0] wb_rob_index;
@@ -92,7 +101,8 @@ import centralized_params::*;
   logic [31:0] wb_rn_data;
 
   // WB/ROB signals
-  logic [ROB_ADDR_WIDTH-1:0] rn_rob_index;    // Index used in ROB, need to send propagate from rename down for later use
+  logic [ROB_ADDR_WIDTH-1:0] rn_rob_index0;    // Index used in ROB, need to send propagate from rename down for later use
+  logic [ROB_ADDR_WIDTH-1:0] rn_rob_index1;    // Index used in ROB, need to send propagate from rename down for later use
   logic commit_rob_status0;  // Use comb logic to determine if should be high (look at head data)
   logic commit_rob_status1;
   rob_type commit_rob_output0;  // Head of ROB
@@ -116,6 +126,8 @@ import centralized_params::*;
   logic [PADDR_WIDTH-1:0] rrat_fl_paddr1;
   logic found_cbt_reg;
 
+  logic fl_almost_empty;
+
   assign inst_wmask = '0;  // Not writing to cache
   assign inst_wdata = '0;  // Not writing to cache
 
@@ -123,43 +135,58 @@ import centralized_params::*;
 
   // Reservation Stations wires for Issue
   // ALU1
-  logic                                    alu1_rsqueue_we;
-  logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_wdata;
+  logic                                    alu1_rsqueue_we0;
+  logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_wdata0;
+  logic                                    alu1_rsqueue_we1;
+  logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_wdata1;
   logic                                    alu1_rsqueue_re;
   logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] alu1_rsqueue_read_index;
   logic [ALU1_RES_Q_WIDTH-1:0]             alu1_rsqueue_rdata;
   logic                                    alu1_rsqueue_full;
+  logic                                    alu1_rsqueue_almost_full;
   logic                                    alu1_rsqueue_empty;
   // MUL1
-  logic                         mul1_rsqueue_we;
-  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata;
+  logic                         mul1_rsqueue_we0;
+  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata0;
+  logic                         mul1_rsqueue_we1;
+  logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_wdata1;
   logic                         mul1_rsqueue_re;
   logic [$clog2(MUL1_RES_Q_DEPTH) - 1 : 0] mul1_rsqueue_read_index;
   logic [MUL1_RES_Q_WIDTH-1:0]  mul1_rsqueue_rdata;
   logic                         mul1_rsqueue_full;
+  logic                         mul1_rsqueue_almost_full;
   logic                         mul1_rsqueue_empty;
   // DIV1
-  logic                         div1_rsqueue_we;
-  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata;
+  logic                         div1_rsqueue_we0;
+  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata0;
+  logic                         div1_rsqueue_we1;
+  logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_wdata1;
   logic                         div1_rsqueue_re;
   logic [$clog2(DIV1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index;
   logic [DIV1_RES_Q_WIDTH-1:0]  div1_rsqueue_rdata;
   logic                         div1_rsqueue_full;
+  logic                         div1_rsqueue_almost_full;
   logic                         div1_rsqueue_empty;
   // BR1
-  logic                         br1_rsqueue_we;
-  logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata;
+  logic                         br1_rsqueue_we0;
+  logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata0;
+  logic                         br1_rsqueue_we1;
+  logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_wdata1;
   logic                         br1_rsqueue_re;
   logic [$clog2(BR1_RES_Q_DEPTH) - 1 : 0] br1_rsqueue_read_index;
   logic [BR1_RES_Q_WIDTH-1:0]   br1_rsqueue_rdata;
   logic                         br1_rsqueue_full;
+  logic                         br1_rsqueue_almost_full;
   logic                         br1_rsqueue_empty;
   // MEM1
-  logic                         mem1_rsqueue_we;
-  logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_wdata;
+  logic                         mem1_rsqueue_we0;
+  logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_wdata0;
+  logic                         mem1_rsqueue_we1;
+  logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_wdata1;
   logic                         mem1_rsqueue_re;
   logic [MEM1_RES_Q_WIDTH-1:0]  mem1_rsqueue_rdata;
   logic                         mem1_rsqueue_full;
+  logic                         mem1_rsqueue_almost_full;
   logic                         mem1_rsqueue_empty;
 
   //EXECUTE
@@ -179,9 +206,10 @@ import centralized_params::*;
   logic wb_rn_status;
 
   logic i_queue_stall;
-  assign i_queue_stall = (!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall);
-
+  assign i_queue_stall = (!fl_rn_stall) && (!rob_rn_stall) && (!issue_stall) && (!rob_almost_full);
   // CHECK DMEM_WRITE
+  assign decode_stall = instruction_queue_empty || issue_stall || rob_rn_stall || fl_rn_stall || rob_almost_full || fl_almost_empty;
+
 
   logic  committing_dmem_write;
 
@@ -246,40 +274,61 @@ import centralized_params::*;
   always_ff @(posedge clk) begin
     if (rst) begin
       pc    <= 32'haaaaa000;
-      id_rn_reg <= '0;
+      id_rn_reg0 <= '0;
+      id_rn_reg1 <= '0;
       ex_wb_reg <= '0;
-      rn_is_reg <= '0;
+      rn_is_reg0 <= '0;
+      rn_is_reg1 <= '0;
       order <= '0;
     end
     else if(comm_branch_taken) begin
-      id_rn_reg <= '0;
+      id_rn_reg0 <= '0;
+      id_rn_reg1 <= '0;
       ex_wb_reg <= '0;
-      rn_is_reg <= '0;
+      rn_is_reg0 <= '0;
+      rn_is_reg1 <= '0;
       order <= branch_taken_order;
       pc <= branch_taken_pc;
     end
     else begin
-      if(rob_rn_stall || fl_rn_stall) begin
-        id_rn_reg <= id_rn_reg;
+      if(rob_rn_stall || fl_rn_stall || rob_almost_full || fl_almost_empty) begin
+        id_rn_reg0 <= id_rn_reg0;
       end
       else if(issue_stall) begin
-        id_rn_reg <= id_rn_reg;
+        id_rn_reg0 <= id_rn_reg0;
       end
       else begin
-      id_rn_reg <= id_rn_reg_next;
+      id_rn_reg0 <= id_rn_reg_next0;
+      end
+      if(rob_almost_full || fl_almost_empty || rob_rn_stall || fl_rn_stall ) begin
+        id_rn_reg1 <= id_rn_reg1;
+      end
+      else if(issue_stall) begin
+        id_rn_reg1 <= id_rn_reg1;
+      end
+      else begin
+      id_rn_reg1 <= id_rn_reg_next1;
       end
       ex_wb_reg <= ex_wb_reg_next;
       if(issue_stall) begin
-        rn_is_reg <= rn_is_reg;
-        if(wb_rn_status && wb_rn_paddr == rn_is_reg.paddr1) begin
-          rn_is_reg.paddr1_ready <= 1'b1;
+        rn_is_reg0 <= rn_is_reg0;
+        rn_is_reg1 <= rn_is_reg1;
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg0.paddr1) begin
+          rn_is_reg0.paddr1_ready <= 1'b1;
         end
-        if(wb_rn_status && wb_rn_paddr == rn_is_reg.paddr2) begin
-          rn_is_reg.paddr2_ready <= 1'b1;
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg0.paddr2) begin
+          rn_is_reg0.paddr2_ready <= 1'b1;
+        end
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg1.paddr1) begin
+          rn_is_reg1.paddr1_ready <= 1'b1;
+        end
+        if(wb_rn_status && wb_rn_paddr == rn_is_reg1.paddr2) begin
+          rn_is_reg1.paddr2_ready <= 1'b1;
         end
       end 
       else begin
-      rn_is_reg <= rn_is_reg_next;
+      rn_is_reg0 <= rn_is_reg_next0;
+      rn_is_reg1 <= rn_is_reg_next1;
       end
     if(cache_mem_stall || fetch_stall || !instr0_valid) begin
       pc <= pc;
@@ -328,6 +377,8 @@ import centralized_params::*;
     .comm_branch_taken(comm_branch_taken)
   );
 
+  logic i_queue_almost_empty;
+
   buffer_queue #(.WIDTH($bits(i_queue_t))) instruction_queue(
     .clk(clk),
     .rst(rst),
@@ -335,48 +386,79 @@ import centralized_params::*;
     .wdata0(i_queue_input0),
     .we1(instr1_valid),
     .wdata1(i_queue_input1),
-    .re(i_queue_stall),
-    .rdata(i_queue_output),
+    .re0(i_queue_stall),
+    .re1(i_queue_stall && !i_queue_almost_empty),
+    .rdata0(i_queue_output0),
+    .rdata1(i_queue_output1),
     .full(fetch_stall),
     .almost_full(fetch_almost_full),
     .empty(instruction_queue_empty),
+    .almost_empty(i_queue_almost_empty),
     .comm_branch_taken(comm_branch_taken)
   );
 
   decode decode(
-    .i_queue_output(i_queue_output),
+    .i_queue_output0(i_queue_output0),
+    .i_queue_output1(i_queue_output1),
     .decode_stall(decode_stall),
-    .decode_reg(id_rn_reg_next)
+    .i_queue_almost_empty(i_queue_almost_empty),
+    .decode_reg0(id_rn_reg_next0),
+    .decode_reg1(id_rn_reg_next1)
   );
 
-  logic [4:0] rn_rat_rs1_s, rn_rat_rs2_s;
-  logic [PADDR_WIDTH-1:0] rn_rat_prd_s;
-  logic [4:0] rn_rat_rd_s;
-  logic rn_RAT_we;
-  logic [PADDR_WIDTH-1:0] rn_rat_pr1_s, rn_rat_pr2_s;
-  logic rn_rat_pr1_r, rn_rat_pr2_r;
+  logic [4:0] rn_rat_rs1_s0, rn_rat_rs2_s0;
+  logic [4:0] rn_rat_rs1_s1, rn_rat_rs2_s1;
+  logic [PADDR_WIDTH-1:0] rn_rat_prd_s0;
+  logic [PADDR_WIDTH-1:0] rn_rat_prd_s1;
+  logic [4:0] rn_rat_rd_s0;
+  logic [4:0] rn_rat_rd_s1;
+  logic rn_RAT_we0;
+  logic rn_RAT_we1;
+  logic [PADDR_WIDTH-1:0] rn_rat_pr1_s0, rn_rat_pr2_s0;
+  logic [PADDR_WIDTH-1:0] rn_rat_pr1_s1, rn_rat_pr2_s1;
+  logic rn_rat_pr1_r0, rn_rat_pr2_r0;
+  logic rn_rat_pr1_r1, rn_rat_pr2_r1;
 
 
   rename rename(
-    .decode_reg(id_rn_reg),
-    .free_reg(fl_rn_paddr), // from free list
+    .decode_reg0(id_rn_reg0),
+    .decode_reg1(id_rn_reg1),
+    .free_reg0(fl_rn_paddr0), // from free list
+    .free_reg1(fl_rn_paddr1),
     .rob_rn_stall(rob_rn_stall),  // stall signals
     .fl_rn_stall(fl_rn_stall),
     .issue_stall(issue_stall),
-    .re(fl_rn_valid), // to free list
-    .rs1_s(rn_rat_rs1_s), // to rat
-    .rs2_s(rn_rat_rs2_s), // to rat
-    .rd_s(rn_rat_rd_s),
-    .prd_s(rn_rat_prd_s),
-    .RAT_we(rn_RAT_we), // to rat,
-    .pr1_s(rn_rat_pr1_s), // from rat
-    .pr2_s(rn_rat_pr2_s), // from rat
-    .pr1_r(rn_rat_pr1_r),
-    .pr2_r(rn_rat_pr2_r),
-    .rename_reg(rn_is_reg_next), // to dispatch
-    .rob_wenable(rn_rob_status),        // To ROB
-    .rob_wdata(rn_rob_input),
-    .rn_rob_index(rn_rob_index),
+    .fl_almost_empty(fl_almost_empty),
+    .rob_almost_full(rob_almost_full),
+    .re0(fl_rn_valid0), // to free list
+    .re1(fl_rn_valid1),
+    .rs1_s0(rn_rat_rs1_s0), // to rat
+    .rs2_s0(rn_rat_rs2_s0), // to rat
+    .rd_s0(rn_rat_rd_s0),
+    .prd_s0(rn_rat_prd_s0),
+    .RAT_we0(rn_RAT_we0), // to rat,
+    .pr1_s0(rn_rat_pr1_s0), // from rat
+    .pr2_s0(rn_rat_pr2_s0), // from rat
+    .pr1_r0(rn_rat_pr1_r0),
+    .pr2_r0(rn_rat_pr2_r0),
+
+    .rs1_s1(rn_rat_rs1_s1), // to rat
+    .rs2_s1(rn_rat_rs2_s1), // to rat
+    .rd_s1(rn_rat_rd_s1),
+    .prd_s1(rn_rat_prd_s1),
+    .RAT_we1(rn_RAT_we1), // to rat,
+    .pr1_s1(rn_rat_pr1_s1), // from rat
+    .pr2_s1(rn_rat_pr2_s1), // from rat
+    .pr1_r1(rn_rat_pr1_r1),
+    .pr2_r1(rn_rat_pr2_r1),
+    .rename_reg0(rn_is_reg_next0), // to dispatch
+    .rob_wenable0(rn_rob_status0),        // To ROB
+    .rename_reg1(rn_is_reg_next1), // to dispatch
+    .rob_wenable1(rn_rob_status1),        // To ROB
+    .rob_wdata0(rn_rob_input0),
+    .rob_wdata1(rn_rob_input1),
+    .rn_rob_index0(rn_rob_index0),
+    .rn_rob_index1(rn_rob_index1),
     .ex_wb_status(wb_rn_status),
     .ex_wb_paddr(wb_rn_paddr)
   );
@@ -385,18 +467,27 @@ import centralized_params::*;
   RAT #(.NUM_P_REG(NUM_PHYS_REGS)) RAT (
     .rst(rst),
     .clk(clk),
-    .rename_we(rn_RAT_we),
+    .rename_we0(rn_RAT_we0),
+    .rename_we1(rn_RAT_we1),
     .wb_we(wb_rn_status),
-    .pr1_r(rn_rat_pr1_r),
-    .pr2_r(rn_rat_pr2_r),
+    .pr1_r0(rn_rat_pr1_r0),
+    .pr2_r0(rn_rat_pr2_r0),
+    .pr1_r1(rn_rat_pr1_r1),
+    .pr2_r1(rn_rat_pr2_r1),
     .wb_rd_s(wb_rn_rd),   // should be wb_rn_rd, need to add
     .wb_prd_s(wb_rn_paddr),
-    .rs1_s(rn_rat_rs1_s),
-    .rs2_s(rn_rat_rs2_s),
-    .rd_s(rn_rat_rd_s),
-    .prd_s(rn_rat_prd_s),
-    .pr1_s(rn_rat_pr1_s),
-    .pr2_s(rn_rat_pr2_s),
+    .rs1_s0(rn_rat_rs1_s0),
+    .rs2_s0(rn_rat_rs2_s0),
+    .rd_s0(rn_rat_rd_s0),
+    .prd_s0(rn_rat_prd_s0),
+    .pr1_s0(rn_rat_pr1_s0),
+    .pr2_s0(rn_rat_pr2_s0),
+    .rs1_s1(rn_rat_rs1_s1),
+    .rs2_s1(rn_rat_rs2_s1),
+    .rd_s1(rn_rat_rd_s1),
+    .prd_s1(rn_rat_prd_s1),
+    .pr1_s1(rn_rat_pr1_s1),
+    .pr2_s1(rn_rat_pr2_s1),
     .rrat_data(rrat_data),
     .comm_branch_taken(comm_branch_taken)
   );
@@ -476,27 +567,44 @@ import centralized_params::*;
   //        IN-ORDER ---> OUT_OF_ORDER
   //=========================================================================
   issue issue(
-    .rn_is_in           (rn_is_reg),
+    .rn_is_in0           (rn_is_reg0),
+    .rn_is_in1           (rn_is_reg1),
 
-    .alu1_rsqueue_we    (alu1_rsqueue_we),
-    .alu1_rsqueue_wdata (alu1_rsqueue_wdata),
+    .alu1_rsqueue_we0    (alu1_rsqueue_we0),
+    .alu1_rsqueue_wdata0 (alu1_rsqueue_wdata0),
     .alu1_rsqueue_full  (alu1_rsqueue_full),
+    .alu1_rsqueue_we1    (alu1_rsqueue_we1),
+    .alu1_rsqueue_wdata1 (alu1_rsqueue_wdata1),
+    .alu1_rsqueue_almost_full  (alu1_rsqueue_almost_full),
 
-    .mul1_rsqueue_we    (mul1_rsqueue_we),
-    .mul1_rsqueue_wdata (mul1_rsqueue_wdata),
+    .mul1_rsqueue_we0    (mul1_rsqueue_we0),
+    .mul1_rsqueue_wdata0 (mul1_rsqueue_wdata0),
     .mul1_rsqueue_full  (mul1_rsqueue_full),
 
-    .div1_rsqueue_we    (div1_rsqueue_we),
-    .div1_rsqueue_wdata (div1_rsqueue_wdata),
+    .mul1_rsqueue_we1    (mul1_rsqueue_we1),
+    .mul1_rsqueue_wdata1 (mul1_rsqueue_wdata1),
+    .mul1_rsqueue_almost_full  (mul1_rsqueue_almost_full),
+
+    .div1_rsqueue_we0    (div1_rsqueue_we0),
+    .div1_rsqueue_wdata0 (div1_rsqueue_wdata0),
     .div1_rsqueue_full  (div1_rsqueue_full),
+    .div1_rsqueue_we1    (div1_rsqueue_we1),
+    .div1_rsqueue_wdata1 (div1_rsqueue_wdata1),
+    .div1_rsqueue_almost_full  (div1_rsqueue_almost_full),
 
-    .br1_rsqueue_we     (br1_rsqueue_we),
-    .br1_rsqueue_wdata  (br1_rsqueue_wdata),
+    .br1_rsqueue_we0     (br1_rsqueue_we0),
+    .br1_rsqueue_wdata0  (br1_rsqueue_wdata0),
     .br1_rsqueue_full   (br1_rsqueue_full),
+    .br1_rsqueue_we1     (br1_rsqueue_we1),
+    .br1_rsqueue_wdata1  (br1_rsqueue_wdata1),
+    .br1_rsqueue_almost_full   (br1_rsqueue_almost_full),
 
-    .mem1_rsqueue_we    (mem1_rsqueue_we),
-    .mem1_rsqueue_wdata (mem1_rsqueue_wdata),
+    .mem1_rsqueue_we0    (mem1_rsqueue_we0),
+    .mem1_rsqueue_wdata0 (mem1_rsqueue_wdata0),
     .mem1_rsqueue_full  (mem1_rsqueue_full),
+    .mem1_rsqueue_we1    (mem1_rsqueue_we1),
+    .mem1_rsqueue_wdata1 (mem1_rsqueue_wdata1),
+    .mem1_rsqueue_almost_full  (mem1_rsqueue_almost_full),
 
     .issue_stall        (issue_stall),
     .wb_rn_status(wb_rn_status),
@@ -562,6 +670,7 @@ import centralized_params::*;
     .div1_pdata1(div1_pdata1),
     .div1_pdata2(div1_pdata2),
     .div1_writeback_busy(div1_writeback_busy),
+    .div1_rsqueue_actually_empty(div1_rsqueue_actually_empty),
 
     .div1_paddr1(div1_paddr1),
     .div1_paddr2(div1_paddr2), 
@@ -623,13 +732,16 @@ import centralized_params::*;
     .clk           (clk),
     .rst           (rst),
 
-    .we            (alu1_rsqueue_we), //Issue
-    .wdata         (alu1_rsqueue_wdata),
+    .we0            (alu1_rsqueue_we0), //Issue
+    .wdata0         (alu1_rsqueue_wdata0),
+    .we1            (alu1_rsqueue_we1), //Issue
+    .wdata1         (alu1_rsqueue_wdata1),
     .re            (alu1_rsqueue_re), //Execute
     .read_index    (alu1_rsqueue_read_index),
     .rdata         (alu1_rsqueue_rdata),
 
     .full          (alu1_rsqueue_full), //Issue
+    .almost_full          (alu1_rsqueue_almost_full), //Issue
     .not_ready     (alu1_rsqueue_empty), //Execute
     .empty(),
 
@@ -648,14 +760,17 @@ import centralized_params::*;
     .clk           (clk),
     .rst           (rst),
 
-    .we            (mul1_rsqueue_we),
-    .wdata         (mul1_rsqueue_wdata),
+    .we0            (mul1_rsqueue_we0),
+    .wdata0         (mul1_rsqueue_wdata0),
+    .we1            (mul1_rsqueue_we1),
+    .wdata1         (mul1_rsqueue_wdata1),
     .re            (mul1_rsqueue_re),
     .read_index    (mul1_rsqueue_read_index),
     .rdata         (mul1_rsqueue_rdata),
     .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
     .index_enable  (wb_rn_status), //Writeback - Needs changed
     .full          (mul1_rsqueue_full),
+    .almost_full         (mul1_rsqueue_almost_full),
     .not_ready     (mul1_rsqueue_empty),
     .empty         (),
     .ready_output  (mul1_rsqueue_ready_output),
@@ -670,14 +785,17 @@ import centralized_params::*;
     .clk           (clk),
     .rst           (rst),
 
-    .we            (div1_rsqueue_we),
-    .wdata         (div1_rsqueue_wdata),
+    .we0            (div1_rsqueue_we0),
+    .wdata0         (div1_rsqueue_wdata0),
+    .we1            (div1_rsqueue_we1),
+    .wdata1         (div1_rsqueue_wdata1),
     .re            (div1_rsqueue_re),
     .rdata         (div1_rsqueue_rdata),
     .read_index     (div1_rsqueue_read_index),
     .full          (div1_rsqueue_full),
+    .almost_full          (div1_rsqueue_almost_full),
     .not_ready     (div1_rsqueue_empty),
-    .empty         (),
+    .empty         (div1_rsqueue_actually_empty),
     .ready_output  (div1_rsqueue_ready_output),
     .valid_signals (div1_rsqueue_valid_outputs),
     .paddr_index   (wb_rn_paddr),  //Writeback - Needs changed
@@ -692,12 +810,15 @@ import centralized_params::*;
     .clk           (clk),
     .rst           (rst),
 
-    .we            (br1_rsqueue_we),
-    .wdata         (br1_rsqueue_wdata),
+    .we0            (br1_rsqueue_we0),
+    .wdata0         (br1_rsqueue_wdata0),
+    .we1            (br1_rsqueue_we1),
+    .wdata1         (br1_rsqueue_wdata1),
     .re            (br1_rsqueue_re),
     .read_index     (br1_rsqueue_read_index),
     .rdata         (br1_rsqueue_rdata),
     .full          (br1_rsqueue_full),
+    .almost_full          (br1_rsqueue_almost_full),
     .not_ready     (br1_rsqueue_empty),
     .empty         (),
 
@@ -716,11 +837,14 @@ import centralized_params::*;
     .clk        (clk),
     .rst        (rst),
 
-    .we         (mem1_rsqueue_we),
-    .wdata      (mem1_rsqueue_wdata),
+    .we0         (mem1_rsqueue_we0),
+    .wdata0      (mem1_rsqueue_wdata0),
+    .we1         (mem1_rsqueue_we1),
+    .wdata1      (mem1_rsqueue_wdata1),
     .re         (mem1_rsqueue_re),
     .rdata      (mem1_rsqueue_rdata),
     .full       (mem1_rsqueue_full),
+    .almost_full       (mem1_rsqueue_almost_full),
     .empty      (mem1_rsqueue_empty),
     .paddr_index(wb_rn_paddr),
     .index_enable(wb_rn_status),
@@ -770,7 +894,7 @@ import centralized_params::*;
       commit_rob_status0 = 1'b0;
     end
 
-    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !comm_branch_taken && !commit_store && !commit_rob_output1.br_result && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
+    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !comm_branch_taken && !commit_store && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
       commit_rob_status1 = 1'b1;
     end
     else begin
@@ -786,14 +910,18 @@ import centralized_params::*;
     .index(wb_rob_index),
     .index_enable(wb_rob_status),
     .index_data(wb_rob_data),  // Make localparam based on "status" field within rob_type. Fine for CP2, may need to change based on branch mispredicts in future
-    .we(rn_rob_status),
-    .wdata(rn_rob_input),
-    .wptr_index(rn_rob_index),
+    .we0(rn_rob_status0),
+    .wdata0(rn_rob_input0),
+    .we1(rn_rob_status1),
+    .wdata1(rn_rob_input1),
+    .wptr_index(rn_rob_index0),
+    .wptr_plus_index(rn_rob_index1),
     .re0(commit_rob_status0), // If head of queue is ready to commit ("status" == 1)
     .re1(commit_rob_status1),
     .rdata0(commit_rob_output0),
     .rdata1(commit_rob_output1),
     .full(rob_rn_stall),
+    .almost_full(rob_almost_full),
     .wb_branch_taken(wb_branch_taken),
     .comm_branch_taken(comm_branch_taken),
     // ROB full = cannot allocate, stall rename
@@ -844,9 +972,12 @@ rrat_regfile rrat(
     .we1(rrat_fl_valid1),
     .wdata0(rrat_fl_paddr0),
     .wdata1(rrat_fl_paddr1),
-    .re(fl_rn_valid),
-    .rdata(fl_rn_paddr),
+    .re0(fl_rn_valid0),
+    .rdata0(fl_rn_paddr0),
+    .re1(fl_rn_valid1),
+    .rdata1(fl_rn_paddr1),
     .empty(fl_rn_stall),
+    .almost_empty(fl_almost_empty),
     .comm_branch_taken(comm_branch_taken),
     .full(fl_full),
     .almost_full(fl_almost_full)

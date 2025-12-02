@@ -9,13 +9,16 @@ import rv32i_types::*;
     input  logic                clk, 
     input  logic                rst,
     
-    input  logic                we,
+    input  logic                we0,
+    input  logic                we1,
     input  logic                re,
-    input  logic [WIDTH-1:0]    wdata,
+    input  logic [WIDTH-1:0]    wdata0,
+    input  logic [WIDTH-1:0]    wdata1,
     input  logic [ADDR_WIDTH-1:0] read_index,
     output logic [WIDTH-1:0]    rdata,
     
     output logic                full,
+    output logic                almost_full,
     output logic                not_ready,
     output logic                empty,
 
@@ -31,7 +34,8 @@ import rv32i_types::*;
 logic v[DEPTH];
 logic [WIDTH-1:0] data[DEPTH];
 logic[1:0] ready[DEPTH];
-integer w_i;
+integer w_i0;
+integer w_i1;
 integer index_i;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
@@ -53,21 +57,31 @@ always_comb begin
     end
 end
 
+integer free_count;
 // always comb logic to select potential read pointer and potential write pointer (use for loop)
 always_comb begin
     // w_i logic -> look for valid v == 0
-    w_i = -1;
+    free_count = 0;
+    w_i0 = -1;
+    w_i1 = -1;
     full = '0;
+    almost_full = '0;
     if(!comm_branch_taken) begin
         for(integer i = 0; i < DEPTH; i++) begin
             if(v[i] == 1'b0) begin
-                w_i = i;
-                break;
-            end
-            else if(i == DEPTH - 1) begin
-                full = 1'b1;
+                free_count = free_count + 1;
+                if(free_count == 1) begin
+                    w_i0 = i;
+                end
+                else if(free_count == 2) begin
+                    w_i1 = i;
+                end
             end
         end
+
+        full         = (free_count == 0);
+        almost_full  = (free_count <= 1);
+
     end
 
     // Indexing logic, look for valid register where paddr matches paddr_index
@@ -132,6 +146,7 @@ always_ff @(posedge clk) begin
 
             v[read_index] <= '0;
             ready[read_index] <= '0;
+            data[read_index] <= '0;
             
                 // for(integer unsigned i = 0; i < DEPTH; i++) begin
                 //     if(i >= int_read_index) begin
@@ -162,16 +177,30 @@ always_ff @(posedge clk) begin
             rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
-        if(we && !comm_branch_taken) begin
-            if (w_i != -1) begin
-                v[w_i] <= wdata[WIDTH-1];   // valid
-                data[w_i] <= wdata;
-                ready[w_i][0] <= wdata[WIDTH-2];    // paddr1
-                if(wdata[WIDTH-10]) begin       // if paddr2_exists
-                ready[w_i][1] <= wdata[WIDTH-3];    // paddr2
+        if(we0 && !comm_branch_taken && !almost_full && !full) begin
+            if (w_i0 != -1) begin
+                v[w_i0] <= wdata0[WIDTH-1];   // valid
+                data[w_i0] <= wdata0;
+                ready[w_i0][0] <= wdata0[WIDTH-2];    // paddr1
+                if(wdata0[WIDTH-10]) begin       // if paddr2_exists
+                ready[w_i0][1] <= wdata0[WIDTH-3];    // paddr2
                 end
                 else begin
-                    ready[w_i][1] <= 1'b1;  // else imm
+                    ready[w_i0][1] <= 1'b1;  // else imm
+                end
+            end
+        end
+
+        if(we1 && !comm_branch_taken && !almost_full) begin
+            if (w_i1 != -1) begin
+                v[w_i1] <= wdata1[WIDTH-1];   // valid
+                data[w_i1] <= wdata1;
+                ready[w_i1][0] <= wdata1[WIDTH-2];    // paddr1
+                if(wdata1[WIDTH-10]) begin       // if paddr2_exists
+                ready[w_i1][1] <= wdata1[WIDTH-3];    // paddr2
+                end
+                else begin
+                    ready[w_i1][1] <= 1'b1;  // else imm
                 end
             end
         end

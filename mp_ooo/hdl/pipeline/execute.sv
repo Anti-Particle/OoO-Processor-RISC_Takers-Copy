@@ -35,6 +35,7 @@ import rv32i_types::*;
   output logic [$clog2(DIV1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index,
   input  div_transaction_t                        div1_rsqueue_rdata,
   input  logic                                    div1_rsqueue_empty,
+  input logic div1_rsqueue_actually_empty,
 
   input  logic [1:0]                              div1_rsqueue_ready_input  [DIV1_RES_Q_DEPTH],
   input  logic                                    div1_rsqueue_valid_inputs [DIV1_RES_Q_DEPTH],

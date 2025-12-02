@@ -14,11 +14,14 @@ import centralized_params::*;
     input  logic [WIDTH-1:0] wdata0,
     input  logic             we1,
     input  logic [WIDTH-1:0] wdata1,
-    input  logic             re,
-    output logic [WIDTH-1:0] rdata,
+    input  logic             re0,
+    output logic [WIDTH-1:0] rdata0,
+    input  logic             re1,
+    output logic [WIDTH-1:0] rdata1,
     output logic             full,
     output logic             empty,
     output logic            almost_full,
+    output logic             almost_empty,
     input logic comm_branch_taken
 );
 
@@ -31,6 +34,9 @@ logic [WIDTH-1 : 0] queue[DEPTH];
 logic [ADDR_WIDTH:0] wptr_plus;
 assign wptr_plus = wptr + 1'b1;
 
+logic [ADDR_WIDTH:0] rptr_plus;
+assign rptr_plus = rptr + 1'b1;
+
 always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
@@ -40,8 +46,11 @@ always_comb begin
     if(we1 && !full && !almost_full) begin
         wptr_next = wptr_next + 1'b1;
     end
-    if(re && (wptr != rptr)) begin
-        rptr_next = rptr + 1'b1;
+    if(re0 && (wptr != rptr)) begin
+        rptr_next = rptr_next + 1'b1;
+    end
+    if(re1 && wptr != rptr && !almost_empty) begin
+        rptr_next = rptr_next + 1'b1;
     end
 end
 
@@ -104,9 +113,14 @@ always_ff @ (posedge clk) begin
     end
 end
 
-assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+logic [ADDR_WIDTH:0] diff;
+assign diff = wptr - rptr;
+
+assign rdata0 = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (comm_branch_taken ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
 assign full  = (comm_branch_taken ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (comm_branch_taken ? '0 : (wptr == rptr));
+assign almost_empty = (diff == '0);
 
 endmodule

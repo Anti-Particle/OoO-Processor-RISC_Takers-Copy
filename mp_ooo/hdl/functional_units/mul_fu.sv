@@ -116,7 +116,7 @@ import rv32i_types::*;
 
     if(!mul1_writeback_busy && !mul1_rsqueue_empty && mul1_finished) begin
       for(integer unsigned i = MUL1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!mul1_can_pop && mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
+        if(mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
           mul1_can_pop      = 1'b1;
           mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i-1); 
         end

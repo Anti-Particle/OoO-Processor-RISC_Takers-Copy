@@ -6,13 +6,17 @@ import centralized_params::*;
     parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we, wb_we,
-    output logic pr1_r, pr2_r,
+    input logic rst, clk, rename_we0, rename_we1, wb_we,
+    output logic pr1_r0, pr2_r0,
+    output logic pr1_r1, pr2_r1,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s,
-    input logic [$clog2(NUM_A_REG)-1:0] rs1_s, rs2_s, rd_s,  // comes from rename
-    input logic [$clog2(NUM_P_REG)-1:0] prd_s,          // comes from rename
-    output logic [$clog2(NUM_P_REG)-1:0] pr1_s, pr2_s,   // To rename
+    input logic [$clog2(NUM_A_REG)-1:0] rs1_s0, rs2_s0, rd_s0,  // comes from rename
+    input logic [$clog2(NUM_A_REG)-1:0] rs1_s1, rs2_s1, rd_s1,
+    input logic [$clog2(NUM_P_REG)-1:0] prd_s0,          // comes from rename
+    input logic [$clog2(NUM_P_REG)-1:0] prd_s1,
+    output logic [$clog2(NUM_P_REG)-1:0] pr1_s0, pr2_s0,   // To rename
+    output logic [$clog2(NUM_P_REG)-1:0] pr1_s1, pr2_s1,
     input logic [PADDR_WIDTH-1:0] rrat_data[32],
     input logic comm_branch_taken
 );
@@ -53,28 +57,53 @@ integer i;
 always_comb begin
     // using forwading logic
     if(comm_branch_taken) begin
-        pr1_s = '0;
-        pr1_r = '0;
+        pr1_s0 = '0;
+        pr1_r0 = '0;
     end
-    else if(rs1_s == '0) begin
-        pr1_s = '0;
-        pr1_r = 1'b1;
+    else if(rs1_s0 == '0) begin
+        pr1_s0 = '0;
+        pr1_r0 = 1'b1;
     end
     else begin
-        pr1_s = paddr[rs1_s];
-        pr1_r = ready[rs1_s];
+        pr1_s0 = paddr[rs1_s0];
+        pr1_r0 = ready[rs1_s0];
     end
     if(comm_branch_taken) begin
-        pr2_s = '0;
-        pr2_r = '0;
+        pr2_s0 = '0;
+        pr2_r0 = '0;
     end
-    else if(rs2_s == '0) begin
-        pr2_s = '0;
-        pr2_r = 1'b1;
+    else if(rs2_s0 == '0) begin
+        pr2_s0 = '0;
+        pr2_r0 = 1'b1;
     end
     else begin
-        pr2_s = paddr[rs2_s];
-        pr2_r = ready[rs2_s];
+        pr2_s0 = paddr[rs2_s0];
+        pr2_r0 = ready[rs2_s0];
+    end
+
+    if(comm_branch_taken) begin
+        pr1_s1 = '0;
+        pr1_r1 = '0;
+    end
+    else if(rs1_s1 == '0) begin
+        pr1_s1 = '0;
+        pr1_r1 = 1'b1;
+    end
+    else begin
+        pr1_s1 = paddr[rs1_s1];
+        pr1_r1 = ready[rs1_s1];
+    end
+    if(comm_branch_taken) begin
+        pr2_s1 = '0;
+        pr2_r1 = '0;
+    end
+    else if(rs2_s1 == '0) begin
+        pr2_s1 = '0;
+        pr2_r1 = 1'b1;
+    end
+    else begin
+        pr2_s1 = paddr[rs2_s1];
+        pr2_r1 = ready[rs2_s1];
     end
 end
 
@@ -163,14 +192,19 @@ always_ff @(posedge clk) begin
     end
     else begin
         // Writes destination register and de-asserts ready
-        if (rename_we && !comm_branch_taken) begin
-            ready[rd_s] <= 1'b0;
-            paddr[rd_s] <= prd_s;
+        if (rename_we0 && !comm_branch_taken && !(rename_we1 && rd_s0 == rd_s1)) begin
+            ready[rd_s0] <= 1'b0;
+            paddr[rd_s0] <= prd_s0;
+        end
+        if(rename_we1 && !comm_branch_taken) begin
+            ready[rd_s1] <= 1'b0;
+            paddr[rd_s1] <= prd_s1;
         end
         // If writeback architectural address's correspoding physical address hasn't changed
         if (wb_we && !comm_branch_taken) begin
             if (paddr[wb_rd_s] == wb_prd_s) begin
-                if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if(!rename_we0 || (rename_we0 && wb_rd_s != rd_s1) || !rename_we1 || (rename_we1 && wb_rd_s != rd_s1)) begin
                     ready[wb_rd_s] <= 1'b1;
                 end
             end

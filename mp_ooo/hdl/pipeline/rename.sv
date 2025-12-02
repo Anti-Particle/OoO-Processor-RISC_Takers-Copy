@@ -2,98 +2,211 @@ module rename
 import rv32i_types::*;
 import centralized_params::*;
 (   
-    input id_rn_t decode_reg,   // comes from decode
-    input  logic [PADDR_WIDTH-1:0] free_reg,    // From Free List
+    input id_rn_t decode_reg0,   // comes from decode
+    input id_rn_t decode_reg1,
+    input  logic [PADDR_WIDTH-1:0] free_reg0,    // From Free List
+    input  logic [PADDR_WIDTH-1:0] free_reg1,
     input logic rob_rn_stall,
     input logic fl_rn_stall,
+    input logic fl_almost_empty,
     input logic issue_stall,
-    output logic re,            // To Free List
-    output logic [4:0] rs1_s, rs2_s, // To RAT
-    output logic [4:0] rd_s,
-    output logic [PADDR_WIDTH-1:0] prd_s,        // To RAT
-    output logic RAT_we,                // To RAT
-    input logic [PADDR_WIDTH-1:0] pr1_s, pr2_s,     // From RAT
-    input logic pr1_r, pr2_r,
-    output rn_is_t rename_reg,   // To Dispatch
-    output logic rob_wenable,        // To ROB
-    output rob_type rob_wdata,       // To ROB
-    input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index,
+    output logic re0,            // To Free List
+    output logic re1,
+    output logic [4:0] rs1_s0, rs2_s0, // To RAT
+    output logic [4:0] rs1_s1, rs2_s1,
+    output logic [4:0] rd_s0,
+    output logic [4:0] rd_s1,
+    output logic [PADDR_WIDTH-1:0] prd_s0,        // To RAT
+    output logic [PADDR_WIDTH-1:0] prd_s1,
+    output logic RAT_we0,                // To RAT
+    output logic RAT_we1, 
+    input logic [PADDR_WIDTH-1:0] pr1_s0, pr2_s0,     // From RAT
+    input logic [PADDR_WIDTH-1:0] pr1_s1, pr2_s1,
+    input logic pr1_r0, pr2_r0,
+    input logic pr1_r1, pr2_r1,
+    output rn_is_t rename_reg0,   // To Dispatch
+    output rn_is_t rename_reg1,
+    input logic rob_almost_full,
+    output logic rob_wenable0,        // To ROB
+    output rob_type rob_wdata0,       // To ROB
+    output logic rob_wenable1,        // To ROB
+    output rob_type rob_wdata1,       // To ROB
+    input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index0,
+    input logic [ROB_ADDR_WIDTH - 1:0] rn_rob_index1,
     input logic ex_wb_status,
     input logic [PADDR_WIDTH-1:0] ex_wb_paddr
 );
 
 always_comb begin
-    re = '0;
-    prd_s = '0;
-    rs1_s = '0;
-    rs2_s = '0;
-    rd_s = '0;
-    rename_reg = '0;
-    rob_wenable = '0;
-    rob_wdata = '0;
-    RAT_we = '0;
-    if(!rob_rn_stall && decode_reg.valid && !issue_stall) begin
+    re0 = '0;
+    prd_s0 = '0;
+    rs1_s0 = '0;
+    rs2_s0 = '0;
+    rd_s0 = '0;
+    rename_reg0 = '0;
+    rob_wenable0 = '0;
+    rob_wdata0 = '0;
+    RAT_we0 = '0;
+
+    re1 = '0;
+    prd_s1 = '0;
+    rs1_s1 = '0;
+    rs2_s1 = '0;
+    rd_s1 = '0;
+    rename_reg1 = '0;
+    rob_wenable1 = '0;
+    rob_wdata1 = '0;
+    RAT_we1 = '0;
+
+    if(!rob_rn_stall && decode_reg0.valid && !issue_stall) begin
     // To Free List
         //re = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
         // if could pop off free list
-        if(!fl_rn_stall) begin
+
+        // Instruction 0
+
+        if(!fl_rn_stall && !rob_almost_full && !fl_almost_empty) begin
             // To RAT
-            re = 1'b1;
-            prd_s = free_reg;
-            rename_reg.pdest = free_reg;
-            rename_reg.pdest_ready = 1'b0;      // Not ready until writeback?
+            re0 = 1'b1;
+            prd_s0 = free_reg0;
+            rename_reg0.pdest = free_reg0;
+            rename_reg0.pdest_ready = 1'b0;      // Not ready until writeback?
             //RAT_we = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
-            RAT_we = decode_reg.valid;
-            rs1_s = decode_reg.rs1;
-            rs2_s = decode_reg.rs2;
-            rd_s = decode_reg.rd;
+            RAT_we0 = decode_reg0.valid;
+            rs1_s0 = decode_reg0.rs1;
+            rs2_s0 = decode_reg0.rs2;
+            rd_s0 = decode_reg0.rd;
 
             // To Dispatch
-            rename_reg.valid = decode_reg.valid;
-            rename_reg.opcode = decode_reg.opcode;
-            rename_reg.pc = decode_reg.pc;
-            rename_reg.instr = decode_reg.instr;
-            rename_reg.imm = decode_reg.imm;
-            rename_reg.funct3 = decode_reg.funct3;
-            rename_reg.funct7 = decode_reg.funct7;
-            rename_reg.paddr1 = pr1_s;
-            rename_reg.paddr2 = pr2_s;
+            rename_reg0.valid = decode_reg0.valid;
+            rename_reg0.opcode = decode_reg0.opcode;
+            rename_reg0.pc = decode_reg0.pc;
+            rename_reg0.instr = decode_reg0.instr;
+            rename_reg0.imm = decode_reg0.imm;
+            rename_reg0.funct3 = decode_reg0.funct3;
+            rename_reg0.funct7 = decode_reg0.funct7;
+            rename_reg0.paddr1 = pr1_s0;
+            rename_reg0.paddr2 = pr2_s0;
             
             
-            rename_reg.paddr1_ready = pr1_r;
-            if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
-                rename_reg.paddr1_ready = 1'b1;
+            rename_reg0.paddr1_ready = pr1_r0;
+            if (decode_reg0.opcode == op_lui || decode_reg0.opcode == op_auipc) begin
+                rename_reg0.paddr1_ready = 1'b1;
             end
             // forwarding logic
-            else if(ex_wb_status && ex_wb_paddr == pr1_s) begin
-                rename_reg.paddr1_ready = 1'b1;
+            else if(ex_wb_status && ex_wb_paddr == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
             end
-            rename_reg.paddr2_ready = pr2_r;
-            if (decode_reg.opcode == op_lui || decode_reg.opcode == op_auipc) begin
-                rename_reg.paddr2_ready = 1'b1;
+            rename_reg0.paddr2_ready = pr2_r0;
+            if (decode_reg0.opcode == op_lui || decode_reg0.opcode == op_auipc) begin
+                rename_reg0.paddr2_ready = 1'b1;
             end
-            else if(ex_wb_status && ex_wb_paddr == pr2_s) begin
-                rename_reg.paddr2_ready = 1'b1;
+            else if(ex_wb_status && ex_wb_paddr == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
             end
 
-            rename_reg.rd = decode_reg.rd;
-            rename_reg.rs1 = decode_reg.rs1;
-            rename_reg.rs2 = decode_reg.rs2;
+            rename_reg0.rd = decode_reg0.rd;
+            rename_reg0.rs1 = decode_reg0.rs1;
+            rename_reg0.rs2 = decode_reg0.rs2;
 
-            rename_reg.rob_index = rn_rob_index;
+            rename_reg0.rob_index = rn_rob_index0;
 
-            rename_reg.order = decode_reg.order;
-            rename_reg.pc_next = decode_reg.pc_next;
+            rename_reg0.order = decode_reg0.order;
+            rename_reg0.pc_next = decode_reg0.pc_next;
 
-            rob_wenable = 1'b1;
-            rob_wdata.commit = 1'b0;
-            rob_wdata.index = rn_rob_index;
-            rob_wdata.valid = 1'b1;
-            rob_wdata.opcode = decode_reg.opcode;
-            rob_wdata.pdest = rename_reg.pdest;
-            rob_wdata.rd = decode_reg.rd;
-            rob_wdata.br_pred = 1'b0;       // Maybe set later
-            rob_wdata.br_result = 1'b0; // Maybe set later
+            rob_wenable0 = 1'b1;
+            rob_wdata0.commit = 1'b0;
+            rob_wdata0.index = rn_rob_index0;
+            rob_wdata0.valid = 1'b1;
+            rob_wdata0.opcode = decode_reg0.opcode;
+            rob_wdata0.pdest = rename_reg0.pdest;
+            rob_wdata0.rd = decode_reg0.rd;
+            rob_wdata0.br_pred = 1'b0;       // Maybe set later
+            rob_wdata0.br_result = 1'b0; // Maybe set later
+
+            // Instruction 1 (if fl not almost empty)
+            if(!rob_almost_full && !fl_almost_empty && decode_reg1.valid) begin
+                re1 = 1'b1;
+                prd_s1 = free_reg1;
+                rename_reg1.pdest = free_reg1;
+                rename_reg1.pdest_ready = 1'b0;      // Not ready until writeback?
+                //RAT_we = (decode_reg.opcode != op_br && decode_reg.opcode != op_store) ? decode_reg.valid : 1'b0;
+                RAT_we1 = decode_reg1.valid;
+                rs1_s1 = decode_reg1.rs1;
+                rs2_s1 = decode_reg1.rs2;
+                rd_s1 = decode_reg1.rd;
+
+                // To Dispatch
+                rename_reg1.valid = decode_reg1.valid;
+                rename_reg1.opcode = decode_reg1.opcode;
+                rename_reg1.pc = decode_reg1.pc;
+                rename_reg1.instr = decode_reg1.instr;
+                rename_reg1.imm = decode_reg1.imm;
+                rename_reg1.funct3 = decode_reg1.funct3;
+                rename_reg1.funct7 = decode_reg1.funct7;
+                if(decode_reg1.rs1 == decode_reg0.rd) begin
+                    rename_reg1.paddr1 = rename_reg0.pdest;
+                end
+                else begin
+                    rename_reg1.paddr1 = pr1_s1;
+                end
+                if(decode_reg1.rs2 == decode_reg0.rd) begin
+                    rename_reg1.paddr2 = rename_reg0.pdest;
+                end
+                else begin
+                    rename_reg1.paddr2 = pr2_s1;
+                end
+                
+                if(decode_reg1.rs1 == '0) begin
+                    rename_reg1.paddr1_ready = 1'b1;
+                end
+                else if(decode_reg1.rs1 == decode_reg0.rd) begin
+                    rename_reg1.paddr1_ready = '0;
+                end
+                else begin
+                    rename_reg1.paddr1_ready = pr1_r1;
+                    if (decode_reg1.opcode == op_lui || decode_reg1.opcode == op_auipc) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                    // forwarding logic
+                    else if(ex_wb_status && ex_wb_paddr == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                end
+                if(decode_reg1.rs2 == '0) begin
+                    rename_reg1.paddr2_ready = 1'b1;
+                end
+                else if(decode_reg1.rs2 == decode_reg0.rd) begin
+                    rename_reg1.paddr2_ready = '0;
+                end
+                else begin
+                rename_reg1.paddr2_ready = pr2_r1;
+                    if (decode_reg1.opcode == op_lui || decode_reg1.opcode == op_auipc) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status && ex_wb_paddr == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                end
+                rename_reg1.rd = decode_reg1.rd;
+                rename_reg1.rs1 = decode_reg1.rs1;
+                rename_reg1.rs2 = decode_reg1.rs2;
+
+                rename_reg1.rob_index = rn_rob_index1;
+
+                rename_reg1.order = decode_reg1.order;
+                rename_reg1.pc_next = decode_reg1.pc_next;
+
+                rob_wenable1 = 1'b1;
+                rob_wdata1.commit = 1'b0;
+                rob_wdata1.index = rn_rob_index1;
+                rob_wdata1.valid = 1'b1;
+                rob_wdata1.opcode = decode_reg1.opcode;
+                rob_wdata1.pdest = rename_reg1.pdest;
+                rob_wdata1.rd = decode_reg1.rd;
+                rob_wdata1.br_pred = 1'b0;       // Maybe set later
+                rob_wdata1.br_result = 1'b0; // Maybe set later
+            end
         end
     end
 end
