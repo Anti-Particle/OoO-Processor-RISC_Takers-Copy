@@ -486,7 +486,7 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam DIV1_B_WIDTH     = 33;
     localparam DIV1_WIDTH       = 33;
     localparam DIV1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
-    localparam DIV1_NUM_CYC     = 5; // between 3 and a_width
+    localparam DIV1_NUM_CYC     = 32; // between 3 and a_width
     localparam DIV1_RST_MODE    = 1; // 0 async, 1 sync reset
     localparam DIV1_INP_MODE    = 1; // Registered inputs?
     localparam DIV1_OUT_MODE    = 1; // Registered outputs?
