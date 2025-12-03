@@ -7,6 +7,7 @@ module cache_with_serdes(
   input   logic           inst_read,
   output  logic           inst_resp,
   output  logic   [255:0] inst_line,
+  output  logic   [63:0]  inst_rdata,
   output  logic   [31:0]  inst_addr_latch,
   output  logic           icache_ready,
 
@@ -226,6 +227,7 @@ module cache_with_serdes(
     .ufp_addr  (inst_addr),
     .ufp_read  (inst_read),
     .ufp_line  (inst_line),
+    .ufp_rdata (inst_rdata),
     .ufp_resp  (inst_resp),
     .ufp_raddr (inst_addr_latch),
     .ufp_ready (icache_ready),

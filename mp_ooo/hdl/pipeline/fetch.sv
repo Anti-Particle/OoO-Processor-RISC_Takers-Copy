@@ -4,10 +4,14 @@ import rv32i_types::*;
   input logic clk,
   input logic rst,
   
-  input logic fetch_stall,
+  //input logic fetch_stall,
   input logic [31:0] pc,
+  input logic [31:0] pc_next,
   input logic [63:0] order,
   input logic almost_full,
+
+  input logic [63:0] ufp_rdata,
+  
 
   output i_queue_t i_queue_input0,
   output i_queue_t i_queue_input1,
@@ -21,18 +25,11 @@ import rv32i_types::*;
   output logic [31:0]   ufp_addr,
   output logic          ufp_read,
   input  logic          ufp_resp,
-  input  logic [255:0]  ufp_line,
+//   input  logic [255:0]  ufp_line,
   input  logic [31:0]   inst_addr_latch,
   input  logic          icache_ready,
   output logic          cache_mem_stall
 );
-
-    logic [31:0] pc_next;
-    assign pc_next = pc + 'd4;
-
-    logic [26:0] linebuffer_address;
-    logic [255:0] linebuffer_data;
-    logic linebuffer_valid;
 
     instr_t instruction;
     logic [31:0] imm;
@@ -63,24 +60,14 @@ import rv32i_types::*;
     end
 
     // linebuffer logic
-    always_ff @(posedge clk) begin
-        if(rst || branch_mispredict) begin
-            linebuffer_address <= '0;
-            linebuffer_data <= '0;
-            linebuffer_valid <= '0;
-        end
-        else if(ufp_resp && ufp_addr_hold[5:0] == inst_addr_latch[5:0]) begin
-            linebuffer_address <= ufp_addr_hold[31:5];
-            linebuffer_data <= ufp_line;
-            linebuffer_valid <= 1'b1;
-        end
-    end
 
     // If incoming instruction is a jal, automatically adjust pc to new pc from target
     // No longer branch_mispredict for jal
     always_comb begin
-        ufp_addr = {pc[31:5], 5'b00000};
-        ufp_read = '0;
+        // ufp_addr = {pc[31:5], 5'b00000};
+        ufp_addr = pc_next;
+        // ufp_read = '0;
+        ufp_read = icache_ready;
         i_queue_input0 = '0;
         instr0_valid = '0;
         i_queue_input1 = '0;
@@ -96,13 +83,14 @@ import rv32i_types::*;
             cache_mem_stall = 1'b1;
         end
         else begin
-            if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
-
+            // if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
+            if(ufp_resp && (ufp_addr_hold == inst_addr_latch)) begin
             // First instruction
-                logic [7:0] idx;
-                idx = {pc[4:2], 5'b00000};
-                i_queue_input0.instr = linebuffer_data[idx +: 32];
-                i_queue_input0.pc = pc; // Is this necessary?
+                // logic [7:0] idx;
+                // idx = {pc[4:2], 5'b00000};
+                // i_queue_input0.instr = linebuffer_data[idx +: 32];
+                i_queue_input0.instr = ufp_rdata[31:0];
+                i_queue_input0.pc = pc; 
                 i_queue_input0.pc_next = pc_next;
                 i_queue_input0.order = order;
                 instr0_valid = 1'b1;
@@ -115,12 +103,29 @@ import rv32i_types::*;
                 end
 
                 // Second instruction
-                if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
-                    logic [7:0] idx1;
-                    idx1 = {pc_next[4:2], 5'b00000};
-                    i_queue_input1.instr = linebuffer_data[idx1 +: 32];
-                    i_queue_input1.pc = pc_next; // Is this necessary?
-                    i_queue_input1.pc_next = pc_next + 'd4;
+
+                // if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
+                //     logic [7:0] idx1;
+                //     idx1 = {pc_next[4:2], 5'b00000};
+                //     i_queue_input1.instr = linebuffer_data[idx1 +: 32];
+                //     i_queue_input1.pc = pc_next; // Is this necessary?
+                //     i_queue_input1.pc_next = pc_next + 'd4;
+                //     i_queue_input1.order = order + 1;
+                //     instr1_valid = 1'b1;
+                //     instruction1 = i_queue_input1.instr;
+                //     if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
+                //         jal_detected = 1'b1;
+                //         imm1 = {{12{instruction1[31]}}, instruction1[19:12], instruction1[20], instruction1[30:21], 1'b0};
+                //         jal_imm1 = imm1[20:0];
+                //         jal_new_pc = pc_next + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
+                //     end
+                // end
+
+                // if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
+                    if(ufp_addr_hold[4:0] > 5'd24 && !jal_detected && !almost_full) begin
+                    i_queue_input1.instr = ufp_rdata[63:32];
+                    i_queue_input1.pc = pc + 'd4; 
+                    i_queue_input1.pc_next = i_queue_input1.pc + 'd4;
                     i_queue_input1.order = order + 1;
                     instr1_valid = 1'b1;
                     instruction1 = i_queue_input1.instr;
@@ -133,8 +138,9 @@ import rv32i_types::*;
                 end
                 cache_mem_stall = 1'b0;
             end
-            else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
-                ufp_read = 1'b1;
+            // else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
+            else begin
+                // ufp_read = 1'b1;
                 cache_mem_stall = 1'b1;
             end
         end

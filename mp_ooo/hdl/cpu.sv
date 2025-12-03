@@ -16,6 +16,7 @@ import centralized_params::*;
     input   logic               bmem_rvalid
 );
 
+  logic [63:0] inst_rdata;
   // Fetch signals
 
   logic [31:0] pc;
@@ -257,6 +258,32 @@ import centralized_params::*;
     end
   end
 
+  // always_ff @(posedge clk) begin
+  //   if(rst)
+  //     pc <= 32'haaaaa000;
+  //   else
+  //     pc <= pc_next;
+  // end
+
+  // always_comb begin
+  //   if(rst)
+  //     pc_next = pc;
+  //   else if(branch_mispredict) begin
+  //     pc_next = branch_taken_pc;
+  //   end
+  //   else if(!cache_mem_stall && !fetch_stall && instr0_valid) begin
+  //     if(jal_detected)
+  //       pc_next = jal_new_pc;
+  //     else if(instr1_valid) begin
+  //       pc_next = pc +32'd8;
+  //     end
+  //     else
+  //       pc_next = pc + 32'd4;
+  //   end
+  //   else 
+  //     pc_next = pc;
+  // end
+
   always_ff @(posedge clk) begin
     if(rst) begin
       branch_mispredict <= '0;
@@ -374,15 +401,17 @@ import centralized_params::*;
     //inputs
     .clk(clk),
     .rst(rst),
-    .ufp_line(inst_line),
+    // .ufp_line(inst_line),
     .ufp_resp(inst_resp),
-    .fetch_stall(fetch_stall),
+    //.fetch_stall(fetch_stall),
     .pc(pc),
+    .pc_next(pc_next),
     .order(order),
     .inst_addr_latch(inst_addr_latch),
     .jal_detected(jal_detected),
     .jal_new_pc(jal_new_pc),
     .almost_full(fetch_almost_full),
+    .ufp_rdata(inst_rdata),
     
     // outputs
     .ufp_read(inst_read),
