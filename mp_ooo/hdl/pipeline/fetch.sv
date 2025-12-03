@@ -127,6 +127,7 @@ import rv32i_types::*;
                 // end
 
                 // if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
+
                 if(ufp_addr_hold[4:0] <= 5'd24 && !jal_detected && !almost_full) begin
                   i_queue_input1.instr = ufp_rdata[63:32];
                   i_queue_input1.pc = pc + 'd4; 
@@ -138,11 +139,14 @@ import rv32i_types::*;
                       jal_detected = 1'b1;
                       imm1 = {{12{instruction1[31]}}, instruction1[19:12], instruction1[20], instruction1[30:21], 1'b0};
                       jal_imm1 = imm1[20:0];
-                      jal_new_pc = pc_next + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
+                      jal_new_pc = pc + 32'd4 + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
+
+                      i_queue_input0.pc_next = pc + 32'd4;
                   end
                 end
                 cache_mem_stall = 1'b0;
             end
+
             // else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
             else begin
                 // ufp_read = 1'b1;
