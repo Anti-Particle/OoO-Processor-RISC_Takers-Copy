@@ -26,13 +26,12 @@ import centralized_params::*;
 
   // Inst Cache CPU side signals
   logic   [31:0]  inst_addr;
-  logic   [3:0]   inst_rmask;
-  logic   [3:0]   inst_wmask;
-  logic   [31:0]  inst_rdata;
-  logic   [31:0]  inst_wdata;
+  logic           inst_read;
   logic           inst_resp;
   logic [255:0]   inst_line;
-  logic [31:0] inst_addr_latch;
+  logic [31:0]    inst_addr_latch;
+  logic           icache_ready;
+  logic [31:0]    pc_monitor;
 
   // Data Cache CPU side signals
   logic   [31:0]  dmem_addr;
@@ -131,9 +130,6 @@ import centralized_params::*;
   logic found_cbt_reg;
 
   logic fl_almost_empty;
-
-  assign inst_wmask = '0;  // Not writing to cache
-  assign inst_wdata = '0;  // Not writing to cache
 
   assign dfp_resp = '0;
 
@@ -389,14 +385,16 @@ import centralized_params::*;
     .almost_full(fetch_almost_full),
     
     // outputs
-    .ufp_rmask(inst_rmask),
+    .ufp_read(inst_read),
     .ufp_addr(inst_addr),
     .i_queue_input0(i_queue_input0),
     .instr0_valid(instr0_valid),
     .i_queue_input1(i_queue_input1),
     .instr1_valid(instr1_valid),
     .cache_mem_stall(cache_mem_stall),
-    .branch_mispredict(branch_mispredict)
+    .branch_mispredict(branch_mispredict),
+
+    .icache_ready   (icache_ready)
   );
 
   logic i_queue_almost_empty;

@@ -9,6 +9,45 @@ package cache_types;
     allocate  = 3'b101
   } cache_state;
 
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] addr;
+  } inst_mshr_entry_t;
+
+  typedef enum logic [1:0] {
+    idfp_idle      = 2'b00,
+    idfp_prealloc  = 2'b01,
+    idfp_allocate  = 2'b10
+  } inst_dfp_state;
+
+  typedef enum logic [1:0] {
+    trans_none          = 2'b00,
+    trans_outstanding   = 2'b01,
+    trans_next_line     = 2'b10,
+    trans_stream_buffer = 2'b11
+  } inst_dfp_transaction_type;
+
+  typedef struct packed {
+    logic        valid;
+    logic        already_in_cache;
+    logic [31:0] addr;
+    logic        read;
+    logic        write;
+    logic [31:0] wdata;
+    logic [31:0] arrived_rdata;
+    logic [3:0]  rmask;
+    logic [3:0]  wmask;
+    logic [1:0]  lsq_id;
+  } data_mshr_entry_t;
+
+  typedef enum logic [2:0] {
+    ddfp_idle      = 3'b000,
+    ddfp_prewrite  = 3'b001,
+    ddfp_writeback = 3'b010,
+    ddfp_prealloc  = 3'b011,
+    ddfp_allocate  = 3'b100
+  } data_dfp_state;
+
 endpackage : cache_types
 
 package bram_types;
@@ -417,6 +456,17 @@ typedef enum logic [6:0] {
       logic [4:0]   rd;
       rv32i_opcode  opcode;
     } j_type;
+
+    struct packed {
+      logic         offset_12;
+      logic [30:25] offset_10_5;
+      logic [24:20] rs2;
+      logic [19:15] rs1;
+      logic [14:12] funct3;
+      logic [11:8]  offset_4_1;
+      logic         offset_11;
+      rv32i_opcode  opcode;
+    } b_type;
   } instr_t;
 
   typedef struct packed {

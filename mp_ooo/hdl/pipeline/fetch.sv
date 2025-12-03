@@ -3,24 +3,28 @@ import rv32i_types::*;
 (
   input logic clk,
   input logic rst,
-  input logic [255:0] ufp_line,
-  input logic ufp_resp,
+  
   input logic fetch_stall,
   input logic [31:0] pc,
   input logic [63:0] order,
-  input logic [31:0] inst_addr_latch,
   input logic almost_full,
 
-  output logic [3:0] ufp_rmask,
-  output logic [31:0] ufp_addr,
   output i_queue_t i_queue_input0,
   output i_queue_t i_queue_input1,
   output logic instr0_valid,
   output logic instr1_valid,
-  output logic cache_mem_stall,
+
   input logic branch_mispredict,
   output logic jal_detected,
-  output logic [31:0] jal_new_pc
+  output logic [31:0] jal_new_pc,
+
+  output logic [31:0]   ufp_addr,
+  output logic          ufp_read,
+  input  logic          ufp_resp,
+  input  logic [255:0]  ufp_line,
+  input  logic [31:0]   inst_addr_latch,
+  input  logic          icache_ready,
+  output logic          cache_mem_stall
 );
 
     logic [31:0] pc_next;
@@ -38,6 +42,26 @@ import rv32i_types::*;
     logic [31:0] imm1;
     logic [20:0] jal_imm1;
 
+
+    logic [31:0] ufp_addr_hold;
+    logic        just_requested;
+
+    always_ff @(posedge clk) begin
+        if(rst || branch_mispredict)
+            ufp_addr_hold  <= '0;
+        else if(ufp_read)
+            ufp_addr_hold <= ufp_addr;
+    end
+
+    always_ff @(posedge clk) begin
+        if(rst || branch_mispredict)
+            just_requested <= 1'b0;
+        else if(ufp_resp)
+            just_requested <= 1'b0;
+        else if(ufp_read)
+            just_requested <= 1'b1;
+    end
+
     // linebuffer logic
     always_ff @(posedge clk) begin
         if(rst || branch_mispredict) begin
@@ -45,8 +69,8 @@ import rv32i_types::*;
             linebuffer_data <= '0;
             linebuffer_valid <= '0;
         end
-        else if(ufp_resp && ufp_addr == inst_addr_latch) begin
-            linebuffer_address <= ufp_addr[31:5];
+        else if(ufp_resp && ufp_addr_hold[5:0] == inst_addr_latch[5:0]) begin
+            linebuffer_address <= ufp_addr_hold[31:5];
             linebuffer_data <= ufp_line;
             linebuffer_valid <= 1'b1;
         end
@@ -56,7 +80,7 @@ import rv32i_types::*;
     // No longer branch_mispredict for jal
     always_comb begin
         ufp_addr = {pc[31:5], 5'b00000};
-        ufp_rmask = '0;
+        ufp_read = '0;
         i_queue_input0 = '0;
         instr0_valid = '0;
         i_queue_input1 = '0;
@@ -64,6 +88,8 @@ import rv32i_types::*;
         cache_mem_stall = 1'b1;
         jal_detected = '0;
         jal_new_pc = '0;
+        imm = '0;
+
         if(branch_mispredict) begin
             instr0_valid = '0;
             instr1_valid = '0;
@@ -107,8 +133,8 @@ import rv32i_types::*;
                 end
                 cache_mem_stall = 1'b0;
             end
-            else if (!fetch_stall) begin    // If not stalling, make a cache request
-                ufp_rmask = 4'b1111;
+            else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
+                ufp_read = 1'b1;
                 cache_mem_stall = 1'b1;
             end
         end

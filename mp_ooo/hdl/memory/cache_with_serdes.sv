@@ -4,13 +4,13 @@ module cache_with_serdes(
 
   // instruction cpu side signals
   input   logic   [31:0]  inst_addr,
-  input   logic   [3:0]   inst_rmask,
-  input   logic   [3:0]   inst_wmask,
-  output  logic   [31:0]  inst_rdata,
-  input   logic   [31:0]  inst_wdata,
+  input   logic           inst_read,
   output  logic           inst_resp,
   output  logic   [255:0] inst_line,
   output  logic   [31:0]  inst_addr_latch,
+  output  logic           icache_ready,
+
+  input   logic   [31:0]  pc,
 
   // data cpu side signals
   input   logic   [31:0]  dmem_addr,
@@ -39,6 +39,9 @@ module cache_with_serdes(
   input   logic           branch_mispredict
 );
 
+  logic   [3:0]       inst_rmask;
+  assign  inst_rmask = {4{inst_read}};
+
   logic   [31:0]      dfp_addr;
   logic               dfp_read;
   logic               dfp_write;
@@ -56,6 +59,10 @@ module cache_with_serdes(
   logic               idfp_ready;
   logic               idfp_requesting;
 
+  logic               idfp_ack;
+  logic   [31:0]      idfp_raddr;
+  logic               icache_error;
+
   logic   [31:0]      ddfp_addr;
   logic               ddfp_read;
   logic               ddfp_write;
@@ -65,6 +72,13 @@ module cache_with_serdes(
   logic               ddfp_ready;
   logic               ddfp_requesting;
 
+
+  assign idfp_write = '0;
+  assign idfp_wdata = '0;
+
+  assign idfp_ack = 1'b1;
+
+  logic [31:0] hold_idfp_addr;
 
   enum logic {INST, DATA} cache_priority;
 
@@ -182,6 +196,19 @@ module cache_with_serdes(
   end
 
   always_ff @(posedge clk) begin
+    if(rst)
+      hold_idfp_addr <= '0;
+    else if(icache_busy && dfp_resp)
+      hold_idfp_addr <= '0;
+    else if(idfp_requesting && !ddfp_requesting && !dcache_busy)
+      hold_idfp_addr <= idfp_addr;
+    else if(idfp_requesting && ddfp_requesting) begin
+      if(cache_priority == INST && !dcache_busy)
+        hold_idfp_addr <= idfp_addr;
+    end
+  end
+
+  always_ff @(posedge clk) begin
     if(rst || branch_mispredict)
       cache_priority <= INST;
     else if(dfp_resp)
@@ -192,30 +219,33 @@ module cache_with_serdes(
   end
 
 
-  fsm_cache   inst_cache (
-    .clk(clk),
-    .rst(rst),
+  icache_pipe inst_cache (
+    .clk       (clk),
+    .rst       (rst),
 
-    .ufp_addr(inst_addr),
-    .ufp_rmask(inst_rmask),
-    .ufp_wmask(inst_wmask),
-    .ufp_rdata(inst_rdata),
-    .ufp_wdata(inst_wdata),
-    .ufp_resp(inst_resp),
-    .ufp_line(inst_line),
-    .ufp_addr_latch(inst_addr_latch),
+    .ufp_addr  (inst_addr),
+    .ufp_read  (inst_read),
+    .ufp_line  (inst_line),
+    .ufp_resp  (inst_resp),
+    .ufp_raddr (inst_addr_latch),
+    .ufp_ready (icache_ready),
 
-    .dfp_addr(idfp_addr),
-    .dfp_read(idfp_read),
-    .dfp_write(idfp_write),
-    .dfp_rdata(idfp_rdata),
-    .dfp_wdata(idfp_wdata),
-    .dfp_resp(idfp_resp),
-    .dfp_ready(idfp_ready),
-    .dfp_requesting(idfp_requesting),
-    .is_holding(),
-    .started_holding()
+    .pc_monitor(pc),
+    .branch_mispredict(branch_mispredict),
+
+    .dfp_addr  (idfp_addr),
+    .dfp_read  (idfp_read),
+    .dfp_rdata (idfp_rdata),
+    .dfp_resp  (idfp_resp),
+    //.dfp_raddr (hold_idfp_addr),
+    .dfp_ready (idfp_ready),
+    .dfp_ack   (idfp_ack),
+    
+    .dfp_requesting (idfp_requesting),
+
+    .error (icache_error)
   );
+
   fsm_cache   data_cache (
     .clk(clk),
     .rst(rst),
