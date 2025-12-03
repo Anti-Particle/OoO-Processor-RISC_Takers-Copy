@@ -244,45 +244,45 @@ import centralized_params::*;
     end
   end
 
-  always_comb begin
-    if(rst) begin
-      pc_next = pc;
-    end
-    else begin
-      if(instr1_valid) begin
-        pc_next = pc + 'd8;
-      end
-      else begin
-        pc_next = pc + 'd4;
-      end
-    end
+  // always_comb begin
+  //   if(rst) begin
+  //     pc_next = pc;
+  //   end
+  //   else begin
+  //     if(instr1_valid) begin
+  //       pc_next = pc + 'd8;
+  //     end
+  //     else begin
+  //       pc_next = pc + 'd4;
+  //     end
+  //   end
+  // end
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      pc <= 32'haaaaa000;
+    else
+      pc <= pc_next;
   end
 
-  // always_ff @(posedge clk) begin
-  //   if(rst)
-  //     pc <= 32'haaaaa000;
-  //   else
-  //     pc <= pc_next;
-  // end
-
-  // always_comb begin
-  //   if(rst)
-  //     pc_next = pc;
-  //   else if(branch_mispredict) begin
-  //     pc_next = branch_taken_pc;
-  //   end
-  //   else if(!cache_mem_stall && !fetch_stall && instr0_valid) begin
-  //     if(jal_detected)
-  //       pc_next = jal_new_pc;
-  //     else if(instr1_valid) begin
-  //       pc_next = pc +32'd8;
-  //     end
-  //     else
-  //       pc_next = pc + 32'd4;
-  //   end
-  //   else 
-  //     pc_next = pc;
-  // end
+  always_comb begin
+    if(rst)
+      pc_next = pc;
+    else if(branch_mispredict) begin
+      pc_next = branch_taken_pc;
+    end
+    else if(!cache_mem_stall && !fetch_stall && instr0_valid) begin
+      if(jal_detected)
+        pc_next = jal_new_pc;
+      else if(instr1_valid) begin
+        pc_next = pc +32'd8;
+      end
+      else
+        pc_next = pc + 32'd4;
+    end
+    else 
+      pc_next = pc;
+  end
 
   always_ff @(posedge clk) begin
     if(rst) begin
@@ -305,7 +305,7 @@ import centralized_params::*;
 
   always_ff @(posedge clk) begin
     if (rst) begin
-      pc    <= 32'haaaaa000;
+      //pc    <= 32'haaaaa000;
       id_rn_reg0 <= '0;
       id_rn_reg1 <= '0;
       ex_wb_reg <= '0;
@@ -320,7 +320,7 @@ import centralized_params::*;
       rn_is_reg0 <= '0;
       rn_is_reg1 <= '0;
       order <= branch_taken_order;
-      pc <= branch_taken_pc;
+      //pc <= branch_taken_pc;
     end
     else begin
       if(rob_rn_stall || fl_rn_stall || rob_almost_full || fl_almost_empty) begin
@@ -376,14 +376,14 @@ import centralized_params::*;
       rn_is_reg1 <= rn_is_reg_next1;
       end
     if(cache_mem_stall || fetch_stall || !instr0_valid) begin
-      pc <= pc;
+      //pc <= pc;
     end
       else begin
         if(jal_detected) begin
-          pc <= jal_new_pc;
+          //pc <= jal_new_pc;
         end
         else begin
-          pc <= pc_next;
+          //pc <= pc_next;
         end
         if(instr1_valid) begin
           order <= order + 'd2;
