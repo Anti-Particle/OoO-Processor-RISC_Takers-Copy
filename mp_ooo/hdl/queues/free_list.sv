@@ -22,7 +22,7 @@ import centralized_params::*;
     output logic             empty,
     output logic            almost_full,
     output logic             almost_empty,
-    input logic comm_branch_taken
+    input logic branch_mispredict
 );
 
 // same logic as normal buffer with different reset behavior
@@ -96,7 +96,7 @@ always_ff @ (posedge clk) begin
         queue[30] <= 6'd62;
         queue[31] <= 6'd63;
     end 
-    else if(comm_branch_taken) begin
+    else if(branch_mispredict) begin
         rptr <= rptr;
         wptr[ADDR_WIDTH - 1:0] <= rptr[ADDR_WIDTH-1:0];
         wptr[ADDR_WIDTH] <= !rptr[ADDR_WIDTH];
@@ -105,10 +105,10 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we0 && !full && !comm_branch_taken) begin
+    if (we0 && !full && !branch_mispredict) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata0;
     end
-    if(we1 && !full && !almost_full && !comm_branch_taken) begin
+    if(we1 && !full && !almost_full && !branch_mispredict) begin
         queue[wptr_plus[ADDR_WIDTH-1:0]] <= wdata1;
     end
 end
@@ -116,11 +116,11 @@ end
 logic [ADDR_WIDTH:0] diff;
 assign diff = wptr - rptr;
 
-assign rdata0 = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
-assign rdata1 = (comm_branch_taken ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
-assign full  = (comm_branch_taken ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign empty = (comm_branch_taken ? '0 : (wptr == rptr));
+assign rdata0 = (branch_mispredict ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (branch_mispredict ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
+assign full  = (branch_mispredict ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (branch_mispredict ? '0 : (wptr == rptr));
 assign almost_empty = (diff == '0);
 
 endmodule

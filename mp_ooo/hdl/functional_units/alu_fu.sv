@@ -29,7 +29,7 @@ import rv32i_types::*;
   output ex_wb_t                                  alu1_wb_out0,
   output ex_wb_t                                  alu1_wb_out1,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [ALU1_RES_Q_DEPTH-1:0] alu1_rs1_readys;
@@ -65,7 +65,7 @@ import rv32i_types::*;
   logic alu1_was_busy0;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       alu1_was_busy0 <= 1'b0;
     else if(alu1_writeback_busy)
       alu1_was_busy0 <= 1'b1;
@@ -76,7 +76,7 @@ import rv32i_types::*;
   alu_transaction_t alu1_rsdata_hold0;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       alu1_rsdata_hold0 <= '0;
     else if(alu1_writeback_busy && !alu1_was_busy0)
       alu1_rsdata_hold0 <= alu1_rsqueue_rdata0;

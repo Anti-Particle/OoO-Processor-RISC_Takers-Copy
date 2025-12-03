@@ -18,7 +18,7 @@ import rv32i_types::*;
   output logic instr0_valid,
   output logic instr1_valid,
   output logic cache_mem_stall,
-  input logic comm_branch_taken,
+  input logic branch_mispredict,
   output logic jal_detected,
   output logic [31:0] jal_new_pc
 );
@@ -40,7 +40,7 @@ import rv32i_types::*;
 
     // linebuffer logic
     always_ff @(posedge clk) begin
-        if(rst || comm_branch_taken) begin
+        if(rst || branch_mispredict) begin
             linebuffer_address <= '0;
             linebuffer_data <= '0;
             linebuffer_valid <= '0;
@@ -53,7 +53,7 @@ import rv32i_types::*;
     end
 
     // If incoming instruction is a jal, automatically adjust pc to new pc from target
-    // No longer comm_branch_taken for jal
+    // No longer branch_mispredict for jal
     always_comb begin
         ufp_addr = {pc[31:5], 5'b00000};
         ufp_rmask = '0;
@@ -64,7 +64,7 @@ import rv32i_types::*;
         cache_mem_stall = 1'b1;
         jal_detected = '0;
         jal_new_pc = '0;
-        if(comm_branch_taken) begin
+        if(branch_mispredict) begin
             instr0_valid = '0;
             instr1_valid = '0;
             cache_mem_stall = 1'b1;

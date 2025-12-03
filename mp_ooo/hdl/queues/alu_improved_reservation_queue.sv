@@ -34,7 +34,7 @@ import rv32i_types::*;
     // Need these to be ready one clock cycle earlier
     output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
     output logic                valid_signals[DEPTH],
-    input logic comm_branch_taken
+    input logic branch_mispredict
 );
 
 logic v[DEPTH];
@@ -51,7 +51,7 @@ logic [1:0] set_ready1 [DEPTH];
 
 always_comb begin
     empty = 1'b1;
-    if(!comm_branch_taken) begin
+    if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
             if(v[i] != '0) begin
                 empty = 1'b0;
@@ -69,7 +69,7 @@ always_comb begin
     w_i1 = -1;
     full = '0;
     almost_full = '0;
-    if(!comm_branch_taken) begin
+    if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
             if(v[i] == 1'b0) begin
                 free_count = free_count + 1;
@@ -114,7 +114,7 @@ always_comb begin
     end
 
     //VALID INSTRUCTION INSIDE QUEUE? TO BE USED ALONGSIDE RS1/2_READY IN EXECUTE
-    if(!comm_branch_taken) begin
+    if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
         valid_signals[i] = data[i][WIDTH-1];
         end
@@ -122,7 +122,7 @@ always_comb begin
     else begin
         valid_signals = '{default: '0};
     end
-    if(!comm_branch_taken) begin
+    if(!branch_mispredict) begin
         for(integer unsigned i = 0; i < DEPTH; i++) begin
             ready_output[i] = ready[i];
         end
@@ -137,7 +137,7 @@ assign not_ready = 1'b0;
 always_ff @(posedge clk) begin
     // On reset, assign architectural registers to physical ones in order
     // Zero everything
-    if (rst || comm_branch_taken) begin
+    if (rst || branch_mispredict) begin
         // for (integer i = 0; i < DEPTH; ++i) begin
         //     v[i] <= 1'b0;
         //     data[i] <= '0;
@@ -151,7 +151,7 @@ always_ff @(posedge clk) begin
     end
     else begin
         // potentially pop
-        if(re0 && !comm_branch_taken) begin
+        if(re0 && !branch_mispredict) begin
             rdata0 <= data[read_index0];
             v[read_index0] <= '0;
             ready[read_index0] <= '0;
@@ -160,7 +160,7 @@ always_ff @(posedge clk) begin
         else begin
             rdata0[WIDTH-1:WIDTH-3] <= '0;
         end
-        if(re1 && !comm_branch_taken) begin
+        if(re1 && !branch_mispredict) begin
             rdata1 <= data[read_index1];
             v[read_index1] <= '0;
             ready[read_index1] <= '0;
@@ -170,7 +170,7 @@ always_ff @(posedge clk) begin
             rdata1[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
-        if(we0 && !comm_branch_taken && !almost_full && !full) begin
+        if(we0 && !branch_mispredict && !almost_full && !full) begin
             if (w_i0 != -1) begin
                 v[w_i0] <= wdata0[WIDTH-1];   // valid
                 data[w_i0] <= wdata0;
@@ -184,7 +184,7 @@ always_ff @(posedge clk) begin
             end
         end
 
-        if(we1 && !comm_branch_taken && !almost_full) begin
+        if(we1 && !branch_mispredict && !almost_full) begin
             if (w_i1 != -1) begin
                 v[w_i1] <= wdata1[WIDTH-1];   // valid
                 data[w_i1] <= wdata1;
@@ -199,7 +199,7 @@ always_ff @(posedge clk) begin
         end
 
         // potentially index
-        if(index_enable0 && !comm_branch_taken) begin
+        if(index_enable0 && !branch_mispredict) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready0[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready
@@ -212,7 +212,7 @@ always_ff @(posedge clk) begin
         end
         end
 
-        if(index_enable1 && !comm_branch_taken) begin
+        if(index_enable1 && !branch_mispredict) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready1[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready

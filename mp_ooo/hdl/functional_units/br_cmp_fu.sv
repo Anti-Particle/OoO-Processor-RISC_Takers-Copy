@@ -20,7 +20,7 @@ import rv32i_types::*;
 
   output ex_wb_t                                  br1_wb_out,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [31:0] cmp1_a, cmp1_b;
@@ -54,7 +54,7 @@ import rv32i_types::*;
   logic br1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       br1_was_busy <= 1'b0;
     else if(br1_writeback_busy)
       br1_was_busy <= 1'b1;
@@ -65,7 +65,7 @@ import rv32i_types::*;
   br_cmp_transaction_t br1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       br1_rsdata_hold <= '0;
     else if(br1_writeback_busy && !br1_was_busy)
       br1_rsdata_hold <= br1_rsqueue_rdata;

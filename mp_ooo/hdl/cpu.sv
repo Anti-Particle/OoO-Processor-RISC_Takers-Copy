@@ -112,8 +112,8 @@ import centralized_params::*;
   rob_type commit_rob_output0;  // Head of ROB
   rob_type commit_rob_output1;
 
-  logic found_comm_branch_taken;
-  logic comm_branch_taken;
+  logic found_branch_mispredict;
+  logic branch_mispredict;
   logic [63:0] branch_taken_order;
   logic [31:0] branch_taken_pc;
 
@@ -263,12 +263,12 @@ import centralized_params::*;
 
   always_ff @(posedge clk) begin
     if(rst) begin
-      comm_branch_taken <= '0;
+      branch_mispredict <= '0;
       branch_taken_pc <= '0;
       branch_taken_order <= '0;
     end
     else begin
-      comm_branch_taken <= found_comm_branch_taken;
+      branch_mispredict <= found_branch_mispredict;
       if(found_cbt_reg == 1'b1) begin
         branch_taken_pc <= commit_rob_output1.pc_next;
         branch_taken_order <= commit_rob_output1.order + 1;
@@ -290,7 +290,7 @@ import centralized_params::*;
       rn_is_reg1 <= '0;
       order <= '0;
     end
-    else if(comm_branch_taken) begin
+    else if(branch_mispredict) begin
       id_rn_reg0 <= '0;
       id_rn_reg1 <= '0;
       ex_wb_reg <= '0;
@@ -396,7 +396,7 @@ import centralized_params::*;
     .i_queue_input1(i_queue_input1),
     .instr1_valid(instr1_valid),
     .cache_mem_stall(cache_mem_stall),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   logic i_queue_almost_empty;
@@ -416,7 +416,7 @@ import centralized_params::*;
     .almost_full(fetch_almost_full),
     .empty(instruction_queue_empty),
     .almost_empty(i_queue_almost_empty),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   decode decode(
@@ -516,7 +516,7 @@ import centralized_params::*;
     .pr1_s1(rn_rat_pr1_s1),
     .pr2_s1(rn_rat_pr2_s1),
     .rrat_data(rrat_data),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   logic [31:0] pdata1 [6];  
@@ -770,7 +770,7 @@ import centralized_params::*;
     .dmem_resp(dmem_resp),
     .dmem_raddr(dmem_raddr),
 
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   alu_improved_reservation_queue #(
@@ -803,7 +803,7 @@ import centralized_params::*;
 
     .ready_output  (alu1_rsqueue_ready_output), //Execute
     .valid_signals (alu1_rsqueue_valid_outputs),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   improved_reservation_queue #(
@@ -830,7 +830,7 @@ import centralized_params::*;
     .empty         (),
     .ready_output  (mul1_rsqueue_ready_output),
     .valid_signals (mul1_rsqueue_valid_outputs),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   improved_reservation_queue #(
@@ -857,7 +857,7 @@ import centralized_params::*;
     .index_enable0  (wb_rn_status0), //Writeback - Needs changed
     .paddr_index1   (wb_rn_paddr1),  //Writeback - Needs changed
     .index_enable1  (wb_rn_status1), //Writeback - Needs changed
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   improved_reservation_queue #(
@@ -886,7 +886,7 @@ import centralized_params::*;
     .index_enable0  (wb_rn_status0), //Writeback - Needs changed
     .paddr_index1   (wb_rn_paddr1),  //Writeback - Needs changed
     .index_enable1  (wb_rn_status1), //Writeback - Needs changed
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   );
 
   combined_lsq #(
@@ -909,7 +909,7 @@ import centralized_params::*;
     .index_enable0(wb_rn_status0),
     .paddr_index1(wb_rn_paddr1),
     .index_enable1(wb_rn_status1),
-    .comm_branch_taken(comm_branch_taken),
+    .branch_mispredict(branch_mispredict),
     .sent_store_to_wb (sent_store_to_wb)
   );
 
@@ -958,14 +958,14 @@ import centralized_params::*;
 
   // commit_rob_status output -> check head of rob to see if ready to commit
   always_comb begin
-    if(commit_rob_output0.commit == 1'b1 && !comm_branch_taken && !commit_store) begin
+    if(commit_rob_output0.commit == 1'b1 && !branch_mispredict && !commit_store) begin
       commit_rob_status0 = 1'b1;
     end
     else begin
       commit_rob_status0 = 1'b0;
     end
 
-    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !comm_branch_taken && !commit_store && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
+    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !branch_mispredict && !commit_store && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
       commit_rob_status1 = 1'b1;
     end
     else begin
@@ -997,7 +997,7 @@ import centralized_params::*;
     .full(rob_rn_stall),
     .almost_full(rob_almost_full),
     .wb_branch_taken(wb_branch_taken),
-    .comm_branch_taken(comm_branch_taken),
+    .branch_mispredict(branch_mispredict),
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)
     .empty(),
@@ -1018,11 +1018,11 @@ import centralized_params::*;
     .comm_rrat_pdest1(comm_rrat_pdest1),
     .comm_rrat_rd1(comm_rrat_rd1),
     .rrat_fl_valid1(rrat_fl_valid1),
-    .found_comm_branch_taken(found_comm_branch_taken),
+    .found_branch_mispredict(found_branch_mispredict),
     .found_cbt_reg(found_cbt_reg),
     .fl_full(fl_full),
     .fl_almost_full(fl_almost_full),
-    .comm_branch_taken(comm_branch_taken)
+    .branch_mispredict(branch_mispredict)
   ); 
 
 rrat_regfile rrat(
@@ -1052,7 +1052,7 @@ rrat_regfile rrat(
     .rdata1(fl_rn_paddr1),
     .empty(fl_rn_stall),
     .almost_empty(fl_almost_empty),
-    .comm_branch_taken(comm_branch_taken),
+    .branch_mispredict(branch_mispredict),
     .full(fl_full),
     .almost_full(fl_almost_full)
     // Will never be trying to push to free list when full, since every committed instruction was 

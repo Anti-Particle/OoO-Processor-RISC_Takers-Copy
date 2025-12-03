@@ -19,7 +19,7 @@ module buffer_queue #(
     output logic             almost_full,
     output logic almost_empty,
     output logic             empty,
-    input logic comm_branch_taken
+    input logic branch_mispredict
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -50,7 +50,7 @@ always_comb begin
 end
 
 always_ff @ (posedge clk) begin
-    if (rst || comm_branch_taken) begin
+    if (rst || branch_mispredict) begin
         wptr <= '0;
         rptr <= '0;
         queue <= '{default: '0};
@@ -58,10 +58,10 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we0 && !full && !comm_branch_taken) begin
+    if (we0 && !full && !branch_mispredict) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata0;
     end
-    if(we1 && !full && !almost_full && !comm_branch_taken) begin
+    if(we1 && !full && !almost_full && !branch_mispredict) begin
         queue[wptr_plus[ADDR_WIDTH-1:0]] <= wdata1;
     end
 
@@ -74,11 +74,11 @@ logic [ADDR_WIDTH:0] one;
 assign one[ADDR_WIDTH:1] = '0;
 assign one[0] = 1'b1;
 
-assign rdata0 = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
-assign rdata1 = (comm_branch_taken ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
-assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign empty = (comm_branch_taken ? 1'b1 :(wptr == rptr));
+assign rdata0 = (branch_mispredict ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (branch_mispredict ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
+assign full  = (branch_mispredict ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (branch_mispredict ? 1'b1 :(wptr == rptr));
 assign almost_empty = (diff == one);
 
 endmodule

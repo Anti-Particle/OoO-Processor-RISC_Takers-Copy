@@ -33,7 +33,7 @@ import rv32i_types::*;
   input  logic                                    dmem_resp,
   input  logic [31:0]                             dmem_raddr,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
 
@@ -98,7 +98,7 @@ import rv32i_types::*;
   logic [31:0] next_rd_v, next_rd_v_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       store_in_progress_flopped <= 1'b0;
     else if(dmem_resp && store_in_progress_flopped && dcache_started_holding)
       store_in_progress_flopped <= 1'b0;
@@ -222,7 +222,7 @@ import rv32i_types::*;
   assign dcache_started_holding_sink = dcache_started_holding;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       hold_dmem_rdata <= '0;
       dmem_addr       <= '0;
       dmem_rmask      <= '0;
@@ -320,7 +320,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && dcache_started_holding && !mem1_rsqueue_empty))
+    if(rst || branch_mispredict || (mem1_rsqueue_re && is_mem1_store_inst) || (is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && mem1_already_stored && mem_inst_store_ready && dmem_resp && dcache_started_holding && !mem1_rsqueue_empty))
       mem1_already_stored <= 1'b0;
     else if(is_mem1_store_inst && !mem1_rsqueue_empty && mem1_to_pop_valid && !mem1_already_stored && mem_inst_store_ready && !mem1_writeback_busy)
       mem1_already_stored <= 1'b1;
@@ -329,7 +329,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       mem1_wb_out            <= '0;
       mem1_wb_was_busy       <= '0;
       mem1_wb_was_busy_store <= '0;

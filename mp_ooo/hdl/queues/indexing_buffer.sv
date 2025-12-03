@@ -38,7 +38,7 @@ import rv32i_types::*;
     output logic             almost_empty,
     output logic             empty,
     input logic wb_branch_taken,
-    input logic comm_branch_taken
+    input logic branch_mispredict
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -63,10 +63,10 @@ end
 always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
-    if(we0 && !full && !comm_branch_taken) begin
+    if(we0 && !full && !branch_mispredict) begin
         wptr_next = wptr_next + 1'b1;
     end
-    if(we1 && !full && !almost_full && !comm_branch_taken) begin
+    if(we1 && !full && !almost_full && !branch_mispredict) begin
         wptr_next = wptr_next + 1'b1;
     end
     if(re0 && (wptr != rptr)) begin
@@ -82,32 +82,32 @@ end
 
 always_comb begin
     queue_next = queue;
-    if (we0 && !full && !comm_branch_taken) begin
+    if (we0 && !full && !branch_mispredict) begin
         queue_next[wptr[ADDR_WIDTH-1:0]] = wdata0;
     end
-    if (we1 && !full && !almost_full && !comm_branch_taken) begin
+    if (we1 && !full && !almost_full && !branch_mispredict) begin
         queue_next[wptr_plus[ADDR_WIDTH-1:0]] = wdata1;
     end
-    if(index_enable0 && !comm_branch_taken) begin
+    if(index_enable0 && !branch_mispredict) begin
         queue_next[index0] = queue_next[index0] | index_data0;
         queue_next[index0][370] = wb_branch_taken;       // Hardcoded for now
     end
 
-    if(index_enable1 && !comm_branch_taken) begin
+    if(index_enable1 && !branch_mispredict) begin
         queue_next[index1] = queue_next[index1] | index_data1;
         // queue_next[index0][370] = wb_branch_taken;     cannot be a branch instruction
     end
 
-    if(re0 && !comm_branch_taken) begin
+    if(re0 && !branch_mispredict) begin
         queue_next[rptr[ADDR_WIDTH-1:0]] = '0;
     end
-    if(re1 && !comm_branch_taken && !almost_empty && wptr != rptr) begin
+    if(re1 && !branch_mispredict && !almost_empty && wptr != rptr) begin
         queue_next[rptr_plus[ADDR_WIDTH-1:0]] = '0;
     end
 end 
 
 always_ff @ (posedge clk) begin
-    if (rst || comm_branch_taken) begin
+    if (rst || branch_mispredict) begin
         wptr <= '0;
         rptr <= '0;
         queue <= '{default: '0};
@@ -122,13 +122,13 @@ end
 logic [ADDR_WIDTH:0] diff;
 assign diff = wptr - rptr;
 
-assign rdata0 = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
-assign rdata1 = (comm_branch_taken ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
-assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign rdata0 = (branch_mispredict ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (branch_mispredict ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
+assign full  = (branch_mispredict ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (wptr == rptr);
 // assign almost_empty = (wptr[ADDR_WIDTH] == rptr[ADDR_WIDTH] && wptr[ADDR_WIDTH-1:0] == rptr_plus[ADDR_WIDTH-1:0]); 
 assign almost_empty = (diff == '0);
-assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign wptr_index = wptr[ADDR_WIDTH-1:0];
 assign wptr_plus_index = wptr_plus[ADDR_WIDTH-1:0];
 

@@ -20,7 +20,7 @@ import centralized_params::*;
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s0, pr2_s0,   // To rename
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s1, pr2_s1,
     input logic [PADDR_WIDTH-1:0] rrat_data[32],
-    input logic comm_branch_taken
+    input logic branch_mispredict
 );
 
 logic ready[NUM_A_REG];
@@ -58,7 +58,7 @@ integer i;
 
 always_comb begin
     // using forwading logic
-    if(comm_branch_taken) begin
+    if(branch_mispredict) begin
         pr1_s0 = '0;
         pr1_r0 = '0;
     end
@@ -70,7 +70,7 @@ always_comb begin
         pr1_s0 = paddr[rs1_s0];
         pr1_r0 = ready[rs1_s0];
     end
-    if(comm_branch_taken) begin
+    if(branch_mispredict) begin
         pr2_s0 = '0;
         pr2_r0 = '0;
     end
@@ -83,7 +83,7 @@ always_comb begin
         pr2_r0 = ready[rs2_s0];
     end
 
-    if(comm_branch_taken) begin
+    if(branch_mispredict) begin
         pr1_s1 = '0;
         pr1_r1 = '0;
     end
@@ -95,7 +95,7 @@ always_comb begin
         pr1_s1 = paddr[rs1_s1];
         pr1_r1 = ready[rs1_s1];
     end
-    if(comm_branch_taken) begin
+    if(branch_mispredict) begin
         pr2_s1 = '0;
         pr2_r1 = '0;
     end
@@ -154,7 +154,7 @@ always_ff @(posedge clk) begin
             ready[i] <= 1'b1;
         end
     end
-    else if(comm_branch_taken) begin
+    else if(branch_mispredict) begin
         paddr[0]  <= rrat_data[0];
         paddr[1]  <= rrat_data[1];
         paddr[2]  <= rrat_data[2];
@@ -194,16 +194,16 @@ always_ff @(posedge clk) begin
     end
     else begin
         // Writes destination register and de-asserts ready
-        if (rename_we0 && !comm_branch_taken && !(rename_we1 && rd_s0 == rd_s1)) begin
+        if (rename_we0 && !branch_mispredict && !(rename_we1 && rd_s0 == rd_s1)) begin
             ready[rd_s0] <= 1'b0;
             paddr[rd_s0] <= prd_s0;
         end
-        if(rename_we1 && !comm_branch_taken) begin
+        if(rename_we1 && !branch_mispredict) begin
             ready[rd_s1] <= 1'b0;
             paddr[rd_s1] <= prd_s1;
         end
         // If writeback architectural address's correspoding physical address hasn't changed
-        if (wb_we0 && !comm_branch_taken) begin
+        if (wb_we0 && !branch_mispredict) begin
             if (paddr[wb_rd_s0] == wb_prd_s0) begin
                 // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
                 if((!rename_we0 || (rename_we0 && wb_rd_s0 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s0 != rd_s1))) begin
@@ -212,7 +212,7 @@ always_ff @(posedge clk) begin
             end
         end
 
-        if (wb_we1 && !comm_branch_taken) begin
+        if (wb_we1 && !branch_mispredict) begin
             if (paddr[wb_rd_s1] == wb_prd_s1) begin
                 // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
                 if((!rename_we0 || (rename_we0 && wb_rd_s1 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s1 != rd_s1))) begin

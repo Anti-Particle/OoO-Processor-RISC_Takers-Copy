@@ -24,7 +24,7 @@ import centralized_params::*;
     input  logic             index_enable0,
     input  logic [5:0]       paddr_index1,
     input  logic             index_enable1,
-    input  logic             comm_branch_taken,
+    input  logic             branch_mispredict,
     input  logic             sent_store_to_wb
 );
 
@@ -59,7 +59,7 @@ always_comb begin
 end
 
 always_ff @ (posedge clk) begin
-    if (rst || comm_branch_taken) begin
+    if (rst || branch_mispredict) begin
         wptr <= '0;
         rptr <= '0;
 
@@ -70,17 +70,17 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we0 && !full && !comm_branch_taken) begin
+    if (we0 && !full && !branch_mispredict) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata0;
     end
-    if(we1 && we0 && !full && !almost_full && !comm_branch_taken) begin
+    if(we1 && we0 && !full && !almost_full && !branch_mispredict) begin
         queue[wptr_plus[ADDR_WIDTH-1:0]] <= wdata1;
     end
-    else if(we1 && !we0 && !full && !almost_full && !comm_branch_taken) begin
+    else if(we1 && !we0 && !full && !almost_full && !branch_mispredict) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata1;
     end
-    if(!comm_branch_taken && (index_enable0 || index_enable1)) begin
-        if(index_enable0 && !comm_branch_taken) begin
+    if(!branch_mispredict && (index_enable0 || index_enable1)) begin
+        if(index_enable0 && !branch_mispredict) begin
         for(integer unsigned i = 0; i < DEPTH; i++) begin
             if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index0)
             queue[i][WIDTH-2] <= 1'b1;
@@ -89,7 +89,7 @@ always_ff @ (posedge clk) begin
         end
         end
 
-        if(index_enable1 && !comm_branch_taken) begin
+        if(index_enable1 && !branch_mispredict) begin
         for(integer unsigned i = 0; i < DEPTH; i++) begin
             if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index1)
             queue[i][WIDTH-2] <= 1'b1;
@@ -98,14 +98,14 @@ always_ff @ (posedge clk) begin
         end
         end
     end
-    else if(sent_store_to_wb && !comm_branch_taken) begin
+    else if(sent_store_to_wb && !branch_mispredict) begin
       queue[rptr[ADDR_WIDTH-1:0]][WIDTH-18] <= 1'b1;
     end
 end
 
-assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
-assign full  = (comm_branch_taken ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign almost_full = (comm_branch_taken ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign empty = (comm_branch_taken ? 1'b1 :(wptr == rptr));
+assign rdata = (branch_mispredict ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign full  = (branch_mispredict ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (branch_mispredict ? 1'b1 :(wptr == rptr));
 
 endmodule

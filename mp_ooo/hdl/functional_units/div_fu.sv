@@ -22,7 +22,7 @@ import rv32i_types::*;
 
   output ex_wb_t                                  div1_wb_out,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [32:0] div1_a;
@@ -93,7 +93,7 @@ import rv32i_types::*;
   div_transaction_t div1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_was_busy <= 1'b0;
     else if(div1_writeback_busy)
       div1_was_busy <= 1'b1;
@@ -102,7 +102,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_rsdata_hold <= '0;
     else if(div1_writeback_busy && !div1_was_busy)
       div1_rsdata_hold <= div1_rsqueue_rdata;
@@ -121,7 +121,7 @@ import rv32i_types::*;
   logic div1_just_popped;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_just_popped <= 1'b0;
     else if(!div1_finished)
       div1_just_popped <= 1'b0;
@@ -153,7 +153,7 @@ import rv32i_types::*;
   end 
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_busy <= 1'b0;
     else if(div1_begin)
       div1_busy <= 1'b1;
@@ -162,7 +162,7 @@ import rv32i_types::*;
   end
   
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       remember_div1_op      <= '0;
       div1_wb_out[103:0] <= '0;
       remember_div1_valid   <= 1'b0;
@@ -221,7 +221,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_begin <= '0;
     else begin
       if(div1_begin_pulse && !div1_begin) begin
@@ -234,7 +234,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       div1_wb_out.valid <= 1'b0;
       div1_wb_out.rd_v  <= '0;
       div1_wb_out.branch_taken <= 1'b0;

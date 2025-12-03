@@ -100,7 +100,7 @@ import rv32i_types::*;
   input  logic                                    dmem_resp,
   input  logic [31:0]                             dmem_raddr,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
   
 );
 
