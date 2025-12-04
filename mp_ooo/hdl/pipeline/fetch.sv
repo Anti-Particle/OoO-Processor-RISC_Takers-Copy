@@ -4,14 +4,14 @@ import rv32i_types::*;
   input logic clk,
   input logic rst,
   
-  //input logic fetch_stall,
+  input logic fetch_stall,
   input logic [31:0] pc,
-  input logic [31:0] pc_next,
+//   input logic [31:0] pc_next,
   input logic [63:0] order,
   input logic current_prediction,
   input logic almost_full,
 
-  input logic [63:0] ufp_rdata,
+//   input logic [63:0] ufp_rdata,
   
 
   output i_queue_t i_queue_input0,
@@ -26,9 +26,9 @@ import rv32i_types::*;
   output logic [31:0]   ufp_addr,
   output logic          ufp_read,
   input  logic          ufp_resp,
-//   input  logic [255:0]  ufp_line,
+  input  logic [255:0]  ufp_line,
   input  logic [31:0]   inst_addr_latch,
-  input  logic          icache_ready,
+//   input  logic          icache_ready,
   output logic          cache_mem_stall
 );
 
@@ -40,35 +40,55 @@ import rv32i_types::*;
     logic [31:0] imm1;
     logic [20:0] jal_imm1;
 
+    logic [26:0] linebuffer_address;
+    logic [255:0] linebuffer_data;
+    logic linebuffer_valid;
 
-    logic [31:0] ufp_addr_hold;
-    logic        just_requested;
+    logic [31:0] pc_plus;
+    assign pc_plus = pc + 32'd4;
+
+
+    // logic [31:0] ufp_addr_hold;
+    // logic        just_requested;
 
     always_ff @(posedge clk) begin
-        if(rst || branch_mispredict)
-            ufp_addr_hold  <= '0;
-        else if(ufp_read)
-            ufp_addr_hold <= ufp_addr;
+        if(rst || branch_mispredict) begin
+            linebuffer_address <= '0;
+            linebuffer_data <= '0;
+            linebuffer_valid <= '0;
+        end
+        else if(ufp_resp && ufp_addr == inst_addr_latch) begin
+            linebuffer_address <= ufp_addr[31:5];
+            linebuffer_data <= ufp_line;
+            linebuffer_valid <= 1'b1;
+        end
     end
 
-    always_ff @(posedge clk) begin
-        if(rst || branch_mispredict)
-            just_requested <= 1'b0;
-        else if(ufp_resp)
-            just_requested <= 1'b0;
-        else if(ufp_read)
-            just_requested <= 1'b1;
-    end
+    // always_ff @(posedge clk) begin
+    //     if(rst || branch_mispredict)
+    //         ufp_addr_hold  <= '0;
+    //     else if(ufp_read)
+    //         ufp_addr_hold <= ufp_addr;
+    // end
+
+    // always_ff @(posedge clk) begin
+    //     if(rst || branch_mispredict)
+    //         just_requested <= 1'b0;
+    //     else if(ufp_resp)
+    //         just_requested <= 1'b0;
+    //     else if(ufp_read)
+    //         just_requested <= 1'b1;
+    // end
 
     // linebuffer logic
 
     // If incoming instruction is a jal, automatically adjust pc to new pc from target
     // No longer branch_mispredict for jal
     always_comb begin
-        // ufp_addr = {pc[31:5], 5'b00000};
-        ufp_addr = pc_next;
-        // ufp_read = '0;
-        ufp_read = icache_ready;
+        ufp_addr = {pc[31:5], 5'b00000};
+        // ufp_addr = pc_next;
+        ufp_read = '0;
+        // ufp_read = icache_ready;
         i_queue_input0 = '0;
         instr0_valid = '0;
         i_queue_input1 = '0;
@@ -84,19 +104,19 @@ import rv32i_types::*;
             cache_mem_stall = 1'b1;
         end
         else begin
-            // if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
-            if(ufp_resp && (ufp_addr_hold == inst_addr_latch)) begin
+            if(linebuffer_valid && linebuffer_address == pc[31:5]) begin  // Data is in linebuffer, read from it
+            // if(ufp_resp && (ufp_addr_hold == inst_addr_latch)) begin
             // First instruction
-                // logic [7:0] idx;
-                // idx = {pc[4:2], 5'b00000};
-                // i_queue_input0.instr = linebuffer_data[idx +: 32];
-                i_queue_input0.instr = ufp_rdata[31:0];
+                logic [7:0] idx;
+                idx = {pc[4:2], 5'b00000};
+                i_queue_input0.instr = linebuffer_data[idx +: 32];
+                // i_queue_input0.instr = ufp_rdata[31:0];
                 i_queue_input0.pc = pc; 
 
-                if(ufp_addr_hold[4:0] <= 5'd24 && !jal_detected && !almost_full)
-                  i_queue_input0.pc_next = pc_next - 32'd4;
-                else
-                  i_queue_input0.pc_next = pc_next;
+                // if(linebuffer_address == pc_plus[31:5] && !jal_detected && !almost_full)
+                //   i_queue_input0.pc_next = pc_next - 32'd4;
+                // else
+                i_queue_input0.pc_next = pc_plus;
                   
                 i_queue_input0.order = order;
                 instr0_valid = 1'b1;
@@ -141,12 +161,14 @@ import rv32i_types::*;
                 //     end
                 // end
 
-                // if(linebuffer_address == pc_next[31:5] && !jal_detected && !almost_full) begin
-
-                if(ufp_addr_hold[4:0] <= 5'd24 && !jal_detected && !almost_full) begin
-                  i_queue_input1.instr = ufp_rdata[63:32];
+                if(linebuffer_address == pc_plus[31:5] && !jal_detected && !almost_full) begin
+                // if(ufp_addr_hold[4:0] <= 5'd24 && !jal_detected && !almost_full) begin
+                //   i_queue_input1.instr = ufp_rdata[63:32];
+                  logic [7:0] idx1;
+                  idx1 = {pc_plus[4:2], 5'b00000};
+                  i_queue_input1.instr = linebuffer_data[idx1 +: 32];
                   i_queue_input1.pc = pc + 'd4; 
-                  i_queue_input1.pc_next = pc_next;
+                  i_queue_input1.pc_next = pc_plus + 32'd4;
                   i_queue_input1.order = order + 1;
                   instruction1 = i_queue_input1.instr;
                   if(instruction1.j_type.opcode != op_br || instruction1.j_type.opcode != op_jal || instruction1.j_type.opcode != op_jalr) begin
@@ -157,19 +179,19 @@ import rv32i_types::*;
                         jal_imm1 = imm1[20:0];
                         jal_new_pc = pc + 32'd4 + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
 
-                        i_queue_input0.pc_next = pc + 32'd4;
+                        // i_queue_input0.pc_next = pc + 32'd4;
                     end
                   end
-                  else begin
-                    i_queue_input0.pc_next = pc_next;
-                  end
+                //   else begin
+                //     i_queue_input0.pc_next = pc_next;
+                //   end
                 end
                 cache_mem_stall = 1'b0;
             end
 
-            // else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
-            else begin
-                // ufp_read = 1'b1;
+            else if (!fetch_stall) begin    // If not stalling, make a cache request
+            // else begin
+                ufp_read = 1'b1;
                 cache_mem_stall = 1'b1;
             end
         end

@@ -120,12 +120,15 @@ always_comb begin
                 decode_reg1.rs1 = decoded_instr1.i_type.rs1;
                 decode_reg1.funct3 = decoded_instr1.i_type.funct3;
                 decode_reg1.rd = decoded_instr1.i_type.rd;
+                // Set rmask
+                
             end
             op_store: begin
                 decode_reg1.imm = {{21{decoded_instr1[31]}}, decoded_instr1[30:25], decoded_instr1[11:7]};
                 decode_reg1.rs2 = decoded_instr1.s_type.rs2;
                 decode_reg1.rs1 = decoded_instr1.s_type.rs1;
                 decode_reg1.funct3 = decoded_instr1.s_type.funct3;
+                // Set wmask
             end
             op_jal: begin
                 decode_reg1.imm = {{12{decoded_instr1[31]}}, decoded_instr1[19:12], decoded_instr1[20], decoded_instr1[30:21], 1'b0};

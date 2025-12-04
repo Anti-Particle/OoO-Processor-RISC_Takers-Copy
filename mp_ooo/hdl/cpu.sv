@@ -17,6 +17,9 @@ import centralized_params::*;
 );
 
   logic [63:0] inst_rdata;
+
+  logic ras_mispredict;
+  assign ras_mispredict = '0;
   // Fetch signals
 
   logic [31:0] pc;
@@ -415,17 +418,17 @@ import centralized_params::*;
     //inputs
     .clk(clk),
     .rst(rst),
-    // .ufp_line(inst_line),
+    .ufp_line(inst_line),
     .ufp_resp(inst_resp),
-    //.fetch_stall(fetch_stall),
+    .fetch_stall(fetch_stall),
     .pc(pc),
-    .pc_next(pc_next),
+    // .pc_next(pc_next),
     .order(order),
     .inst_addr_latch(inst_addr_latch),
     .jal_detected(jal_detected),
     .jal_new_pc(jal_new_pc),
     .almost_full(fetch_almost_full),
-    .ufp_rdata(inst_rdata),
+    // .ufp_rdata(inst_rdata),
     .current_prediction(current_prediction),
     
     // outputs
@@ -436,9 +439,9 @@ import centralized_params::*;
     .i_queue_input1(i_queue_input1),
     .instr1_valid(instr1_valid),
     .cache_mem_stall(cache_mem_stall),
-    .branch_mispredict(branch_mispredict),
+    .branch_mispredict(branch_mispredict)
 
-    .icache_ready   (icache_ready)
+    // .icache_ready   (icache_ready)
   );
 
   logic i_queue_almost_empty;

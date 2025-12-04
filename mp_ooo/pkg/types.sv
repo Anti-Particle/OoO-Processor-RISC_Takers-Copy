@@ -171,6 +171,8 @@ typedef enum logic [6:0] {
     logic [31:0] pc_next;
     logic [63:0] order;
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
   } i_queue_t;
 
   typedef struct packed {
@@ -190,6 +192,8 @@ typedef enum logic [6:0] {
     logic [63:0] order;
     logic [31:0] pc_next;
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
   } id_rn_t;
 
   typedef struct packed {
@@ -216,6 +220,8 @@ typedef enum logic [6:0] {
     logic [63:0] order;
     logic [31:0] pc_next;
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
   } rn_is_t;
 
   typedef enum logic [1:0] {
@@ -355,6 +361,8 @@ typedef enum logic [6:0] {
     logic [5:0]  paddr2;
 
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
 
     //RVFI
     logic [63:0] order;
@@ -450,6 +458,8 @@ typedef enum logic [6:0] {
     logic [31:0] mem_wdata;
 
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
   } ex_wb_t;
 
   typedef union packed {
@@ -526,6 +536,8 @@ typedef enum logic [6:0] {
     logic [31:0] mem_wdata;
 
     logic branch_prediction;
+    logic        is_jal_jalr_push;
+    logic        is_jalr_predicted;
   } rob_type;
 
 

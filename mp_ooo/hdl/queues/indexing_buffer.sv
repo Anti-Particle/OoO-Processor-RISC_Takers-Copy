@@ -90,7 +90,7 @@ always_comb begin
     end
     if(index_enable0 && !branch_mispredict) begin
         queue_next[index0] = queue_next[index0] | index_data0;
-        queue_next[index0][371] = wb_branch_taken;       // Hardcoded for now
+        queue_next[index0][373] = wb_branch_taken;       // Hardcoded for now
     end
 
     if(index_enable1 && !branch_mispredict) begin

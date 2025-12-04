@@ -119,3 +119,4 @@ module simple_memory_256_wo_mask #(
     end
 
 endmodule
+
