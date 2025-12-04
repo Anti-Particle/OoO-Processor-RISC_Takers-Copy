@@ -549,7 +549,7 @@ package centralized_params; // Synth warning when using parameter and not localp
     import rv32i_types::*;
 
     //Reservation Stations
-    localparam ALU1_RES_Q_DEPTH = 4;
+    localparam ALU1_RES_Q_DEPTH = 8;
     localparam ALU1_RES_Q_WIDTH = $bits(alu_transaction_t);
 
     localparam MUL1_RES_Q_DEPTH = 4;

@@ -66,7 +66,7 @@ import predictor_types::*;
     .csb1  (chip_select),
     .web1  (1'b1),
     .addr1 (read_addr_index),
-    .din1  (1'b1),    // Unsure
+    .din1  (1'b1),
     .dout1 (rvalid_request)
   );
 

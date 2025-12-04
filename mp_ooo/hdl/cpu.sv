@@ -198,14 +198,14 @@ import centralized_params::*;
 
   //EXECUTE
   logic [1:0] alu1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
-  logic [1:0] mul1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
-  logic [1:0] div1_rsqueue_ready_output[ALU1_RES_Q_DEPTH];
-  logic [1:0] br1_rsqueue_ready_output [ALU1_RES_Q_DEPTH];
+  logic [1:0] mul1_rsqueue_ready_output[BR1_RES_Q_DEPTH];
+  logic [1:0] div1_rsqueue_ready_output[BR1_RES_Q_DEPTH];
+  logic [1:0] br1_rsqueue_ready_output [BR1_RES_Q_DEPTH];
 
   logic alu1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
-  logic mul1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
-  logic div1_rsqueue_valid_outputs[ALU1_RES_Q_DEPTH];
-  logic br1_rsqueue_valid_outputs [ALU1_RES_Q_DEPTH];
+  logic mul1_rsqueue_valid_outputs[BR1_RES_Q_DEPTH];
+  logic div1_rsqueue_valid_outputs[BR1_RES_Q_DEPTH];
+  logic br1_rsqueue_valid_outputs [BR1_RES_Q_DEPTH];
 
   // WB
 
