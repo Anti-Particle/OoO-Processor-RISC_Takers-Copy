@@ -10,13 +10,19 @@ import centralized_params::*;
     input  logic             clk,
     input  logic             rst,
 
-    input  logic             we,
-    input  logic [WIDTH-1:0] wdata,
-    input  logic             re,
-    output logic [WIDTH-1:0] rdata,
+    input  logic             we0,
+    input  logic [WIDTH-1:0] wdata0,
+    input  logic             we1,
+    input  logic [WIDTH-1:0] wdata1,
+    input  logic             re0,
+    output logic [WIDTH-1:0] rdata0,
+    input  logic             re1,
+    output logic [WIDTH-1:0] rdata1,
     output logic             full,
     output logic             empty,
-    input logic comm_branch_taken
+    output logic            almost_full,
+    output logic             almost_empty,
+    input logic branch_mispredict
 );
 
 // same logic as normal buffer with different reset behavior
@@ -25,14 +31,26 @@ logic [ADDR_WIDTH:0]   wptr,wptr_next;
 logic [ADDR_WIDTH:0]   rptr, rptr_next;
 logic [WIDTH-1 : 0] queue[DEPTH];
   
+logic [ADDR_WIDTH:0] wptr_plus;
+assign wptr_plus = wptr + 1'b1;
+
+logic [ADDR_WIDTH:0] rptr_plus;
+assign rptr_plus = rptr + 1'b1;
+
 always_comb begin
     wptr_next = wptr;
     rptr_next = rptr;
-    if(we && !full) begin
-        wptr_next = wptr + 1'b1;
+    if(we0 && !full) begin
+        wptr_next = wptr_next + 1'b1;
     end
-    if(re && (wptr != rptr)) begin
-        rptr_next = rptr + 1'b1;
+    if(we1 && !full && !almost_full) begin
+        wptr_next = wptr_next + 1'b1;
+    end
+    if(re0 && (wptr != rptr)) begin
+        rptr_next = rptr_next + 1'b1;
+    end
+    if(re1 && wptr != rptr && !almost_empty) begin
+        rptr_next = rptr_next + 1'b1;
     end
 end
 
@@ -78,7 +96,7 @@ always_ff @ (posedge clk) begin
         queue[30] <= 6'd62;
         queue[31] <= 6'd63;
     end 
-    else if(comm_branch_taken) begin
+    else if(branch_mispredict) begin
         rptr <= rptr;
         wptr[ADDR_WIDTH - 1:0] <= rptr[ADDR_WIDTH-1:0];
         wptr[ADDR_WIDTH] <= !rptr[ADDR_WIDTH];
@@ -87,13 +105,22 @@ always_ff @ (posedge clk) begin
         wptr <= wptr_next;
         rptr <= rptr_next;
     end
-    if (we && !full && !comm_branch_taken) begin
-        queue[wptr[ADDR_WIDTH-1:0]] <= wdata;
+    if (we0 && !full && !branch_mispredict) begin
+        queue[wptr[ADDR_WIDTH-1:0]] <= wdata0;
+    end
+    if(we1 && !full && !almost_full && !branch_mispredict) begin
+        queue[wptr_plus[ADDR_WIDTH-1:0]] <= wdata1;
     end
 end
 
-assign rdata = (comm_branch_taken ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
-assign full  = (comm_branch_taken ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
-assign empty = (comm_branch_taken ? '0 : (wptr == rptr));
+logic [ADDR_WIDTH:0] diff;
+assign diff = wptr - rptr;
+
+assign rdata0 = (branch_mispredict ? '0 : queue[rptr[ADDR_WIDTH-1:0]]);
+assign rdata1 = (branch_mispredict ? '0 : queue[rptr_plus[ADDR_WIDTH-1:0]]);
+assign full  = (branch_mispredict ? 1'b1 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
+assign empty = (branch_mispredict ? '0 : (wptr == rptr));
+assign almost_empty = (diff == '0);
 
 endmodule

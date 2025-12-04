@@ -20,7 +20,7 @@ import rv32i_types::*;
 
   output ex_wb_t                                  br1_wb_out,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [31:0] cmp1_a, cmp1_b;
@@ -54,7 +54,7 @@ import rv32i_types::*;
   logic br1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       br1_was_busy <= 1'b0;
     else if(br1_writeback_busy)
       br1_was_busy <= 1'b1;
@@ -65,7 +65,7 @@ import rv32i_types::*;
   br_cmp_transaction_t br1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       br1_rsdata_hold <= '0;
     else if(br1_writeback_busy && !br1_was_busy)
       br1_rsdata_hold <= br1_rsqueue_rdata;
@@ -82,7 +82,7 @@ import rv32i_types::*;
 
     if(!br1_writeback_busy && !br1_rsqueue_empty) begin
       for(integer unsigned i = BR1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!br1_can_pop && br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
+        if(br1_valids[i-1] && br1_rs1_readys[i-1] && br1_rs2_readys[i-1]) begin
           br1_can_pop      = 1'b1;
           br1_index_to_pop = $clog2(BR1_RES_Q_DEPTH)' (i-1); 
         end
@@ -156,8 +156,12 @@ import rv32i_types::*;
     br1_wb_out.rs1_rdata = br1_pdata1;
     br1_wb_out.rs2_rdata = br1_pdata2;
     br1_wb_out.pc        = br1_correct_rdata.pc;
+    br1_wb_out.branch_prediction = br1_correct_rdata.branch_prediction;
     if(br1_correct_rdata.is_branch && cmp1_out) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc + br1_correct_rdata.br_offset;
+    end
+    else if(br1_correct_rdata.is_branch && !cmp1_out) begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc + 32'd4;
     end
     else if(br1_correct_rdata.is_jal) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc + {{11{br1_correct_rdata.jal_imm[20]}}, br1_correct_rdata.jal_imm[20:1], 1'b0};

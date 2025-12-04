@@ -20,7 +20,7 @@ import rv32i_types::*;
 
   output ex_wb_t                                  mul1_wb_out,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [32:0] mul1_a;
@@ -75,7 +75,7 @@ import rv32i_types::*;
   logic mul1_just_popped;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       mul1_just_popped <= 1'b0;
     else if(!mul1_finished)
       mul1_just_popped <= 1'b0;
@@ -87,7 +87,7 @@ import rv32i_types::*;
   logic mul1_was_busy;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       mul1_was_busy <= 1'b0;
     else if(mul1_writeback_busy)
       mul1_was_busy <= 1'b1;
@@ -98,7 +98,7 @@ import rv32i_types::*;
   mul_transaction_t mul1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       mul1_rsdata_hold <= '0;
     else if(mul1_writeback_busy && !mul1_was_busy)
       mul1_rsdata_hold <= mul1_rsqueue_rdata;
@@ -116,7 +116,7 @@ import rv32i_types::*;
 
     if(!mul1_writeback_busy && !mul1_rsqueue_empty && mul1_finished) begin
       for(integer unsigned i = MUL1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!mul1_can_pop && mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
+        if(mul1_valids[i-1] && mul1_rs1_readys[i-1] && mul1_rs2_readys[i-1]) begin
           mul1_can_pop      = 1'b1;
           mul1_index_to_pop = $clog2(MUL1_RES_Q_DEPTH)' (i-1); 
         end
@@ -130,7 +130,7 @@ import rv32i_types::*;
   end 
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       mul1_busy <= 1'b0;
     else if(mul1_begin)
       mul1_busy <= 1'b1;
@@ -139,9 +139,9 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       remember_mul1_op      <= '0;
-      mul1_wb_out[103:0]    <= '0;
+      mul1_wb_out[104:0]    <= '0;
       remember_mul1_valid   <= 1'b0;
     end
     else if(mul1_begin) begin
@@ -200,7 +200,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       mul1_begin <= '0;
     else if(mul1_begin_pulse && !mul1_begin)
       mul1_begin <= mul1_begin_pulse && !mul1_begin;
@@ -209,7 +209,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       mul1_wb_out.valid <= 1'b0;
       mul1_wb_out.rd_v  <= '0;
       mul1_wb_out.branch_taken <= 1'b0;

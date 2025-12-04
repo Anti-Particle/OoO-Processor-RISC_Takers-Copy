@@ -1,3 +1,26 @@
+package predictor_types;
+
+  typedef enum logic [1:0] {
+    strongly_not_taken = 2'b00,
+    weakly_not_taken   = 2'b01,
+    weakly_taken       = 2'b10,
+    strongly_taken     = 2'b11
+  } fsm_predictor_state;
+
+  typedef enum logic [1:0] {
+    predictor_idle      = 2'b00,
+    predictor_resolved  = 2'b01,
+    predictor_writeback = 2'b10
+  } predictor_writecycle_state;
+
+  typedef struct packed {
+    logic         valid;
+    logic [31:10] pc_tag;
+    logic [31:0]  target_pc;
+  } btb_entry_t;
+
+endpackage
+
 package cache_types;
 
   typedef enum logic [2:0] {
@@ -8,6 +31,45 @@ package cache_types;
     prealloc  = 3'b100,
     allocate  = 3'b101
   } cache_state;
+
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] addr;
+  } inst_mshr_entry_t;
+
+  typedef enum logic [1:0] {
+    idfp_idle      = 2'b00,
+    idfp_prealloc  = 2'b01,
+    idfp_allocate  = 2'b10
+  } inst_dfp_state;
+
+  typedef enum logic [1:0] {
+    trans_none          = 2'b00,
+    trans_outstanding   = 2'b01,
+    trans_next_line     = 2'b10,
+    trans_stream_buffer = 2'b11
+  } inst_dfp_transaction_type;
+
+  typedef struct packed {
+    logic        valid;
+    logic        already_in_cache;
+    logic [31:0] addr;
+    logic        read;
+    logic        write;
+    logic [31:0] wdata;
+    logic [31:0] arrived_rdata;
+    logic [3:0]  rmask;
+    logic [3:0]  wmask;
+    logic [1:0]  lsq_id;
+  } data_mshr_entry_t;
+
+  typedef enum logic [2:0] {
+    ddfp_idle      = 3'b000,
+    ddfp_prewrite  = 3'b001,
+    ddfp_writeback = 3'b010,
+    ddfp_prealloc  = 3'b011,
+    ddfp_allocate  = 3'b100
+  } data_dfp_state;
 
 endpackage : cache_types
 
@@ -108,6 +170,7 @@ typedef enum logic [6:0] {
     logic [31:0] pc;
     logic [31:0] pc_next;
     logic [63:0] order;
+    logic branch_prediction;
   } i_queue_t;
 
   typedef struct packed {
@@ -126,6 +189,7 @@ typedef enum logic [6:0] {
 
     logic [63:0] order;
     logic [31:0] pc_next;
+    logic branch_prediction;
   } id_rn_t;
 
   typedef struct packed {
@@ -151,6 +215,7 @@ typedef enum logic [6:0] {
 
     logic [63:0] order;
     logic [31:0] pc_next;
+    logic branch_prediction;
   } rn_is_t;
 
   typedef enum logic [1:0] {
@@ -289,6 +354,8 @@ typedef enum logic [6:0] {
     logic        paddr2_exists;
     logic [5:0]  paddr2;
 
+    logic branch_prediction;
+
     //RVFI
     logic [63:0] order;
     logic [31:0] instr;
@@ -381,6 +448,8 @@ typedef enum logic [6:0] {
     logic [3:0]  mem_wmask;
     logic [31:0] mem_rdata;
     logic [31:0] mem_wdata;
+
+    logic branch_prediction;
   } ex_wb_t;
 
   typedef union packed {
@@ -417,6 +486,17 @@ typedef enum logic [6:0] {
       logic [4:0]   rd;
       rv32i_opcode  opcode;
     } j_type;
+
+    struct packed {
+      logic         offset_12;
+      logic [30:25] offset_10_5;
+      logic [24:20] rs2;
+      logic [19:15] rs1;
+      logic [14:12] funct3;
+      logic [11:8]  offset_4_1;
+      logic         offset_11;
+      rv32i_opcode  opcode;
+    } b_type;
   } instr_t;
 
   typedef struct packed {
@@ -444,6 +524,8 @@ typedef enum logic [6:0] {
     logic [3:0]  mem_wmask;
     logic [31:0] mem_rdata;
     logic [31:0] mem_wdata;
+
+    logic branch_prediction;
   } rob_type;
 
 
@@ -486,7 +568,7 @@ package centralized_params; // Synth warning when using parameter and not localp
     localparam DIV1_B_WIDTH     = 33;
     localparam DIV1_WIDTH       = 33;
     localparam DIV1_TC_MODE     = 1; // 0 unsigned, 1 2's complement
-    localparam DIV1_NUM_CYC     = 5; // between 3 and a_width
+    localparam DIV1_NUM_CYC     = 32; // between 3 and a_width
     localparam DIV1_RST_MODE    = 1; // 0 async, 1 sync reset
     localparam DIV1_INP_MODE    = 1; // Registered inputs?
     localparam DIV1_OUT_MODE    = 1; // Registered outputs?

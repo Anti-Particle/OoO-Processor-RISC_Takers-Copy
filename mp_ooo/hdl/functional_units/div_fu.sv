@@ -10,6 +10,8 @@ import rv32i_types::*;
   input  div_transaction_t                        div1_rsqueue_rdata,
   input  logic                                    div1_rsqueue_empty,
 
+  input logic div1_rsqueue_actually_empty,
+
   input  logic [1:0]                              div1_rsqueue_ready_input  [DIV1_RES_Q_DEPTH],
   input  logic                                    div1_rsqueue_valid_inputs [DIV1_RES_Q_DEPTH],
   input  logic                                    div1_writeback_busy,
@@ -20,7 +22,7 @@ import rv32i_types::*;
 
   output ex_wb_t                                  div1_wb_out,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
 );
 
   logic [32:0] div1_a;
@@ -37,6 +39,9 @@ import rv32i_types::*;
   logic        div1_busy;
   logic        div1_div0;
   logic [31:0] remember_div1_pdata1;
+
+  logic tempVar;
+  assign tempVar = div1_rsqueue_actually_empty;
 
   assign div1_stall = 1'b0;
 
@@ -82,11 +87,13 @@ import rv32i_types::*;
   logic [31:0]  divisor_edge_case;
   assign divisor_edge_case  = '1;  // -1 
 
+  logic [63:0] hold_order;
+
   logic div1_was_busy;
   div_transaction_t div1_rsdata_hold;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_was_busy <= 1'b0;
     else if(div1_writeback_busy)
       div1_was_busy <= 1'b1;
@@ -95,7 +102,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_rsdata_hold <= '0;
     else if(div1_writeback_busy && !div1_was_busy)
       div1_rsdata_hold <= div1_rsqueue_rdata;
@@ -114,7 +121,7 @@ import rv32i_types::*;
   logic div1_just_popped;
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_just_popped <= 1'b0;
     else if(!div1_finished)
       div1_just_popped <= 1'b0;
@@ -132,7 +139,7 @@ import rv32i_types::*;
     //DIV1
     if(!div1_writeback_busy && !div1_rsqueue_empty && div1_finished) begin
       for(integer unsigned i = DIV1_RES_Q_DEPTH; i > 0; i--) begin  //choose oldest instruction
-        if(!div1_can_pop && div1_valids[i-1] && div1_rs1_readys[i-1] && div1_rs2_readys[i-1]) begin
+        if(div1_valids[i-1] && div1_rs1_readys[i-1] && div1_rs2_readys[i-1]) begin
           div1_can_pop      = 1'b1;
           div1_index_to_pop = $clog2(DIV1_RES_Q_DEPTH)' (i-1);  
         end
@@ -146,7 +153,7 @@ import rv32i_types::*;
   end 
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_busy <= 1'b0;
     else if(div1_begin)
       div1_busy <= 1'b1;
@@ -155,9 +162,9 @@ import rv32i_types::*;
   end
   
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       remember_div1_op      <= '0;
-      div1_wb_out[103:0] <= '0;
+      div1_wb_out[104:0] <= '0;
       remember_div1_valid   <= 1'b0;
     end
     else if(div1_begin) begin
@@ -201,7 +208,7 @@ import rv32i_types::*;
       end
     endcase
 
-    if(!div1_busy && !div1_rsqueue_empty) begin
+    if(!div1_busy && !div1_rsqueue_empty) begin // && not actually empty?
       if(div1_correct_rdata.valid && div1_correct_rdata.rs1_ready && div1_correct_rdata.rs2_ready) begin
         div1_begin_pulse = 1'b1;
       end
@@ -214,7 +221,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken)
+    if(rst || branch_mispredict)
       div1_begin <= '0;
     else begin
       if(div1_begin_pulse && !div1_begin) begin
@@ -227,16 +234,18 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || comm_branch_taken) begin
+    if(rst || branch_mispredict) begin
       div1_wb_out.valid <= 1'b0;
       div1_wb_out.rd_v  <= '0;
       div1_wb_out.branch_taken <= 1'b0;
+      hold_order <= '0;
     end
     else begin
       if(div1_finished && remember_div1_valid && !div1_writeback_busy) begin
         div1_wb_out.valid <= 1'b1;
 
         div1_wb_out.order     <= div1_correct_rdata.order;
+        hold_order <= div1_correct_rdata.order;
         div1_wb_out.instr     <= div1_correct_rdata.instr;
         div1_wb_out.rs1_addr  <= div1_correct_rdata.rs1_addr;
         div1_wb_out.rs2_addr  <= div1_correct_rdata.rs2_addr;
@@ -286,6 +295,7 @@ import rv32i_types::*;
         div1_wb_out.valid <= 1'b0;
         div1_wb_out.rd_v  <= '0;
       end
+      // else if !div1_writeback_busy and order is same as validated data
     end
   end
 

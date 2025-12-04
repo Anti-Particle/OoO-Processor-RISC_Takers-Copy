@@ -444,7 +444,7 @@ module monitor #(
                         end
                     end
                 end
-                if (spike_dpi_rvfi_itf.trapped) begin
+                if (|spike_dpi_rvfi_itf.trapped) begin
                     $display("");
                     $error("Spike Monitor Error at time %0t channel %0d order %0d", $time, channel, itf.order[channel]);
                     $display("Trapped at pc x%08x inst x%08x dasm %s", spike_dpi_rvfi_itf.pc_rdata, spike_dpi_rvfi_itf.inst, spike_dpi_dasm());

@@ -5,18 +5,29 @@ import rv32i_types::*;
   input  logic                                    clk,
   input  logic                                    rst,
 
-  output logic                                    alu1_rsqueue_re,
-  output logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] alu1_rsqueue_read_index,
-  input  alu_transaction_t                        alu1_rsqueue_rdata,
+  output logic                                    alu1_rsqueue_re0,
+  output logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] alu1_rsqueue_read_index0,
+  input  alu_transaction_t                        alu1_rsqueue_rdata0,
   input  logic                                    alu1_rsqueue_empty,
+  output logic                                    alu1_rsqueue_re1,
+  output logic [$clog2(ALU1_RES_Q_DEPTH) - 1 : 0] alu1_rsqueue_read_index1,
+  input  alu_transaction_t                        alu1_rsqueue_rdata1,
 
   input  logic [1:0]                              alu1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
   input  logic                                    alu1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
   input  logic                                    alu1_writeback_busy,
-  output logic [PADDR_WIDTH-1:0]                  alu1_paddr1,
-  output logic [PADDR_WIDTH-1:0]                  alu1_paddr2,
-  input  logic [31:0]                             alu1_pdata1,
-  input  logic [31:0]                             alu1_pdata2,
+  output logic [PADDR_WIDTH-1:0]                  alu1_paddr1_0,
+  output logic [PADDR_WIDTH-1:0]                  alu1_paddr2_0,
+  input  logic [31:0]                             alu1_pdata1_0,
+  input  logic [31:0]                             alu1_pdata2_0,
+
+  output logic [PADDR_WIDTH-1:0]                  alu1_paddr1_1,
+  output logic [PADDR_WIDTH-1:0]                  alu1_paddr2_1,
+  input  logic [31:0]                             alu1_pdata1_1,
+  input  logic [31:0]                             alu1_pdata2_1,
+
+  output ex_wb_t                                  alu1_wb_out0,
+  output ex_wb_t                                  alu1_wb_out1,
 
   output logic                                    mul1_rsqueue_re,
   output logic [$clog2(MUL1_RES_Q_DEPTH) - 1 : 0] mul1_rsqueue_read_index,
@@ -35,6 +46,7 @@ import rv32i_types::*;
   output logic [$clog2(DIV1_RES_Q_DEPTH) - 1 : 0] div1_rsqueue_read_index,
   input  div_transaction_t                        div1_rsqueue_rdata,
   input  logic                                    div1_rsqueue_empty,
+  input logic div1_rsqueue_actually_empty,
 
   input  logic [1:0]                              div1_rsqueue_ready_input  [DIV1_RES_Q_DEPTH],
   input  logic                                    div1_rsqueue_valid_inputs [DIV1_RES_Q_DEPTH],
@@ -75,7 +87,6 @@ import rv32i_types::*;
   input  logic                                    dcache_is_holding,
   input  logic                                    dcache_started_holding,
 
-  output ex_wb_t                                  alu1_wb_out,
   output ex_wb_t                                  mul1_wb_out,
   output ex_wb_t                                  div1_wb_out,
   output ex_wb_t                                  br1_wb_out,
@@ -89,7 +100,7 @@ import rv32i_types::*;
   input  logic                                    dmem_resp,
   input  logic [31:0]                             dmem_raddr,
 
-  input  logic                                    comm_branch_taken
+  input  logic                                    branch_mispredict
   
 );
 
