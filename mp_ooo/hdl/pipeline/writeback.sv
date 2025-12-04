@@ -60,6 +60,8 @@ import centralized_params::*;
         wb_rob_data0.mem_wmask = ex_wb_reg.mem_wmask;
         wb_rob_data0.mem_rdata = ex_wb_reg.mem_rdata;
         wb_rob_data0.mem_wdata = ex_wb_reg.mem_wdata;
+
+        wb_rob_data0.branch_prediction = ex_wb_reg.branch_prediction;
     end 
   end
 

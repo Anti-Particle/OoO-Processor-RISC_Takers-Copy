@@ -24,8 +24,8 @@ for c in os.listdir(os.path.join(own_path, "config")):
     opensram_config = f'''
 tech_name = "freepdk45"
 num_rw_ports = {int(j["num_rw_ports"])}
-num_r_ports = 0
-num_w_ports = 0
+num_r_ports = {int(j["num_r_ports"])}
+num_w_ports = {int(j["num_w_ports"])}
 word_size = {int(j["word_size"])}
 write_size = {"None" if j["word_size"] == j["write_size"] else int(j["write_size"])}
 num_words = {int(j["num_words"])}

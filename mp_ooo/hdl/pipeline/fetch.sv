@@ -8,6 +8,7 @@ import rv32i_types::*;
   input logic [31:0] pc,
   input logic [31:0] pc_next,
   input logic [63:0] order,
+  input logic current_prediction,
   input logic almost_full,
 
   input logic [63:0] ufp_rdata,
@@ -106,6 +107,20 @@ import rv32i_types::*;
                     jal_imm = imm[20:0];
                     jal_new_pc = pc + {{11{jal_imm[20]}}, jal_imm[20:1], 1'b0};
                 end
+                else if(instruction.i_type.opcode == op_jalr) begin
+
+                end
+                else if(instruction.j_type.opcode == op_br) begin
+                    // requesting_prediction = 1'b1;
+                    imm = {{20{instruction[31]}}, instruction[7], instruction[30:25], instruction[11:8], 1'b0};
+
+                    if(current_prediction) begin
+                        jal_detected = 1'b1;
+                        jal_new_pc = pc + imm;
+                        i_queue_input0.branch_prediction = 1'b1;
+                    end
+                end
+
 
                 // Second instruction
 
@@ -133,15 +148,20 @@ import rv32i_types::*;
                   i_queue_input1.pc = pc + 'd4; 
                   i_queue_input1.pc_next = pc_next;
                   i_queue_input1.order = order + 1;
-                  instr1_valid = 1'b1;
                   instruction1 = i_queue_input1.instr;
-                  if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
-                      jal_detected = 1'b1;
-                      imm1 = {{12{instruction1[31]}}, instruction1[19:12], instruction1[20], instruction1[30:21], 1'b0};
-                      jal_imm1 = imm1[20:0];
-                      jal_new_pc = pc + 32'd4 + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
+                  if(instruction1.j_type.opcode != op_br || instruction1.j_type.opcode != op_jal || instruction1.j_type.opcode != op_jalr) begin
+                    instr1_valid = 1'b1;
+                    if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
+                        jal_detected = 1'b1;
+                        imm1 = {{12{instruction1[31]}}, instruction1[19:12], instruction1[20], instruction1[30:21], 1'b0};
+                        jal_imm1 = imm1[20:0];
+                        jal_new_pc = pc + 32'd4 + {{11{jal_imm1[20]}}, jal_imm1[20:1], 1'b0};
 
-                      i_queue_input0.pc_next = pc + 32'd4;
+                        i_queue_input0.pc_next = pc + 32'd4;
+                    end
+                  end
+                  else begin
+                    i_queue_input0.pc_next = pc_next;
                   end
                 end
                 cache_mem_stall = 1'b0;

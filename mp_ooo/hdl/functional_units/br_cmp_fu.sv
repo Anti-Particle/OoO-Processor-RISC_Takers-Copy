@@ -156,8 +156,12 @@ import rv32i_types::*;
     br1_wb_out.rs1_rdata = br1_pdata1;
     br1_wb_out.rs2_rdata = br1_pdata2;
     br1_wb_out.pc        = br1_correct_rdata.pc;
+    br1_wb_out.branch_prediction = br1_correct_rdata.branch_prediction;
     if(br1_correct_rdata.is_branch && cmp1_out) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc + br1_correct_rdata.br_offset;
+    end
+    else if(br1_correct_rdata.is_branch && !cmp1_out) begin
+      br1_wb_out.pc_next = br1_correct_rdata.pc + 32'd4;
     end
     else if(br1_correct_rdata.is_jal) begin
       br1_wb_out.pc_next = br1_correct_rdata.pc + {{11{br1_correct_rdata.jal_imm[20]}}, br1_correct_rdata.jal_imm[20:1], 1'b0};

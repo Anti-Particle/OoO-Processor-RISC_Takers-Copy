@@ -1267,6 +1267,7 @@ import rv32i_types::*;
       br_cmp_transaction0.pc_next = rn_is_in0.pc_next;
     end
     else if(br_operation0) begin   // Branch operation
+      br_cmp_transaction0.branch_prediction = rn_is_in0.branch_prediction;
       unique case(rn_is_in0.funct3)
         beq: begin
           br_cmp_transaction0.valid           = 1'b1;
@@ -2624,6 +2625,7 @@ import rv32i_types::*;
       br_cmp_transaction1.pc_next = rn_is_in1.pc_next;
     end
     else if(br_operation1) begin   // Branch operation
+    br_cmp_transaction1.branch_prediction = rn_is_in1.branch_prediction;
       unique case(rn_is_in1.funct3)
         beq: begin
           br_cmp_transaction1.valid           = 1'b1;

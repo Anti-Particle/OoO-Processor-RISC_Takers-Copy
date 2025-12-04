@@ -230,6 +230,8 @@ import centralized_params::*;
 
   logic dcache_started_holding;
 
+  logic current_prediction;
+
   cache_with_serdes cache(.*);
 
   always_ff @(posedge clk) begin
@@ -397,6 +399,18 @@ import centralized_params::*;
 
   logic fetch_almost_full;
 
+  bimodal_sram bimodal_branch_predictor(
+    .clk                (clk),
+    .rst                (rst),
+
+    .branch_resolved    (commit_rob_status0 && commit_rob_output0.opcode == op_br),
+    .resolution_result  (commit_rob_output0.br_result),
+    .resolution_pc      (commit_rob_output0.pc),
+
+    .current_pc         (inst_addr),
+    .current_prediction (current_prediction)
+  );
+
   fetch fetch(
     //inputs
     .clk(clk),
@@ -412,6 +426,7 @@ import centralized_params::*;
     .jal_new_pc(jal_new_pc),
     .almost_full(fetch_almost_full),
     .ufp_rdata(inst_rdata),
+    .current_prediction(current_prediction),
     
     // outputs
     .ufp_read(inst_read),
@@ -992,7 +1007,7 @@ import centralized_params::*;
       commit_rob_status0 = 1'b0;
     end
 
-    if(commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !branch_mispredict && !commit_store && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
+    if((commit_rob_output0.commit == 1'b1 && !found_branch_mispredict) && commit_rob_output1.opcode != op_br && commit_rob_output1.opcode != op_jal && commit_rob_output1.opcode != op_jalr && commit_rob_output0.commit == 1'b1 && commit_rob_output1.commit == 1'b1 && !branch_mispredict && !commit_store && !commit_rob_output0.br_result && !(commit_rob_output0.commit == 1'b1 && commit_rob_output0.mem_wmask != 4'b0000) && !fl_almost_full) begin
       commit_rob_status1 = 1'b1;
     end
     else begin

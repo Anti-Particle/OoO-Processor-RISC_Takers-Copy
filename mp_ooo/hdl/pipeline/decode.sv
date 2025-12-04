@@ -74,6 +74,8 @@ always_comb begin
             decode_reg0.rs1 = decoded_instr0.s_type.rs1;
             decode_reg0.rs2 = decoded_instr0.s_type.rs2;
             decode_reg0.funct3 = decoded_instr0.s_type.funct3;
+
+            decode_reg0.branch_prediction = i_queue_output0.branch_prediction;
         end
         default: begin
             decode_reg0 = '0;
@@ -139,6 +141,7 @@ always_comb begin
                 decode_reg1.rs1 = decoded_instr1.s_type.rs1;
                 decode_reg1.rs2 = decoded_instr1.s_type.rs2;
                 decode_reg1.funct3 = decoded_instr1.s_type.funct3;
+                decode_reg1.branch_prediction = i_queue_output1.branch_prediction;
             end
             default: begin
                 decode_reg1 = '0;

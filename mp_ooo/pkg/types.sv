@@ -1,3 +1,26 @@
+package predictor_types;
+
+  typedef enum logic [1:0] {
+    strongly_not_taken = 2'b00,
+    weakly_not_taken   = 2'b01,
+    weakly_taken       = 2'b10,
+    strongly_taken     = 2'b11
+  } fsm_predictor_state;
+
+  typedef enum logic [1:0] {
+    predictor_idle      = 2'b00,
+    predictor_resolved  = 2'b01,
+    predictor_writeback = 2'b10
+  } predictor_writecycle_state;
+
+  typedef struct packed {
+    logic         valid;
+    logic [31:10] pc_tag;
+    logic [31:0]  target_pc;
+  } btb_entry_t;
+
+endpackage
+
 package cache_types;
 
   typedef enum logic [2:0] {
@@ -147,6 +170,7 @@ typedef enum logic [6:0] {
     logic [31:0] pc;
     logic [31:0] pc_next;
     logic [63:0] order;
+    logic branch_prediction;
   } i_queue_t;
 
   typedef struct packed {
@@ -165,6 +189,7 @@ typedef enum logic [6:0] {
 
     logic [63:0] order;
     logic [31:0] pc_next;
+    logic branch_prediction;
   } id_rn_t;
 
   typedef struct packed {
@@ -190,6 +215,7 @@ typedef enum logic [6:0] {
 
     logic [63:0] order;
     logic [31:0] pc_next;
+    logic branch_prediction;
   } rn_is_t;
 
   typedef enum logic [1:0] {
@@ -328,6 +354,8 @@ typedef enum logic [6:0] {
     logic        paddr2_exists;
     logic [5:0]  paddr2;
 
+    logic branch_prediction;
+
     //RVFI
     logic [63:0] order;
     logic [31:0] instr;
@@ -420,6 +448,8 @@ typedef enum logic [6:0] {
     logic [3:0]  mem_wmask;
     logic [31:0] mem_rdata;
     logic [31:0] mem_wdata;
+
+    logic branch_prediction;
   } ex_wb_t;
 
   typedef union packed {
@@ -494,6 +524,8 @@ typedef enum logic [6:0] {
     logic [3:0]  mem_wmask;
     logic [31:0] mem_rdata;
     logic [31:0] mem_wdata;
+
+    logic branch_prediction;
   } rob_type;
 
 

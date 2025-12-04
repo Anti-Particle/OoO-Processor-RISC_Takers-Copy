@@ -89,6 +89,7 @@ always_comb begin
             rename_reg0.funct7 = decode_reg0.funct7;
             rename_reg0.paddr1 = pr1_s0;
             rename_reg0.paddr2 = pr2_s0;
+            rename_reg0.branch_prediction = decode_reg0.branch_prediction;
             
             
             rename_reg0.paddr1_ready = pr1_r0;
@@ -152,6 +153,7 @@ always_comb begin
                 rename_reg1.imm = decode_reg1.imm;
                 rename_reg1.funct3 = decode_reg1.funct3;
                 rename_reg1.funct7 = decode_reg1.funct7;
+                rename_reg1.branch_prediction = decode_reg1.branch_prediction;
                 if(decode_reg1.rs1 == decode_reg0.rd) begin
                     rename_reg1.paddr1 = rename_reg0.pdest;
                 end

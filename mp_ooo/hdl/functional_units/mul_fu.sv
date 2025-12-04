@@ -141,7 +141,7 @@ import rv32i_types::*;
   always_ff @(posedge clk) begin
     if(rst || branch_mispredict) begin
       remember_mul1_op      <= '0;
-      mul1_wb_out[103:0]    <= '0;
+      mul1_wb_out[104:0]    <= '0;
       remember_mul1_valid   <= 1'b0;
     end
     else if(mul1_begin) begin
