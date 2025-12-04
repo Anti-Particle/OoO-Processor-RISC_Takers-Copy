@@ -16,7 +16,7 @@ import centralized_params::*;
     input   logic               bmem_rvalid
 );
 
-  logic [63:0] inst_rdata;
+  //logic [31:0] inst_rdata;
 
   logic ras_mispredict;
   assign ras_mispredict = '0;
@@ -410,7 +410,7 @@ import centralized_params::*;
     .resolution_result  (commit_rob_output0.br_result),
     .resolution_pc      (commit_rob_output0.pc),
 
-    .current_pc         (inst_addr),
+    .current_pc         (pc_next),
     .current_prediction (current_prediction)
   );
 
@@ -439,9 +439,9 @@ import centralized_params::*;
     .i_queue_input1(i_queue_input1),
     .instr1_valid(instr1_valid),
     .cache_mem_stall(cache_mem_stall),
-    .branch_mispredict(branch_mispredict)
+    .branch_mispredict(branch_mispredict),
 
-    // .icache_ready   (icache_ready)
+    .icache_ready   (icache_ready)
   );
 
   logic i_queue_almost_empty;

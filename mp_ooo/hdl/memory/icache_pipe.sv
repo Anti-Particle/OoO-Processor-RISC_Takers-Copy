@@ -7,7 +7,6 @@ import cache_types::*;
   // cpu side signals, ufp -> upward facing port
   input  logic   [31:0]  ufp_addr,
   input  logic           ufp_read,
-  output logic   [63:0]  ufp_rdata,
   output logic   [255:0] ufp_line,
   output logic           ufp_resp,
 
@@ -130,7 +129,7 @@ import cache_types::*;
 
   
 
-  logic just_wrote_transaction;
+  //logic just_wrote_transaction;
 
   always_comb begin
     correct_addr_index = '0;
@@ -138,13 +137,11 @@ import cache_types::*;
     // if(just_wrote_transaction) begin
     //   correct_addr_index = ufp_addr[8:5];
     // end
-    if(dfp_state == idfp_allocate && dfp_resp && dfp_trans_prog_type == trans_next_line)
+    if(dfp_transaction_in_progress.valid)
       correct_addr_index = dfp_transaction_in_progress.addr[8:5];
-    else if(dfp_state == idfp_allocate && dfp_trans_prog_type == trans_outstanding)
-      correct_addr_index = dfp_transaction_in_progress.addr[8:5];
-    // else if(input_transaction_valid) begin
-    //   correct_addr_index = addr_index;
-    // end
+    else if(input_transaction_valid) begin
+      correct_addr_index = addr_index;
+    end
     else if(ufp_read) begin
       correct_addr_index = ufp_addr[8:5];
     end
@@ -152,14 +149,14 @@ import cache_types::*;
 
   
 
-  always_ff @(posedge clk) begin
-    if(rst)
-      just_wrote_transaction <= 1'b0;
-    else if(dfp_resp)
-      just_wrote_transaction <= 1'b1;
-    else if(just_wrote_transaction)
-      just_wrote_transaction <= 1'b0;
-  end
+  // always_ff @(posedge clk) begin
+  //   if(rst)
+  //     just_wrote_transaction <= 1'b0;
+  //   else if(dfp_resp)
+  //     just_wrote_transaction <= 1'b1;
+  //   else if(just_wrote_transaction)
+  //     just_wrote_transaction <= 1'b0;
+  // end
 
   // assign correct_addr_index = addr_index;
 
@@ -284,47 +281,17 @@ import cache_types::*;
     ufp_resp  = 1'b0;
     ufp_line  = '0;
     ufp_raddr = '0;
-    ufp_rdata = '0;
 
     if(input_transaction_valid) begin
-      if(is_hit && !just_wrote_transaction) begin
+      if(is_hit) begin
         ufp_resp  = 1'b1;
         ufp_line  = rdata_arrays[hit_index];
-        
-        if(addr_offset > 5'd24) begin
-          ufp_rdata[63:32] = '0;
-          ufp_rdata[31:0] = rdata_arrays[hit_index][(addr_offset * 8) +: 32];
-        end
-        else
-          ufp_rdata = rdata_arrays[hit_index][(addr_offset * 8) +: 64];
-
         ufp_raddr = input_transaction_addr;
       end
     end
     else if(dfp_resp && ((dfp_trans_prog_type == trans_outstanding))) begin// || outstanding_is_already_served)) begin
       ufp_resp  = 1'b1;
       ufp_line  = dfp_rdata;
-
-      if(addr_offset > 5'd24) begin
-          ufp_rdata[63:32] = '0;
-          ufp_rdata[31:0] = dfp_rdata[(addr_offset * 8) +: 32];
-        end
-      else
-        ufp_rdata = dfp_rdata[(addr_offset * 8) +: 64];
-
-      ufp_raddr = input_transaction_addr;
-    end
-    else if(dfp_resp && !just_wrote_transaction && outstanding_miss.valid && (input_transaction_addr == dfp_transaction_in_progress.addr)) begin
-      ufp_resp  = 1'b1;
-      ufp_line  = dfp_rdata;
-      
-      if(addr_offset > 5'd24) begin
-          ufp_rdata[63:32] = '0;
-          ufp_rdata[31:0] = dfp_rdata[(addr_offset * 8) +: 32];
-        end
-      else
-        ufp_rdata = dfp_rdata[(addr_offset * 8) +: 64];
-
       ufp_raddr = input_transaction_addr;
     end
   end
@@ -338,7 +305,7 @@ import cache_types::*;
       ufp_ready = 1'b0;
     else if(outstanding_miss.valid)
       ufp_ready = 1'b0;
-    else if((dfp_state != idfp_idle) && (dfp_trans_prog_type == trans_outstanding))
+    else if(dfp_state != idfp_idle)
       ufp_ready = 1'b0; 
   end
 
@@ -357,8 +324,6 @@ import cache_types::*;
         outstanding_miss.addr  <= input_transaction_addr;
       //end
     end
-    else if(dfp_resp && !just_wrote_transaction && outstanding_miss.valid && (input_transaction_addr == dfp_transaction_in_progress.addr))
-      outstanding_miss.valid <= 1'b0;
   end
 
   // always_ff @(posedge clk) begin
@@ -389,9 +354,6 @@ import cache_types::*;
     end
     else if(dfp_resp && dfp_trans_prog_type == trans_next_line)
       next_line.valid        <= 1'b0;
-
-
-    //next_line.valid <= 1'b0;
   end
 
   always_ff @(posedge clk) begin

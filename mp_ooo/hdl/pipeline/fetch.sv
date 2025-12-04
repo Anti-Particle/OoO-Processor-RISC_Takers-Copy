@@ -28,7 +28,7 @@ import rv32i_types::*;
   input  logic          ufp_resp,
   input  logic [255:0]  ufp_line,
   input  logic [31:0]   inst_addr_latch,
-//   input  logic          icache_ready,
+  input  logic          icache_ready,
   output logic          cache_mem_stall
 );
 
@@ -48,8 +48,8 @@ import rv32i_types::*;
     assign pc_plus = pc + 32'd4;
 
 
-    // logic [31:0] ufp_addr_hold;
-    // logic        just_requested;
+    logic [31:0] ufp_addr_hold;
+    logic        just_requested;
 
     always_ff @(posedge clk) begin
         if(rst || branch_mispredict) begin
@@ -57,28 +57,28 @@ import rv32i_types::*;
             linebuffer_data <= '0;
             linebuffer_valid <= '0;
         end
-        else if(ufp_resp && ufp_addr == inst_addr_latch) begin
-            linebuffer_address <= ufp_addr[31:5];
+        else if(ufp_resp && ufp_addr_hold[5:0] == inst_addr_latch[5:0]) begin
+            linebuffer_address <= ufp_addr_hold[31:5];
             linebuffer_data <= ufp_line;
             linebuffer_valid <= 1'b1;
         end
     end
 
-    // always_ff @(posedge clk) begin
-    //     if(rst || branch_mispredict)
-    //         ufp_addr_hold  <= '0;
-    //     else if(ufp_read)
-    //         ufp_addr_hold <= ufp_addr;
-    // end
+    always_ff @(posedge clk) begin
+        if(rst || branch_mispredict)
+            ufp_addr_hold  <= '0;
+        else if(ufp_read)
+            ufp_addr_hold <= ufp_addr;
+    end
 
-    // always_ff @(posedge clk) begin
-    //     if(rst || branch_mispredict)
-    //         just_requested <= 1'b0;
-    //     else if(ufp_resp)
-    //         just_requested <= 1'b0;
-    //     else if(ufp_read)
-    //         just_requested <= 1'b1;
-    // end
+    always_ff @(posedge clk) begin
+        if(rst || branch_mispredict)
+            just_requested <= 1'b0;
+        else if(ufp_resp)
+            just_requested <= 1'b0;
+        else if(ufp_read)
+            just_requested <= 1'b1;
+    end
 
     // linebuffer logic
 
@@ -171,7 +171,7 @@ import rv32i_types::*;
                   i_queue_input1.pc_next = pc_plus + 32'd4;
                   i_queue_input1.order = order + 1;
                   instruction1 = i_queue_input1.instr;
-                  if(instruction1.j_type.opcode != op_br || instruction1.j_type.opcode != op_jal || instruction1.j_type.opcode != op_jalr) begin
+                  if(instruction.j_type.opcode != op_br || instruction.j_type.opcode != op_jal || instruction.j_type.opcode != op_jalr || instruction1.j_type.opcode != op_br || instruction1.j_type.opcode != op_jal || instruction1.j_type.opcode != op_jalr) begin
                     instr1_valid = 1'b1;
                     if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
                         jal_detected = 1'b1;
@@ -181,6 +181,19 @@ import rv32i_types::*;
 
                         // i_queue_input0.pc_next = pc + 32'd4;
                     end
+                    else if(instruction.i_type.opcode == op_jalr) begin
+
+                    end
+                    else if(instruction1.j_type.opcode == op_br) begin
+                    // requesting_prediction = 1'b1;
+                    imm1 = {{20{instruction1[31]}}, instruction1[7], instruction1[30:25], instruction1[11:8], 1'b0};
+
+                    if(current_prediction) begin
+                        jal_detected = 1'b1;
+                        jal_new_pc = pc_plus + imm1;
+                        i_queue_input1.branch_prediction = 1'b1;
+                        end
+                    end
                   end
                 //   else begin
                 //     i_queue_input0.pc_next = pc_next;
@@ -189,7 +202,7 @@ import rv32i_types::*;
                 cache_mem_stall = 1'b0;
             end
 
-            else if (!fetch_stall) begin    // If not stalling, make a cache request
+            else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
             // else begin
                 ufp_read = 1'b1;
                 cache_mem_stall = 1'b1;
