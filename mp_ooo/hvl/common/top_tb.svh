@@ -363,6 +363,21 @@
       end
     end
 
+    longint unsigned fetch0, fetch1;
+    longint unsigned commit0, commit1;
+    always @(posedge clk) begin
+      if(rst) begin
+        fetch0  <= '0;
+        fetch1  <= '0;
+        commit0  <= '0;
+        commit1  <= '0;
+      end
+      if (dut.fetch.instr0_valid) fetch0 <= fetch0 + 'd1;
+      if (dut.fetch.instr1_valid) fetch1 <= fetch1 + 'd1;
+      if (dut.monitor0_valid) commit0 <= commit0 + 'd1;
+      if (dut.monitor0_valid) commit1 <= commit1 + 'd1;
+    end
+
     always @(posedge clk) begin
       if (mon_itf.halt) begin
         $display("# ALU     Instructions: %0d  (%0.2f%%)", num_alu,         100.0 * num_alu         / num_total);
@@ -393,6 +408,9 @@
         $display("# JALR NON-RET Mispredicts:   %0d  (%0.2f%%)",  num_nonret_flushes, 100.0 * num_nonret_flushes / num_nonret_jalrs);
         $display("# JAL PUSH Mispredicts:  %0d  (%0.2f%%)",  num_push_jals_flushes, 100.0 * num_push_jals_flushes / num_push_jals);
         $display("# JALR PUSH Mispredicts:  %0d  (%0.2f%%)",  num_push_jalrs_flushes, 100.0 * num_push_jalrs_flushes / num_push_jalrs);
+        $display("======================================");
+        $display("# Superscalar Fetch Percentage: (%0.2f%%)", 100.0 * fetch1 / fetch0);
+        $display("# Superscalar Commit Percentage: (%0.2f%%)", 100.0 * commit1 / commit0);
 
         $finish;
       end
