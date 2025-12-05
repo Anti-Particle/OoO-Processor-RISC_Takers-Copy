@@ -29,7 +29,9 @@ import rv32i_types::*;
   input  logic [255:0]  ufp_line,
   input  logic [31:0]   inst_addr_latch,
   input  logic          icache_ready,
-  output logic          cache_mem_stall
+  output logic          cache_mem_stall,
+
+  output logic          requesting_prediction
 );
 
     instr_t instruction;
@@ -98,6 +100,8 @@ import rv32i_types::*;
         jal_new_pc = '0;
         imm = '0;
 
+        requesting_prediction = '0;
+
         if(branch_mispredict) begin
             instr0_valid = '0;
             instr1_valid = '0;
@@ -131,7 +135,7 @@ import rv32i_types::*;
 
                 end
                 else if(instruction.j_type.opcode == op_br) begin
-                    // requesting_prediction = 1'b1;
+                    requesting_prediction = 1'b1;
                     imm = {{20{instruction[31]}}, instruction[7], instruction[30:25], instruction[11:8], 1'b0};
 
                     if(current_prediction) begin

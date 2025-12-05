@@ -220,7 +220,7 @@ module cache_with_serdes(
   end
 
 
-  icache_pipe inst_cache (
+  icache_pipe_small inst_cache (
     .clk       (clk),
     .rst       (rst),
 
