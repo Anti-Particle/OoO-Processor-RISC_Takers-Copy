@@ -329,7 +329,7 @@ import rv32i_types::*;
   end
 
   always_ff @(posedge clk) begin
-    if(rst || branch_mispredict) begin
+    if(rst || branch_mispredict || store_in_progress || committing_dmem_write || store_in_progress_flopped) begin
       mem1_wb_out            <= '0;
       mem1_wb_was_busy       <= '0;
       mem1_wb_was_busy_store <= '0;

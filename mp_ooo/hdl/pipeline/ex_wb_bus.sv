@@ -6,6 +6,8 @@ import rv32i_types::*;
   input ex_wb_t      div1_wb_out,
   input ex_wb_t      alu1_wb_out,
   input ex_wb_t      mem1_wb_out,
+
+  input logic committing_dmem_write,
   
   output ex_wb_t     ex_wb_reg_next,
   output logic       stall_branch,
@@ -28,7 +30,7 @@ import rv32i_types::*;
     stall_alu = '0;
     stall_mem = '0;
     stall_mul = '0;
-    if(mem1_wb_out.valid) begin
+    if(mem1_wb_out.valid && !committing_dmem_write) begin
         ex_wb_reg_next = mem1_wb_out;
         if(br1_wb_out.valid) begin
             stall_branch = 1'b1;
