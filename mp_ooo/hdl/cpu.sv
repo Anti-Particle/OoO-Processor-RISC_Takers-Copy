@@ -234,6 +234,7 @@ import centralized_params::*;
   logic dcache_started_holding;
 
   logic current_prediction;
+  logic requesting_prediction;
 
   cache_with_serdes cache(.*);
 
@@ -402,7 +403,7 @@ import centralized_params::*;
 
   logic fetch_almost_full;
 
-  bimodal_predictor bimodal_branch_predictor(
+  gshare_ff bimodal_branch_predictor(
     .clk                (clk),
     .rst                (rst),
 
@@ -411,8 +412,23 @@ import centralized_params::*;
     .resolution_pc      (commit_rob_output0.pc),
 
     .current_pc         (pc),
-    .current_prediction (current_prediction)
+    .current_prediction (current_prediction),
+
+    .requesting_prediction(requesting_prediction),
+    .branch_mispredict(branch_mispredict)
   );
+
+  // bimodal_predictor bimodal_branch_predictor(
+  //   .clk                (clk),
+  //   .rst                (rst),
+
+  //   .branch_resolved    (commit_rob_status0 && commit_rob_output0.opcode == op_br),
+  //   .resolution_result  (commit_rob_output0.br_result),
+  //   .resolution_pc      (commit_rob_output0.pc),
+
+  //   .current_pc         (pc),
+  //   .current_prediction (current_prediction)
+  // );
 
   // bimodal_sram bimodal_branch_predictor(
   //   .clk                (clk),
@@ -453,7 +469,9 @@ import centralized_params::*;
     .cache_mem_stall(cache_mem_stall),
     .branch_mispredict(branch_mispredict),
 
-    .icache_ready   (icache_ready)
+    .icache_ready   (icache_ready),
+
+    .requesting_prediction(requesting_prediction)
   );
 
   logic i_queue_almost_empty;
