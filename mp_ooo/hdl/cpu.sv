@@ -985,7 +985,8 @@ import centralized_params::*;
     .stall_alu(stall_alu),
     .stall_mem(stall_mem),
     .stall_mul(stall_mul),
-    .ex_wb_reg_next(ex_wb_reg_next)
+    .ex_wb_reg_next(ex_wb_reg_next),
+    .committing_dmem_write(committing_dmem_write)
   );
 
   rob_type wb_rob_data0;
