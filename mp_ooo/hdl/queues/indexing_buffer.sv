@@ -37,7 +37,8 @@ import rv32i_types::*;
     output logic             almost_full,
     output logic             almost_empty,
     output logic             empty,
-    input logic wb_branch_taken,
+    input logic wb_branch_taken0,
+    input logic wb_branch_taken1,
     input logic branch_mispredict
 );
 
@@ -89,13 +90,15 @@ always_comb begin
         queue_next[wptr_plus[ADDR_WIDTH-1:0]] = wdata1;
     end
     if(index_enable0 && !branch_mispredict) begin
+        queue_next[index0][372:0] = '0;
         queue_next[index0] = queue_next[index0] | index_data0;
-        queue_next[index0][373] = wb_branch_taken;       // Hardcoded for now
+        queue_next[index0][373] = wb_branch_taken0;       // Hardcoded for now
     end
 
     if(index_enable1 && !branch_mispredict) begin
+        queue_next[index1][372:0] = '0;
         queue_next[index1] = queue_next[index1] | index_data1;
-        // queue_next[index0][370] = wb_branch_taken;     cannot be a branch instruction
+        queue_next[index1][373] = wb_branch_taken1;    
     end
 
     if(re0 && !branch_mispredict) begin

@@ -12,7 +12,7 @@ import centralized_params::*;
   output logic [4:0] wb_rn_rd0,
   output logic wb_rn_status0,
   output rob_type wb_rob_data0,
-  output logic wb_branch_taken,
+  output logic wb_branch_taken0,
 
   // For ALU EX WB
   output logic [ROB_ADDR_WIDTH-1:0] wb_rob_index1,  
@@ -21,7 +21,8 @@ import centralized_params::*;
   output logic [31:0] wb_rn_data1,
   output logic [4:0] wb_rn_rd1,
   output logic wb_rn_status1,
-  output rob_type wb_rob_data1
+  output rob_type wb_rob_data1,
+  output logic wb_branch_taken1
 );
 
   always_comb begin
@@ -32,7 +33,7 @@ import centralized_params::*;
     wb_rn_status0 = '0;
     wb_rn_rd0 = '0;
     wb_rob_data0 = '0;
-    wb_branch_taken = '0;
+    wb_branch_taken0 = '0;
     if(ex_wb_reg0.valid) begin
         wb_rob_index0 = ex_wb_reg0.rob_index;
         wb_rob_status0 = 1'b1;
@@ -42,7 +43,7 @@ import centralized_params::*;
           wb_rn_status0 = 1'b1;
         end
         wb_rn_rd0 = ex_wb_reg0.rd;
-        wb_branch_taken = ex_wb_reg0.branch_taken;
+        wb_branch_taken0 = ex_wb_reg0.branch_taken;
 
         wb_rob_data0.order = ex_wb_reg0.order;
         wb_rob_data0.instr = ex_wb_reg0.instr;
@@ -73,6 +74,7 @@ import centralized_params::*;
     wb_rn_status1 = '0;
     wb_rn_rd1 = '0;
     wb_rob_data1 = '0;
+    wb_branch_taken1 = '0;
     if(ex_wb_reg1.valid) begin
         wb_rob_index1 = ex_wb_reg1.rob_index;
         wb_rob_status1 = 1'b1;
@@ -82,6 +84,7 @@ import centralized_params::*;
           wb_rn_status1 = 1'b1;
         end
         wb_rn_rd1 = ex_wb_reg1.rd;
+        wb_branch_taken1 = ex_wb_reg1.branch_taken;
         wb_rob_data1.order = ex_wb_reg1.order;
         wb_rob_data1.instr = ex_wb_reg1.instr;
         wb_rob_data1.rs1_addr = ex_wb_reg1.rs1_addr;
@@ -98,6 +101,8 @@ import centralized_params::*;
         wb_rob_data1.mem_wmask = ex_wb_reg1.mem_wmask;
         wb_rob_data1.mem_rdata = ex_wb_reg1.mem_rdata;
         wb_rob_data1.mem_wdata = ex_wb_reg1.mem_wdata;
+
+        wb_rob_data1.branch_prediction = ex_wb_reg1.branch_prediction;
     end 
   end
 endmodule : writeback

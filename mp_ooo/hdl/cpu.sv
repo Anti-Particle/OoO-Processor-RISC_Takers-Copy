@@ -635,7 +635,8 @@ import centralized_params::*;
   logic alu1_writeback_busy1;
   logic mem1_writeback_busy;
 
-  logic wb_branch_taken;
+  logic wb_branch_taken0;
+  logic wb_branch_taken1;
 
   assign alu1_pdata1_0 = pdata1[0];
   assign alu1_pdata2_0 = pdata2[0];
@@ -1000,6 +1001,9 @@ import centralized_params::*;
   //=========================================================================
 
   ex_wb_bus ex_wb_bus(
+    .clk(clk),
+    .rst(rst),
+    .branch_mispredict(branch_mispredict),
     .mul1_wb_out(mul1_wb_out),
     .br1_wb_out(br1_wb_out),
     .div1_wb_out(div1_wb_out),
@@ -1031,7 +1035,8 @@ import centralized_params::*;
     .wb_rn_status0(wb_rn_status0), // indicates that wb_bus contains valid information
     .wb_rn_rd0(wb_rn_rd0),
     .wb_rob_data0(wb_rob_data0),
-    .wb_branch_taken(wb_branch_taken),
+    .wb_branch_taken0(wb_branch_taken0),
+    .wb_branch_taken1(wb_branch_taken1),
 
     .wb_rob_index1(wb_rob_index1),  // Index into ROB
     .wb_rob_status1(wb_rob_status1),  // If high, then index into ROB and set status to rdy to commit
@@ -1082,7 +1087,8 @@ import centralized_params::*;
     .rdata1(commit_rob_output1),
     .full(rob_rn_stall),
     .almost_full(rob_almost_full),
-    .wb_branch_taken(wb_branch_taken),
+    .wb_branch_taken0(wb_branch_taken0),
+    .wb_branch_taken1(wb_branch_taken1),
     .branch_mispredict(branch_mispredict),
     // ROB full = cannot allocate, stall rename
     // ROB empty doesn't matter (probably)

@@ -1,6 +1,9 @@
 module ex_wb_bus
 import rv32i_types::*;
 (
+  input logic clk,
+  input logic rst,
+  input logic branch_mispredict,
   input ex_wb_t      mul1_wb_out,
   input ex_wb_t      br1_wb_out,
   input ex_wb_t      div1_wb_out,
@@ -30,7 +33,31 @@ import rv32i_types::*;
   logic br_taken;
   logic div_taken;
   logic mul_taken;
-  logic alu0_taken;  
+  logic alu0_taken;
+  logic alu1_taken;  
+
+  logic alu1_was_stalled;
+  logic alu0_was_stalled;
+
+  always_ff @(posedge clk) begin
+    if(rst || branch_mispredict) begin
+        alu0_was_stalled <= '0;
+        alu1_was_stalled <= '0;
+    end
+    else begin
+        if(stall_alu0) begin
+            alu0_was_stalled <= 1'b1;
+        end
+        else
+            alu0_was_stalled <= 1'b0;
+
+        if(stall_alu1) begin
+            alu1_was_stalled <= 1'b1;
+        end
+        else
+            alu1_was_stalled <= 1'b0;
+    end
+  end
 
   always_comb begin
     ex_wb_reg_next0 = '0;
@@ -47,6 +74,7 @@ import rv32i_types::*;
     div_taken = '0;
     mul_taken = '0;
     alu0_taken = '0;
+    alu1_taken = '0;
 
     // First cdb
     if(mem1_wb_out.valid && !committing_dmem_write) begin
@@ -110,12 +138,25 @@ import rv32i_types::*;
         end
     end
     else if(alu1_wb_out0.valid) begin
-        ex_wb_reg_next0 = alu1_wb_out0;
-        alu0_taken = 1'b1;
-        ex_wb_reg_next0.branch_taken = '0;
-        if(alu1_wb_out1.valid) begin
-            stall_alu1 = 1'b1;
+        if(alu1_was_stalled && !alu0_was_stalled && alu1_wb_out1.valid) begin
+            ex_wb_reg_next0 = alu1_wb_out1;
+            alu1_taken = 1'b1;
+            stall_alu0 = 1'b1;
+            stall_alu1 = 1'b0;
         end
+        else begin
+            ex_wb_reg_next0 = alu1_wb_out0;
+            alu0_taken = 1'b1;
+            ex_wb_reg_next0.branch_taken = '0;
+            if(alu1_wb_out1.valid) begin
+                stall_alu1 = 1'b1;
+            end
+        end
+    end
+    else if(alu1_wb_out1.valid) begin
+            ex_wb_reg_next1 = alu1_wb_out1;
+            ex_wb_reg_next1.branch_taken = '0;
+            alu1_taken = 1'b1;
     end
 
     // Second cdb
@@ -133,7 +174,7 @@ import rv32i_types::*;
             if(alu1_wb_out0.valid) begin
                 stall_alu0 = 1'b1;
             end
-            if(alu1_wb_out1.valid) begin
+            if(alu1_wb_out1.valid && !alu1_taken) begin
                 stall_alu1 = 1'b1;
             end
         end
@@ -147,7 +188,7 @@ import rv32i_types::*;
             if(alu1_wb_out0.valid) begin
                 stall_alu0 = 1'b1;
             end
-            if(alu1_wb_out1.valid) begin
+            if(alu1_wb_out1.valid && !alu1_taken) begin
                 stall_alu1 = 1'b1;
             end
         end
@@ -159,7 +200,7 @@ import rv32i_types::*;
             if(alu1_wb_out0.valid) begin
                 stall_alu0 = 1'b1;
             end
-            if(alu1_wb_out1.valid) begin
+            if(alu1_wb_out1.valid && !alu1_taken) begin
                 stall_alu1 = 1'b1;
             end
         end
@@ -168,11 +209,11 @@ import rv32i_types::*;
             alu0_taken = 1'b1;
             stall_alu0 = 1'b0;
             ex_wb_reg_next1.branch_taken = '0;
-            if(alu1_wb_out1.valid) begin
+            if(alu1_wb_out1.valid && !alu1_taken) begin
                 stall_alu1 = 1'b1;
             end
         end
-        else if(alu1_wb_out1.valid) begin
+        else if(alu1_wb_out1.valid && !alu1_taken) begin
             ex_wb_reg_next1 = alu1_wb_out1;
             ex_wb_reg_next1.branch_taken = '0;
         end
