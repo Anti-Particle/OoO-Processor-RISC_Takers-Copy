@@ -71,7 +71,8 @@ import centralized_params::*;
   rn_is_t rn_is_reg0, rn_is_reg_next0; // From Rename to Isuue
   rn_is_t rn_is_reg1, rn_is_reg_next1;
   //Issue -> Queues -> Exec pulls from Queues, no Pipeline Reg
-  ex_wb_t ex_wb_reg, ex_wb_reg_next;
+  ex_wb_t ex_wb_reg0, ex_wb_reg_next0;
+  ex_wb_t ex_wb_reg1, ex_wb_reg_next1;
 
   // Stall signals
   logic fetch_stall;
@@ -80,7 +81,7 @@ import centralized_params::*;
   logic rob_rn_stall;
   logic decode_stall;
   logic fl_rn_stall;  // Free list is empty
-  logic stall_branch, stall_div, stall_alu, stall_mem, stall_mul; // Backpressure from writeback if selecting other functional unit - reg should hold value
+  logic stall_branch, stall_div, stall_alu0, stall_alu1, stall_mem, stall_mul; // Backpressure from writeback if selecting other functional unit - reg should hold value
 
   // ROB/RENAME LOGIC - TO BE IMPLEMENTED IN RENAME
   logic rn_rob_status0;  // Set to 1 when wanting to allocate, otherwise 0, output from rename
@@ -313,7 +314,8 @@ import centralized_params::*;
       //pc    <= 32'haaaaa000;
       id_rn_reg0 <= '0;
       id_rn_reg1 <= '0;
-      ex_wb_reg <= '0;
+      ex_wb_reg0 <= '0;
+      ex_wb_reg1 <= '0;
       rn_is_reg0 <= '0;
       rn_is_reg1 <= '0;
       order <= '0;
@@ -321,7 +323,8 @@ import centralized_params::*;
     else if(branch_mispredict) begin
       id_rn_reg0 <= '0;
       id_rn_reg1 <= '0;
-      ex_wb_reg <= '0;
+      ex_wb_reg0 <= '0;
+      ex_wb_reg1 <= '0;
       rn_is_reg0 <= '0;
       rn_is_reg1 <= '0;
       order <= branch_taken_order;
@@ -346,7 +349,8 @@ import centralized_params::*;
       else begin
       id_rn_reg1 <= id_rn_reg_next1;
       end
-      ex_wb_reg <= ex_wb_reg_next;
+      ex_wb_reg0 <= ex_wb_reg_next0;
+      ex_wb_reg1 <= ex_wb_reg_next1;
       if(issue_stall) begin
         rn_is_reg0 <= rn_is_reg0;
         rn_is_reg1 <= rn_is_reg1;
@@ -609,7 +613,8 @@ import centralized_params::*;
   logic br1_writeback_busy;
   logic div1_writeback_busy;
   logic mul1_writeback_busy;
-  logic alu1_writeback_busy;
+  logic alu1_writeback_busy0;
+  logic alu1_writeback_busy1;
   logic mem1_writeback_busy;
 
   logic wb_branch_taken;
@@ -715,7 +720,8 @@ import centralized_params::*;
   assign br1_writeback_busy = stall_branch;
   assign div1_writeback_busy = stall_div;
   assign mul1_writeback_busy = stall_mul;    // Mul can always move to writeback when finished
-  assign alu1_writeback_busy = stall_alu;
+  assign alu1_writeback_busy0 = stall_alu0;
+  assign alu1_writeback_busy1 = stall_alu1;
   assign mem1_writeback_busy = stall_mem;
 
   ex_wb_t alu1_wb_out0;
@@ -743,12 +749,13 @@ import centralized_params::*;
     .alu1_pdata2_0(alu1_pdata2_0),
     .alu1_pdata1_1(alu1_pdata1_1),
     .alu1_pdata2_1(alu1_pdata2_1),
-    .alu1_writeback_busy(alu1_writeback_busy),
+    .alu1_writeback_busy0(alu1_writeback_busy0),
 
     .alu1_paddr1_0(alu1_paddr1_0),
     .alu1_paddr2_0(alu1_paddr2_0),  
     .alu1_paddr1_1(alu1_paddr1_1),
     .alu1_paddr2_1(alu1_paddr2_1),   
+    .alu1_writeback_busy1(alu1_writeback_busy1),
 
     .mul1_rsqueue_re           (mul1_rsqueue_re),
     .mul1_rsqueue_read_index   (mul1_rsqueue_read_index),
@@ -978,14 +985,17 @@ import centralized_params::*;
     .mul1_wb_out(mul1_wb_out),
     .br1_wb_out(br1_wb_out),
     .div1_wb_out(div1_wb_out),
-    .alu1_wb_out(alu1_wb_out0),
+    .alu1_wb_out0(alu1_wb_out0),
     .mem1_wb_out(mem1_wb_out),
+    .alu1_wb_out1(alu1_wb_out1),
     .stall_branch(stall_branch),
     .stall_div(stall_div),
-    .stall_alu(stall_alu),
+    .stall_alu0(stall_alu0),
+    .stall_alu1(stall_alu1),
     .stall_mem(stall_mem),
     .stall_mul(stall_mul),
-    .ex_wb_reg_next(ex_wb_reg_next),
+    .ex_wb_reg_next0(ex_wb_reg_next0),
+    .ex_wb_reg_next1(ex_wb_reg_next1),
     .committing_dmem_write(committing_dmem_write)
   );
 
@@ -994,8 +1004,8 @@ import centralized_params::*;
 
   writeback writeback (
     // PRF/RAT will need wb_rd paddr/data/status, reservation stations will likely need paddr (to set to ready in RS)
-    .ex_wb_reg(ex_wb_reg),
-    .alu_ex_wb_reg(alu1_wb_out1),
+    .ex_wb_reg0(ex_wb_reg0),
+    .ex_wb_reg1(ex_wb_reg1),
     .wb_rob_index0(wb_rob_index0),  // Index into ROB
     .wb_rob_status0(wb_rob_status0),  // If high, then index into ROB and set status to rdy to commit
     .wb_rn_paddr0(wb_rn_paddr0), // p_addr information for wb_bus

@@ -15,7 +15,8 @@ import rv32i_types::*;
 
   input  logic [1:0]                              alu1_rsqueue_ready_input  [ALU1_RES_Q_DEPTH],
   input  logic                                    alu1_rsqueue_valid_inputs [ALU1_RES_Q_DEPTH],
-  input  logic                                    alu1_writeback_busy,
+  input  logic                                    alu1_writeback_busy0,
+  input  logic                                    alu1_writeback_busy1,
   output logic [PADDR_WIDTH-1:0]                  alu1_paddr1_0,
   output logic [PADDR_WIDTH-1:0]                  alu1_paddr2_0,
   input  logic [31:0]                             alu1_pdata1_0,
