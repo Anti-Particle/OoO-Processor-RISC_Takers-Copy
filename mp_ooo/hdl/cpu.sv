@@ -18,8 +18,6 @@ import centralized_params::*;
 
   //logic [31:0] inst_rdata;
 
-  logic ras_mispredict;
-  assign ras_mispredict = '0;
   // Fetch signals
 
   logic [31:0] pc;
@@ -236,6 +234,21 @@ import centralized_params::*;
   logic current_prediction;
   logic requesting_prediction;
 
+  logic        spec_push;
+  logic [31:0] spec_push_addr;
+  logic        spec_pop;
+  logic [31:0] spec_pop_addr;
+  logic        spec_empty;
+  logic        spec_full;
+
+  logic        arch_push;
+  logic [31:0] arch_push_addr;
+  logic        arch_pop;
+  logic        arch_empty;
+  logic        arch_full;
+
+  logic ras_mispredict;
+
   cache_with_serdes cache(.*);
 
   always_ff @(posedge clk) begin
@@ -442,6 +455,28 @@ import centralized_params::*;
   //   .current_prediction (current_prediction)
   // );
 
+  RAS #(
+    .DEPTH(16)
+  ) return_addr_stack (
+    .clk        (clk),
+    .rst        (rst),
+
+    .spec_push      (spec_push),
+    .spec_push_addr (spec_push_addr),
+    .spec_pop       (spec_pop),
+    .spec_pop_addr  (spec_pop_addr),
+    .spec_empty     (spec_empty),
+    .spec_full      (spec_full),
+
+    .arch_push      (arch_push),
+    .arch_push_addr (arch_push_addr),
+    .arch_pop       (arch_pop),
+    .arch_empty     (arch_empty),
+    .arch_full      (arch_full),
+
+    .ras_mispredict(ras_mispredict)
+  );
+
   fetch fetch(
     //inputs
     .clk(clk),
@@ -471,7 +506,14 @@ import centralized_params::*;
 
     .icache_ready   (icache_ready),
 
-    .requesting_prediction(requesting_prediction)
+    .requesting_prediction(requesting_prediction),
+
+    .spec_push      (spec_push),
+    .spec_push_addr (spec_push_addr),
+    .spec_pop       (spec_pop),
+    .spec_pop_addr  (spec_pop_addr),
+    .spec_empty     (spec_empty),
+    .spec_full      (spec_full)
   );
 
   logic i_queue_almost_empty;
@@ -1098,7 +1140,14 @@ import centralized_params::*;
     .found_cbt_reg(found_cbt_reg),
     .fl_full(fl_full),
     .fl_almost_full(fl_almost_full),
-    .branch_mispredict(branch_mispredict)
+    .branch_mispredict(branch_mispredict),
+
+    .arch_push      (arch_push),
+    .arch_push_addr (arch_push_addr),
+    .arch_pop       (arch_pop),
+    .arch_empty     (arch_empty),
+    .arch_full      (arch_full),
+    .ras_mispredict (ras_mispredict)
   ); 
 
 rrat_regfile rrat(
