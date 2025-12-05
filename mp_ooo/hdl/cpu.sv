@@ -402,6 +402,18 @@ import centralized_params::*;
 
   logic fetch_almost_full;
 
+  // bimodal_predictor bimodal_branch_predictor(
+  //   .clk                (clk),
+  //   .rst                (rst),
+
+  //   .branch_resolved    (commit_rob_status0 && commit_rob_output0.opcode == op_br),
+  //   .resolution_result  (commit_rob_output0.br_result),
+  //   .resolution_pc      (commit_rob_output0.pc),
+
+  //   .current_pc         (pc),
+  //   .current_prediction (current_prediction)
+  // );
+
   bimodal_sram bimodal_branch_predictor(
     .clk                (clk),
     .rst                (rst),
