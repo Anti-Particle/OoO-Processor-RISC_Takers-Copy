@@ -171,7 +171,7 @@ import rv32i_types::*;
                   i_queue_input1.pc_next = pc_plus + 32'd4;
                   i_queue_input1.order = order + 1;
                   instruction1 = i_queue_input1.instr;
-                  if((instruction.j_type.opcode != op_br && instruction.j_type.opcode != op_jal && instruction.j_type.opcode != op_jalr)) begin
+                  if((instruction1.j_type.opcode != op_br && instruction1.j_type.opcode != op_jal && instruction1.j_type.opcode != op_jalr)) begin
                     instr1_valid = 1'b1;
                     if(instruction1.j_type.opcode == 7'b1101111) begin        // JAL
                         jal_detected = 1'b1;

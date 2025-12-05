@@ -405,5 +405,3 @@
       end
       timeout <= timeout - 1;
     end
-
-    
