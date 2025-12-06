@@ -142,7 +142,7 @@ import rv32i_types::*;
                     jal_imm = imm[20:0];
                     jal_new_pc = pc + {{11{jal_imm[20]}}, jal_imm[20:1], 1'b0};
 
-                    if(instruction[11:7] == 5'd1 && !spec_full && !fetch_stall) begin
+                    if((instruction.j_type.rd == 5'd1 || instruction.j_type.rd == 5'd5) && !spec_full && !fetch_stall) begin
                       spec_push = 1'b1;
                       spec_push_addr = pc_plus;
                     end

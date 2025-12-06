@@ -84,7 +84,7 @@ import centralized_params::*;
         end
       end
       else if(commit_rob_output0.opcode == op_jal) begin
-        if(commit_rob_output0.instr[11:7] == 5'd1 && !arch_full) begin //CALL
+        if((commit_rob_output0.instr[11:7] == 5'd1 || commit_rob_output0.instr[11:7] == 5'd5) && !arch_full) begin //CALL
           arch_push = 1'b1;
           arch_push_addr = commit_rob_output0.pc + 32'd4;
         end
