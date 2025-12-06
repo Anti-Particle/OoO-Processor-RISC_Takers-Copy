@@ -34,10 +34,10 @@ module RAS
   logic [ADDR_WIDTH:0] arch_ptr;
 
   assign spec_empty = spec_ptr == '0;
-  assign spec_full  = spec_ptr == $unsigned((ADDR_WIDTH+1)'(DEPTH));
+  assign spec_full  = spec_ptr[ADDR_WIDTH];
 
   assign arch_empty = arch_ptr == '0;
-  assign arch_full  = arch_ptr == $unsigned((ADDR_WIDTH+1)'(DEPTH));
+  assign arch_full  = arch_ptr[ADDR_WIDTH];
 
   always_comb begin
     if(spec_empty)
@@ -56,7 +56,7 @@ module RAS
       spec_ptr_next = spec_ptr + ADDR_WIDTH'(1);
     else if(spec_pop && !spec_empty && !spec_push)
       spec_ptr_next = spec_ptr - ADDR_WIDTH'(1);
-    else if(spec_push && !spec_full && spec_pop && !spec_empty)
+    else if(spec_push && spec_pop && !spec_empty)
       spec_ptr_next = spec_ptr; //+1-1
 
     if(arch_push && !arch_full && !arch_pop)

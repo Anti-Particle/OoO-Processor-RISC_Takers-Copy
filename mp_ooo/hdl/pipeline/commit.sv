@@ -61,13 +61,26 @@ import centralized_params::*;
         found_branch_mispredict = commit_rob_output0.br_result;
 
       if(commit_rob_output0.opcode == op_jalr) begin
-        if(commit_rob_output0.instr[11:7] == 5'd1 && !arch_full) begin // CALL
+        if((commit_rob_output0.instr[11:7] == 5'd1 || commit_rob_output0.instr[11:7] == 5'd5) && (commit_rob_output0.instr[19:15] != 5'd1 && commit_rob_output0.instr[19:15] != 5'd5) && !arch_full) begin // PUSH
           arch_push = 1'b1;
           arch_push_addr = commit_rob_output0.pc + 32'd4;
         end
-        else if(commit_rob_output0.instr[11:7] == 5'd0 && commit_rob_output0.instr[19:15] == 5'd1 && !arch_empty) begin // RET
+        else if((commit_rob_output0.instr[11:7] != 5'd1 && commit_rob_output0.instr[11:7] != 5'd5) && (commit_rob_output0.instr[19:15] == 5'd1 || commit_rob_output0.instr[19:15] == 5'd5) && !arch_empty) begin // POP
           if(!found_branch_mispredict)
             arch_pop = 1'b1;
+        end
+        else if ((commit_rob_output0.instr[11:7] == 5'd1 || commit_rob_output0.instr[11:7] == 5'd5) && (commit_rob_output0.instr[19:15] == 5'd1 || commit_rob_output0.instr[19:15] == 5'd5)) begin
+          if (commit_rob_output0.instr[11:7] == commit_rob_output0.instr[19:15] && !arch_full) begin // PUSH
+            arch_push = 1'b1;
+            arch_push_addr = commit_rob_output0.pc + 32'd4;
+          end
+          else if (!arch_empty) begin // POP, then PUSH
+            if(!found_branch_mispredict) begin
+              arch_pop = 1'b1;
+              arch_push = 1'b1;
+              arch_push_addr = commit_rob_output0.pc + 32'd4;
+            end
+          end
         end
       end
       else if(commit_rob_output0.opcode == op_jal) begin

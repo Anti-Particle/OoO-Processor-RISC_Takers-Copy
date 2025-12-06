@@ -148,11 +148,11 @@ import rv32i_types::*;
                     end
                 end
                 else if(instruction.i_type.opcode == op_jalr) begin
-                    if(instruction.i_type.rd == 5'd1 && !spec_full && !fetch_stall) begin // CALL
+                    if((instruction.i_type.rd == 5'd1 || instruction.i_type.rd == 5'd5) && (instruction.i_type.rs1 != 5'd1 && instruction.i_type.rs1 != 5'd5) && !spec_full && !fetch_stall) begin // PUSH
                       spec_push = 1'b1;
                       spec_push_addr = pc_plus;
                     end
-                    else if(instruction.i_type.rd == 5'd0 && instruction.i_type.rs1 == 5'd1 && !spec_empty && !fetch_stall) begin // RET
+                    else if((instruction.i_type.rd != 5'd1 && instruction.i_type.rd != 5'd5) && (instruction.i_type.rs1 == 5'd1 || instruction.i_type.rs1 == 5'd5) && !spec_empty && !fetch_stall) begin // POP
                       spec_pop = 1'b1;
 
                       jal_detected = 1'b1;
@@ -161,6 +161,25 @@ import rv32i_types::*;
 
                       i_queue_input0.pc_next = jal_new_pc;
                       i_queue_input0.branch_prediction = 1'b1;
+                    end
+                    else if((instruction.i_type.rd == 5'd1 || instruction.i_type.rd == 5'd5) && (instruction.i_type.rs1 == 5'd1 || instruction.i_type.rs1 == 5'd5) && !fetch_stall) begin // POP, then PUSH
+                        if (instruction.i_type.rd == instruction.i_type.rs1 && !spec_full) begin // PUSH
+                            spec_push = 1'b1;
+                            spec_push_addr = pc_plus;
+                        end
+                        else if (!spec_empty) begin // POP, then PUSH
+                            spec_push = 1'b1;
+                            spec_push_addr = pc_plus;
+
+                            spec_pop = 1'b1;
+
+                            jal_detected = 1'b1;
+                            imm = {{20{instruction[31]}}, instruction.i_type.i_imm};
+                            jal_new_pc = spec_pop_addr + imm;
+
+                            i_queue_input0.pc_next = jal_new_pc;
+                            i_queue_input0.branch_prediction = 1'b1;
+                        end
                     end
                 end
                 else if(instruction.j_type.opcode == op_br) begin
