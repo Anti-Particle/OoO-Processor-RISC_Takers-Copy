@@ -89,7 +89,7 @@ module RAS
           arch_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
           spec_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
         end
-        else if(arch_push && !arch_full && arch_pop && !arch_empty) begin
+        else if(arch_push && arch_pop && !arch_empty) begin
           arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
           spec_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
         end
@@ -97,12 +97,12 @@ module RAS
       else begin
         if(spec_push && !spec_full && !spec_pop)
           spec_stack[spec_ptr[ADDR_WIDTH-1:0]] <= spec_push_addr;
-        else if(spec_push && !spec_full && spec_pop && !spec_empty)
+        else if(spec_push && spec_pop && !spec_empty)
           spec_stack[spec_ptr[ADDR_WIDTH-1:0] - 1] <= spec_push_addr;
 
         if(arch_push && !arch_full && !arch_pop)
           arch_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
-        else if(arch_push && !arch_full && arch_pop && !arch_empty)
+        else if(arch_push && arch_pop && !arch_empty)
           arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
 
         spec_ptr <= spec_ptr_next;

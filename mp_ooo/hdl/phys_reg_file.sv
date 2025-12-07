@@ -13,13 +13,17 @@ import rv32i_types::*;
     input logic [31:0] wdata0,
     input logic we1,                                                                                    // writet to regfile
     input   logic [$clog2(FILE_SIZE)-1:0] waddr1,
-    input logic [31:0] wdata1
+    input logic [31:0] wdata1,
+
+    input logic [5:0] paddr_predict,
+    output logic [31:0] predicted_jump_target
 );
 
 logic [31:0] data[FILE_SIZE];
 integer i;
 integer otherI;
 
+assign predicted_jump_target = data[paddr_predict];
 
 // Assiging Outputs for Resevoir queues
 always_comb begin

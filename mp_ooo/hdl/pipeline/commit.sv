@@ -94,7 +94,7 @@ import centralized_params::*;
         found_cbt_reg = 1'b0;
       end
 
-      ras_mispredict = found_branch_mispredict;
+      ras_mispredict = found_branch_mispredict; // && (commit_rob_output0.opcode == op_jalr || commit_rob_output0.opcode == op_jal);
     end
 
     if(commit_rob_output1.opcode != op_br && commit_rob_output1.opcode != op_jal && commit_rob_output1.opcode != op_jalr && commit_rob_status1 && !fl_almost_full && !branch_mispredict && !found_branch_mispredict && !(commit_rob_status0 && commit_rob_output0.mem_wmask != 4'b0000)) begin

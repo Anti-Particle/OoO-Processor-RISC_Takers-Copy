@@ -38,6 +38,7 @@ import centralized_params::*;
         wb_rob_status0 = 1'b1;
         wb_rn_paddr0 = ex_wb_reg.pdest;
         wb_rn_data0 = ex_wb_reg.rd_v;
+        if (ex_wb_reg.instr[6:0] == op_jalr || ex_wb_reg.instr[6:0] == op_jal) wb_rn_data0 = ex_wb_reg.pc + 'd4; // Crutch Fix
         if(ex_wb_reg.rd != 0) begin
           wb_rn_status0 = 1'b1;
         end
@@ -51,6 +52,7 @@ import centralized_params::*;
         wb_rob_data0.rs1_rdata = ex_wb_reg.rs1_rdata;
         wb_rob_data0.rs2_rdata = ex_wb_reg.rs2_rdata;
         wb_rob_data0.rd_wdata = ex_wb_reg.rd_v;
+        if (ex_wb_reg.instr[6:0] == op_jalr || ex_wb_reg.instr[6:0] == op_jal) wb_rob_data0.rd_wdata = ex_wb_reg.pc + 'd4; // Crutch Fix
         wb_rob_data0.pc = ex_wb_reg.pc;
         wb_rob_data0.pc_next = ex_wb_reg.pc_next;
         wb_rob_data0.commit = 1'b1;

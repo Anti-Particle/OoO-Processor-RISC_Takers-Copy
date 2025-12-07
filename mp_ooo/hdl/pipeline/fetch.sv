@@ -38,7 +38,12 @@ import rv32i_types::*;
   output logic        spec_pop,
   input  logic [31:0] spec_pop_addr,
   input  logic        spec_empty,
-  input  logic        spec_full
+  input  logic        spec_full,
+
+  output logic [4:0]  raddr_predict,
+  input  logic [31:0] register_predicted_jump_target,
+
+  input  i_queue_t        last_inst
 );
 
     instr_t instruction;
@@ -113,6 +118,8 @@ import rv32i_types::*;
 
         requesting_prediction = '0;
 
+        raddr_predict = '0;
+
         if(branch_mispredict) begin
             instr0_valid = '0;
             instr1_valid = '0;
@@ -136,6 +143,7 @@ import rv32i_types::*;
                 i_queue_input0.order = order;
                 instr0_valid = 1'b1;
                 instruction = i_queue_input0.instr;
+                raddr_predict = instruction[19:15];
                 if(instruction.j_type.opcode == 7'b1101111) begin        // JAL
                     jal_detected = 1'b1;
                     imm = {{12{instruction[31]}}, instruction[19:12], instruction[20], instruction[30:21], 1'b0};
@@ -151,6 +159,14 @@ import rv32i_types::*;
                     if((instruction.i_type.rd == 5'd1 || instruction.i_type.rd == 5'd5) && (instruction.i_type.rs1 != 5'd1 && instruction.i_type.rs1 != 5'd5) && !spec_full && !fetch_stall) begin // PUSH
                       spec_push = 1'b1;
                       spec_push_addr = pc_plus;
+                      // Speculative Jump
+                      jal_detected = 1'b1;
+                      imm = {{20{instruction[31]}}, instruction.i_type.i_imm};
+                      jal_new_pc = register_predicted_jump_target + imm;
+                      if (last_inst.instr[6:0] == op_auipc) jal_new_pc = last_inst.pc + {last_inst.instr[31:12], 12'b0} + imm;
+
+                      i_queue_input0.pc_next = jal_new_pc;
+                      i_queue_input0.branch_prediction = 1'b1;
                     end
                     else if((instruction.i_type.rd != 5'd1 && instruction.i_type.rd != 5'd5) && (instruction.i_type.rs1 == 5'd1 || instruction.i_type.rs1 == 5'd5) && !spec_empty && !fetch_stall) begin // POP
                       spec_pop = 1'b1;
@@ -162,10 +178,18 @@ import rv32i_types::*;
                       i_queue_input0.pc_next = jal_new_pc;
                       i_queue_input0.branch_prediction = 1'b1;
                     end
-                    else if((instruction.i_type.rd == 5'd1 || instruction.i_type.rd == 5'd5) && (instruction.i_type.rs1 == 5'd1 || instruction.i_type.rs1 == 5'd5) && !fetch_stall) begin // POP, then PUSH
+                    else if((instruction.i_type.rd == 5'd1 || instruction.i_type.rd == 5'd5) && (instruction.i_type.rs1 == 5'd1 || instruction.i_type.rs1 == 5'd5) && !fetch_stall) begin
                         if (instruction.i_type.rd == instruction.i_type.rs1 && !spec_full) begin // PUSH
                             spec_push = 1'b1;
                             spec_push_addr = pc_plus;
+                            // Speculative Jump
+                            jal_detected = 1'b1;
+                            imm = {{20{instruction[31]}}, instruction.i_type.i_imm};
+                            jal_new_pc = register_predicted_jump_target + imm;
+                            if (last_inst.instr[6:0] == op_auipc) jal_new_pc = last_inst.pc + {last_inst.instr[31:12], 12'b0} + imm;
+                            
+                            i_queue_input0.pc_next = jal_new_pc;
+                            i_queue_input0.branch_prediction = 1'b1;
                         end
                         else if (!spec_empty) begin // POP, then PUSH
                             spec_push = 1'b1;
@@ -234,7 +258,6 @@ import rv32i_types::*;
                         // i_queue_input0.pc_next = pc + 32'd4;
                     end
                     else if(instruction.i_type.opcode == op_jalr) begin
-
                     end
                     else if(instruction1.j_type.opcode == op_br) begin
                     // requesting_prediction = 1'b1;

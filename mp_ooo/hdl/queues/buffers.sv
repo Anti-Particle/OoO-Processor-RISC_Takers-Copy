@@ -19,7 +19,9 @@ module buffer_queue #(
     output logic             almost_full,
     output logic almost_empty,
     output logic             empty,
-    input logic branch_mispredict
+    input logic branch_mispredict,
+
+    output logic [WIDTH-1:0] last_inst
 );
 
 logic [ADDR_WIDTH:0]   wptr,wptr_next;
@@ -80,5 +82,13 @@ assign full  = (branch_mispredict ? '0 : (wptr[ADDR_WIDTH] != rptr[ADDR_WIDTH]) 
 assign almost_full = (branch_mispredict ? '0 : (wptr_plus[ADDR_WIDTH] != rptr[ADDR_WIDTH]) && (wptr_plus[ADDR_WIDTH-1:0] == rptr[ADDR_WIDTH-1:0]));
 assign empty = (branch_mispredict ? 1'b1 :(wptr == rptr));
 assign almost_empty = (diff == one);
+
+logic [ADDR_WIDTH:0] last_ptr;
+assign last_ptr = wptr - 1'b1;
+
+// Debug
+logic [WIDTH-1:0] lasty = queue[last_ptr[ADDR_WIDTH-1:0]];
+
+assign last_inst = (empty) ? '0 : queue[last_ptr[ADDR_WIDTH-1:0]];
 
 endmodule
