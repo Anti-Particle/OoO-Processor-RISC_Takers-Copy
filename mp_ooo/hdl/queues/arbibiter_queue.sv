@@ -89,17 +89,18 @@ always_ff @(posedge clk) begin
     if (rst || branch_mispredict) begin
         data <= '{default: '0};
         rdata <= '0;
+        not_ready <= 1'b1;
     end
     else begin
-        not_ready <= '0;
         // potentially pop
         if(re && !branch_mispredict && read_index != -1) begin
             // Review below
             rdata <= data[read_index];
             data[read_index] <= '0;
+            not_ready <= '0;
             end
         else begin
-            not_ready <= 1'b0;
+            not_ready <= 1'b1;
             rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
