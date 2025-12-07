@@ -73,10 +73,12 @@ end
 // Set read index
 always_comb begin
     read_index = -1;
+    not_ready = 1'b1;
     if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
             if(data[i][WIDTH - 1] == 1'b1 && re0_addr == data[i][31:0])        // Data[31:0] changed to parameter
                 read_index = i;
+                not_ready = '0;
         end
     end
 end
@@ -89,7 +91,6 @@ always_ff @(posedge clk) begin
     if (rst || branch_mispredict) begin
         data <= '{default: '0};
         rdata <= '0;
-        not_ready <= 1'b1;
     end
     else begin
         // potentially pop
@@ -97,10 +98,8 @@ always_ff @(posedge clk) begin
             // Review below
             rdata <= data[read_index];
             data[read_index] <= '0;
-            not_ready <= '0;
             end
         else begin
-            not_ready <= 1'b1;
             rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
