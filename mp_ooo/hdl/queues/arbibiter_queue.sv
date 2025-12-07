@@ -39,6 +39,7 @@ always_comb begin
 end
 
 logic [WIDTH-1:0] data[DEPTH];  // Contains addr, data/instr, valid
+logic [WIDTH-1:0] data_next[DEPTH];
 integer w_i0;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
@@ -81,13 +82,16 @@ end
 
 // Set read index
 always_comb begin
+    data_next = data;
     read_index = -1;
     not_ready = 1'b1;
+    rdata = '0;
     if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
             if(data[i][WIDTH - 1] == 1'b1 && re0_addr == data[i][31:0])        // Data[31:0] changed to parameter
                 read_index = i;
                 not_ready = '0;
+                rdata = data_next[i]
         end
     end
 end
@@ -105,11 +109,7 @@ always_ff @(posedge clk) begin
         // potentially pop
         if(re && !branch_mispredict && read_index != -1) begin
             // Review below
-            rdata <= data[read_index];
             data[read_index] <= '0;
-            end
-        else begin
-            rdata[WIDTH-1:WIDTH-3] <= '0;
         end
         // potentially push
         if(we0 && !branch_mispredict && !full) begin
