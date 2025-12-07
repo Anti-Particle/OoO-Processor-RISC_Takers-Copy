@@ -29,6 +29,15 @@ import bram_types::*;
     input logic                 branch_mispredict
 );
 
+bqueue_entry_t bqueue_debug[DEPTH];
+
+
+always_comb begin
+    for(integer i = 0; i < DEPTH; i++) begin
+        bqueue_debug[i] = data[i];
+    end
+end
+
 logic [WIDTH-1:0] data[DEPTH];  // Contains addr, data/instr, valid
 integer w_i0;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
