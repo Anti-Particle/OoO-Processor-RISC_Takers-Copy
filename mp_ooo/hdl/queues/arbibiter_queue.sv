@@ -1,4 +1,4 @@
-module improved_reservation_queue
+module arbiter_queue
 import rv32i_types::*;
 import bram_types::*;
 # (
@@ -20,7 +20,7 @@ import bram_types::*;
     input  logic                we0,
     input  logic                re,
     input  logic [WIDTH-1:0]    wdata0,
-    input  logic [ADDR_WIDTH-1:0] re0_addr,     // Length tbd
+    input  logic [31:0] re0_addr,     // Length tbd
     output logic [WIDTH-1:0]    rdata,
     
     output logic                full,
@@ -33,7 +33,7 @@ logic [WIDTH-1:0] data[DEPTH];  // Contains addr, data/instr, valid
 integer w_i0;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
-integer read_index,
+integer read_index;
 
 
 always_comb begin
@@ -56,7 +56,7 @@ always_comb begin
     full = '0;
     if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
-            if(data[i] == 1'b0) begin
+            if(data[i][WIDTH-1] == 1'b0) begin
                 free_count = free_count + 1;
                 if(free_count == 1) begin
                     w_i0 = i;
@@ -75,7 +75,7 @@ always_comb begin
     read_index = -1;
     if(!branch_mispredict) begin
         for(integer i = 0; i < DEPTH; i++) begin
-            if(data[i][WIDTH - 1] == 1'b1 && re0_addr == data[31:0])        // Data[31:0] changed to parameter
+            if(data[i][WIDTH - 1] == 1'b1 && re0_addr == data[i][31:0])        // Data[31:0] changed to parameter
                 read_index = i;
         end
     end
