@@ -407,8 +407,11 @@ import centralized_params::*;
 
   logic fetch_almost_full;
 
+  logic clk_gate;
+  assign clk_gate = clk && (rst || (commit_rob_status0 && commit_rob_output0.opcode == op_br) || branch_mispredict || requesting_prediction);
+
   gshare_ff bimodal_branch_predictor(
-    .clk                (clk),
+    .clk                (clk_gate),
     .rst                (rst),
 
     .branch_resolved    (commit_rob_status0 && commit_rob_output0.opcode == op_br),

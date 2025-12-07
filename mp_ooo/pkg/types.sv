@@ -87,6 +87,18 @@ package bram_types;
       write2  = 4'b1000,
       write3  = 4'b1001
     } bram_serdes_state;
+
+    typedef enum logic [1:0] {
+      type_inst = 2'b00;
+      type_data = 2'b01;
+      type_inv = 2'b10;
+    } bram_type_t;
+
+    typedef struct packed {
+      logic valid;
+      bram_type_t bmem_trans_type;
+      logic [31:0] addr;
+    } bqueue_entry_t;
 endpackage : bram_types
 
 package rv32i_types;
@@ -257,20 +269,12 @@ typedef enum logic [6:0] {
     //RVFI
     logic [63:0] order;
     logic [31:0] instr;
-    logic [31:0] pc_next;
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
     logic [31:0] rs2_rdata;
     logic [4:0]  rd_addr;
     logic [31:0] rd_wdata;
-    logic [31:0] pc_rdata;
-    logic [31:0] pc_wdata;
-    logic [31:0] mem_addr;
-    logic [3:0]  mem_rmask;
-    logic [3:0]  mem_wmask;
-    logic [31:0] mem_rdata;
-    logic [31:0] mem_wdata;
 
     //Rest
     logic [2:0]  alu_operation; // alu_ops
@@ -280,6 +284,7 @@ typedef enum logic [6:0] {
     logic        is_auipc;
     logic        is_lui;
     logic [31:0] pc;
+    logic [31:0] pc_next;
     logic [4:0] rob_index;
   } alu_transaction_t;
 
@@ -303,13 +308,6 @@ typedef enum logic [6:0] {
     logic [31:0] rs2_rdata;
     logic [4:0]  rd_addr;
     logic [31:0] rd_wdata;
-    logic [31:0] pc_rdata;
-    logic [31:0] pc_wdata;
-    logic [31:0] mem_addr;
-    logic [3:0]  mem_rmask;
-    logic [3:0]  mem_wmask;
-    logic [31:0] mem_rdata;
-    logic [31:0] mem_wdata;
 
     //Rest
     logic [1:0]  mul_operation; // mul_op
@@ -337,13 +335,6 @@ typedef enum logic [6:0] {
     logic [31:0] rs2_rdata;
     logic [4:0]  rd_addr;
     logic [31:0] rd_wdata;
-    logic [31:0] pc_rdata;
-    logic [31:0] pc_wdata;
-    logic [31:0] mem_addr;
-    logic [3:0]  mem_rmask;
-    logic [3:0]  mem_wmask;
-    logic [31:0] mem_rdata;
-    logic [31:0] mem_wdata;
 
     //Rest
     logic [1:0]  div_operation;  // div_op
@@ -375,13 +366,6 @@ typedef enum logic [6:0] {
     logic [31:0] rs2_rdata;
     logic [4:0]  rd_addr;
     logic [31:0] rd_wdata;
-    logic [31:0] pc_rdata;
-    logic [31:0] pc_wdata;
-    logic [31:0] mem_addr;
-    logic [3:0]  mem_rmask;
-    logic [3:0]  mem_wmask;
-    logic [31:0] mem_rdata;
-    logic [31:0] mem_wdata;
 
     //Rest
     logic        is_jal;
@@ -412,15 +396,13 @@ typedef enum logic [6:0] {
     logic [63:0] order;
     logic [31:0] instr;
     logic [31:0] pc;
-    logic [31:0] pc_next;
+    logic [31:0] pc_next;   // Doesn't need
     logic [4:0]  rs1_addr;
     logic [4:0]  rs2_addr;
     logic [31:0] rs1_rdata;
     logic [31:0] rs2_rdata;
     logic [4:0]  rd_addr;
     logic [31:0] rd_wdata;
-    logic [31:0] pc_rdata;
-    logic [31:0] pc_wdata;
     logic [31:0] mem_addr;
     logic [3:0]  mem_rmask;
     logic [3:0]  mem_wmask;
