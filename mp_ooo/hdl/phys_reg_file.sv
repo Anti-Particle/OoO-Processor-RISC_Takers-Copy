@@ -13,7 +13,10 @@ import rv32i_types::*;
     input logic [31:0] wdata0,
     input logic we1,                                                                                    // writet to regfile
     input   logic [$clog2(FILE_SIZE)-1:0] waddr1,
-    input logic [31:0] wdata1
+    input logic [31:0] wdata1,
+    input logic we2, we3, we4, we5,                                                                                    // writet to regfile
+    input   logic [$clog2(FILE_SIZE)-1:0] waddr2, waddr3, waddr4, waddr5,
+    input logic [31:0] wdata2, wdata3, wdata4, wdata5
 );
 
 logic [31:0] data[FILE_SIZE];
@@ -48,6 +51,18 @@ always_ff @(posedge clk) begin
         end
         if (we1) begin
             data[waddr1] <= wdata1;
+        end
+        if (we2) begin
+            data[waddr2] <= wdata2;
+        end
+        if (we3) begin
+            data[waddr3] <= wdata3;
+        end
+        if (we4) begin
+            data[waddr4] <= wdata4;
+        end
+        if (we5) begin
+            data[waddr5] <= wdata5;
         end
     end
 end

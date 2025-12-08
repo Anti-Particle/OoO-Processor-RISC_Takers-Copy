@@ -36,7 +36,15 @@ import centralized_params::*;
     input logic ex_wb_status0,
     input logic [PADDR_WIDTH-1:0] ex_wb_paddr0,
     input logic ex_wb_status1,
-    input logic [PADDR_WIDTH-1:0] ex_wb_paddr1
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr1,
+    input logic ex_wb_status2,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr2,
+    input logic ex_wb_status3,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr3,
+    input logic ex_wb_status4,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr4,
+    input logic ex_wb_status5,
+    input logic [PADDR_WIDTH-1:0] ex_wb_paddr5
 );
 
 always_comb begin
@@ -103,6 +111,18 @@ always_comb begin
             else if(ex_wb_status1 && ex_wb_paddr1 == pr1_s0) begin
                 rename_reg0.paddr1_ready = 1'b1;
             end
+            else if(ex_wb_status2 && ex_wb_paddr2 == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
+            end
+            else if(ex_wb_status3 && ex_wb_paddr3 == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
+            end
+            else if(ex_wb_status4 && ex_wb_paddr4 == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
+            end
+            else if(ex_wb_status5 && ex_wb_paddr5 == pr1_s0) begin
+                rename_reg0.paddr1_ready = 1'b1;
+            end
             rename_reg0.paddr2_ready = pr2_r0;
             if (decode_reg0.opcode == op_lui || decode_reg0.opcode == op_auipc) begin
                 rename_reg0.paddr2_ready = 1'b1;
@@ -111,6 +131,18 @@ always_comb begin
                 rename_reg0.paddr2_ready = 1'b1;
             end
             else if(ex_wb_status1 && ex_wb_paddr1 == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status2 && ex_wb_paddr2 == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status3 && ex_wb_paddr3 == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status4 && ex_wb_paddr4 == pr2_s0) begin
+                rename_reg0.paddr2_ready = 1'b1;
+            end
+            else if(ex_wb_status5 && ex_wb_paddr5 == pr2_s0) begin
                 rename_reg0.paddr2_ready = 1'b1;
             end
 
@@ -185,6 +217,18 @@ always_comb begin
                     else if(ex_wb_status1 && ex_wb_paddr1 == rename_reg1.paddr1) begin
                         rename_reg1.paddr1_ready = 1'b1;
                     end
+                    else if(ex_wb_status2 && ex_wb_paddr2 == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                    else if(ex_wb_status3 && ex_wb_paddr3 == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                    else if(ex_wb_status4 && ex_wb_paddr4 == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
+                    else if(ex_wb_status5 && ex_wb_paddr5 == rename_reg1.paddr1) begin
+                        rename_reg1.paddr1_ready = 1'b1;
+                    end
                 end
                 if(decode_reg1.rs2 == '0) begin
                     rename_reg1.paddr2_ready = 1'b1;
@@ -201,6 +245,18 @@ always_comb begin
                         rename_reg1.paddr2_ready = 1'b1;
                     end
                     else if(ex_wb_status1 && ex_wb_paddr1 == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status2 && ex_wb_paddr2 == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status3 && ex_wb_paddr3 == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status4 && ex_wb_paddr4 == rename_reg1.paddr2) begin
+                        rename_reg1.paddr2_ready = 1'b1;
+                    end
+                    else if(ex_wb_status5 && ex_wb_paddr5 == rename_reg1.paddr2) begin
                         rename_reg1.paddr2_ready = 1'b1;
                     end
                 end

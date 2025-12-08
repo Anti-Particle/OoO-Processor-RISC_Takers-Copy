@@ -23,6 +23,22 @@ import rv32i_types::*;
     input logic index_enable1,
     input logic [WIDTH-1:0] index_data1,
 
+    input logic [ADDR_WIDTH-1:0] index2,
+    input logic index_enable2,
+    input logic [WIDTH-1:0] index_data2,
+
+    input logic [ADDR_WIDTH-1:0] index3,
+    input logic index_enable3,
+    input logic [WIDTH-1:0] index_data3,
+
+    input logic [ADDR_WIDTH-1:0] index4,
+    input logic index_enable4,
+    input logic [WIDTH-1:0] index_data4,
+
+    input logic [ADDR_WIDTH-1:0] index5,
+    input logic index_enable5,
+    input logic [WIDTH-1:0] index_data5,
+
     input  logic             we0,
     input  logic [WIDTH-1:0] wdata0,
     input  logic             we1,
@@ -37,8 +53,7 @@ import rv32i_types::*;
     output logic             almost_full,
     output logic             almost_empty,
     output logic             empty,
-    input logic wb_branch_taken0,
-    input logic wb_branch_taken1,
+    input logic wb_branch_taken,
     input logic branch_mispredict
 );
 
@@ -92,13 +107,32 @@ always_comb begin
     if(index_enable0 && !branch_mispredict) begin
         queue_next[index0][372:0] = '0;
         queue_next[index0] = queue_next[index0] | index_data0;
-        queue_next[index0][373] = wb_branch_taken0;       // Hardcoded for now
     end
 
     if(index_enable1 && !branch_mispredict) begin
         queue_next[index1][372:0] = '0;
         queue_next[index1] = queue_next[index1] | index_data1;
-        queue_next[index1][373] = wb_branch_taken1;    
+    end
+
+    if(index_enable2 && !branch_mispredict) begin
+        queue_next[index2][372:0] = '0;
+        queue_next[index2] = queue_next[index2] | index_data2;
+    end
+
+    if(index_enable3 && !branch_mispredict) begin
+        queue_next[index3][372:0] = '0;
+        queue_next[index3] = queue_next[index3] | index_data3;
+    end
+
+    if(index_enable4 && !branch_mispredict) begin
+        queue_next[index4][372:0] = '0;
+        queue_next[index4] = queue_next[index4] | index_data4;
+    end
+
+    if(index_enable5 && !branch_mispredict) begin
+        queue_next[index5][372:0] = '0;
+        queue_next[index5] = queue_next[index5] | index_data5;
+        queue_next[index5][373] = wb_branch_taken;
     end
 
     if(re0 && !branch_mispredict) begin

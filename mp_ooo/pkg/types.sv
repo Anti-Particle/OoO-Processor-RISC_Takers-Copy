@@ -89,9 +89,9 @@ package bram_types;
     } bram_serdes_state;
 
     typedef enum logic [1:0] {
-      type_inst = 2'b00;
-      type_data = 2'b01;
-      type_inv = 2'b10;
+      type_inst = 2'b00,
+      type_data = 2'b01,
+      type_inv = 2'b10
     } bram_type_t;
 
     typedef struct packed {

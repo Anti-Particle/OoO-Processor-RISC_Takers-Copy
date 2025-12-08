@@ -31,6 +31,18 @@ import rv32i_types::*;
     input  logic [5:0]          paddr_index1,
     input  logic                index_enable1,
 
+    input  logic [5:0]          paddr_index2,
+    input  logic                index_enable2,
+
+    input  logic [5:0]          paddr_index3,
+    input  logic                index_enable3,
+
+    input  logic [5:0]          paddr_index4,
+    input  logic                index_enable4,
+
+    input  logic [5:0]          paddr_index5,
+    input  logic                index_enable5,
+
     // Need these to be ready one clock cycle earlier
     output logic [1:0]          ready_output[DEPTH],  // first elem is rs1, second elem is rs2
     output logic                valid_signals[DEPTH],
@@ -46,8 +58,6 @@ integer index_i;
 integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
 logic [1:0] set_ready0 [DEPTH];
-
-logic [1:0] set_ready1 [DEPTH];
 
 always_comb begin
     empty = 1'b1;
@@ -92,23 +102,41 @@ always_comb begin
     set_ready0 = '{default: '0};
     for(integer i = 0; i < DEPTH; i++) begin
         if(v[i] == 1'b1) begin
-            if(data[i][WIDTH-4:WIDTH-9] == paddr_index0) begin        // paddr1 == paddr_index
+            if(index_enable0 && data[i][WIDTH-4:WIDTH-9] == paddr_index0) begin        // paddr1 == paddr_index
                 set_ready0[i][0] = 1'b1;
             end
-            if(data[i][WIDTH-11:WIDTH-16] == paddr_index0) begin    // paddr2 == paddr_index
+            if(index_enable0 && data[i][WIDTH-11:WIDTH-16] == paddr_index0) begin    // paddr2 == paddr_index
                 set_ready0[i][1] = 1'b1;
             end
-        end
-    end
-
-    set_ready1 = '{default: '0};
-    for(integer i = 0; i < DEPTH; i++) begin
-        if(v[i] == 1'b1) begin
-            if(data[i][WIDTH-4:WIDTH-9] == paddr_index1) begin        // paddr1 == paddr_index
-                set_ready1[i][0] = 1'b1;
+            if(index_enable1 && data[i][WIDTH-4:WIDTH-9] == paddr_index1) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
             end
-            if(data[i][WIDTH-11:WIDTH-16] == paddr_index1) begin    // paddr2 == paddr_index
-                set_ready1[i][1] = 1'b1;
+            if(index_enable1 && data[i][WIDTH-11:WIDTH-16] == paddr_index1) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
+            end
+            if(index_enable2 && data[i][WIDTH-4:WIDTH-9] == paddr_index2) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
+            end
+            if(index_enable2 && data[i][WIDTH-11:WIDTH-16] == paddr_index2) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
+            end
+            if(index_enable3 && data[i][WIDTH-4:WIDTH-9] == paddr_index3) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
+            end
+            if(index_enable3 && data[i][WIDTH-11:WIDTH-16] == paddr_index3) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
+            end
+            if(index_enable4 && data[i][WIDTH-4:WIDTH-9] == paddr_index4) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
+            end
+            if(index_enable4 && data[i][WIDTH-11:WIDTH-16] == paddr_index4) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
+            end
+            if(index_enable5 && data[i][WIDTH-4:WIDTH-9] == paddr_index5) begin        // paddr1 == paddr_index
+                set_ready0[i][0] = 1'b1;
+            end
+            if(index_enable5 && data[i][WIDTH-11:WIDTH-16] == paddr_index5) begin    // paddr2 == paddr_index
+                set_ready0[i][1] = 1'b1;
             end
         end
     end
@@ -199,7 +227,7 @@ always_ff @(posedge clk) begin
         end
 
         // potentially index
-        if(index_enable0 && !branch_mispredict) begin
+        if((index_enable0 || index_enable1 || index_enable2 || index_enable3 || index_enable4 || index_enable5) && !branch_mispredict) begin
             for(integer i = 0; i < DEPTH; i++) begin
                 if(set_ready0[i][0] == 1'b1) begin
                     ready[i][0] <= 1'b1;        //rs1_ready
@@ -212,18 +240,6 @@ always_ff @(posedge clk) begin
         end
         end
 
-        if(index_enable1 && !branch_mispredict) begin
-            for(integer i = 0; i < DEPTH; i++) begin
-                if(set_ready1[i][0] == 1'b1) begin
-                    ready[i][0] <= 1'b1;        //rs1_ready
-                    data[i][WIDTH-2] <= 1'b1;
-                end
-                if(set_ready1[i][1] == 1'b1) begin
-                    ready[i][1] <= 1'b1;        // rs2_ready
-                    data[i][WIDTH-3] <= 1'b1;
-                 end     
-        end
-        end
     end
 end
 

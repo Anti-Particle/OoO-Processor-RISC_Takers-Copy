@@ -32,16 +32,16 @@ import bram_types::*;
 bqueue_entry_t bqueue_debug[DEPTH];
 
 
+logic [WIDTH-1:0] data[DEPTH];  // Contains addr, data/instr, valid
+logic [WIDTH-1:0] data_next[DEPTH];
+integer w_i0;
+integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
+
 always_comb begin
     for(integer i = 0; i < DEPTH; i++) begin
         bqueue_debug[i] = data[i];
     end
 end
-
-logic [WIDTH-1:0] data[DEPTH];  // Contains addr, data/instr, valid
-logic [WIDTH-1:0] data_next[DEPTH];
-integer w_i0;
-integer make_ready; // 0 for neither, 1 for rs1, 2 for rs2
 
 integer read_index;
 
@@ -91,7 +91,7 @@ always_comb begin
             if(data[i][WIDTH - 1] == 1'b1 && re0_addr == data[i][31:0])        // Data[31:0] changed to parameter
                 read_index = i;
                 not_ready = '0;
-                rdata = data_next[i]
+                rdata = data_next[i];
         end
     end
 end

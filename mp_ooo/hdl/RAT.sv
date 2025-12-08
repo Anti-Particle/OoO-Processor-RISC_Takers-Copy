@@ -6,13 +6,15 @@ import centralized_params::*;
     parameter NUM_A_REG = 32
 )
 (   
-    input logic rst, clk, rename_we0, rename_we1, wb_we0, wb_we1,
+    input logic rst, clk, rename_we0, rename_we1, wb_we0, wb_we1,wb_we2, wb_we3, wb_we4, wb_we5,
     output logic pr1_r0, pr2_r0,
     output logic pr1_r1, pr2_r1,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s0,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s0,
     input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s1,
     input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s1,
+    input logic [$clog2(NUM_A_REG)-1:0] wb_rd_s2, wb_rd_s3, wb_rd_s4, wb_rd_s5,
+    input logic [$clog2(NUM_P_REG)-1:0] wb_prd_s2, wb_prd_s3, wb_prd_s4, wb_prd_s5,
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s0, rs2_s0, rd_s0,  // comes from rename
     input logic [$clog2(NUM_A_REG)-1:0] rs1_s1, rs2_s1, rd_s1,
     input logic [$clog2(NUM_P_REG)-1:0] prd_s0,          // comes from rename
@@ -217,6 +219,42 @@ always_ff @(posedge clk) begin
                 // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
                 if((!rename_we0 || (rename_we0 && wb_rd_s1 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s1 != rd_s1))) begin
                     ready[wb_rd_s1] <= 1'b1;
+                end
+            end
+        end
+
+        if (wb_we2 && !branch_mispredict) begin
+            if (paddr[wb_rd_s2] == wb_prd_s2) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s2 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s2 != rd_s1))) begin
+                    ready[wb_rd_s2] <= 1'b1;
+                end
+            end
+        end
+
+        if (wb_we3 && !branch_mispredict) begin
+            if (paddr[wb_rd_s3] == wb_prd_s3) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s3 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s3 != rd_s1))) begin
+                    ready[wb_rd_s3] <= 1'b1;
+                end
+            end
+        end
+
+        if (wb_we4 && !branch_mispredict) begin
+            if (paddr[wb_rd_s4] == wb_prd_s4) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s4 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s4 != rd_s1))) begin
+                    ready[wb_rd_s4] <= 1'b1;
+                end
+            end
+        end
+
+        if (wb_we5 && !branch_mispredict) begin
+            if (paddr[wb_rd_s5] == wb_prd_s5) begin
+                // if(!rename_we || (rename_we && wb_rd_s != rd_s)) begin
+                if((!rename_we0 || (rename_we0 && wb_rd_s5 != rd_s0)) && (!rename_we1 || (rename_we1 && wb_rd_s5 != rd_s1))) begin
+                    ready[wb_rd_s5] <= 1'b1;
                 end
             end
         end

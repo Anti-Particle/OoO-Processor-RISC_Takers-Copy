@@ -24,6 +24,17 @@ import centralized_params::*;
     input  logic             index_enable0,
     input  logic [5:0]       paddr_index1,
     input  logic             index_enable1,
+    input  logic [5:0]          paddr_index2,
+    input  logic                index_enable2,
+
+    input  logic [5:0]          paddr_index3,
+    input  logic                index_enable3,
+
+    input  logic [5:0]          paddr_index4,
+    input  logic                index_enable4,
+
+    input  logic [5:0]          paddr_index5,
+    input  logic                index_enable5,
     input  logic             branch_mispredict,
     input  logic             sent_store_to_wb
 );
@@ -79,23 +90,32 @@ always_ff @ (posedge clk) begin
     else if(we1 && !we0 && !full && !almost_full && !branch_mispredict) begin
         queue[wptr[ADDR_WIDTH-1:0]] <= wdata1;
     end
-    if(!branch_mispredict && (index_enable0 || index_enable1)) begin
-        if(index_enable0 && !branch_mispredict) begin
+    if(!branch_mispredict && (index_enable0 || index_enable1 || index_enable2 || index_enable3 || index_enable4 || index_enable5)) begin
         for(integer unsigned i = 0; i < DEPTH; i++) begin
-            if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index0)
+            if(index_enable0 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index0)
             queue[i][WIDTH-2] <= 1'b1;
-            if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index0)
+            if(index_enable0 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index0)
             queue[i][WIDTH-3] <= 1'b1;
-        end
-        end
-
-        if(index_enable1 && !branch_mispredict) begin
-        for(integer unsigned i = 0; i < DEPTH; i++) begin
-            if(queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index1)
+            if(index_enable1 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index1)
             queue[i][WIDTH-2] <= 1'b1;
-            if(queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index1)
+            if(index_enable1 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index1)
             queue[i][WIDTH-3] <= 1'b1;
-        end
+            if(index_enable2 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index2)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(index_enable2 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index2)
+            queue[i][WIDTH-3] <= 1'b1;
+            if(index_enable3 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index3)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(index_enable3 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index3)
+            queue[i][WIDTH-3] <= 1'b1;
+            if(index_enable4 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index4)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(index_enable4 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index4)
+            queue[i][WIDTH-3] <= 1'b1;
+            if(index_enable5 && queue[i][WIDTH-1] && queue[i][WIDTH-4:WIDTH-9] == paddr_index5)
+            queue[i][WIDTH-2] <= 1'b1;
+            if(index_enable5 && queue[i][WIDTH-1] && queue[i][WIDTH-10] && queue[i][WIDTH-11:WIDTH-16] == paddr_index5)
+            queue[i][WIDTH-3] <= 1'b1;
         end
     end
     else if(sent_store_to_wb && !branch_mispredict) begin
