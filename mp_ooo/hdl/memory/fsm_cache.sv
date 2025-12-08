@@ -440,7 +440,7 @@ import cache_types::*;
           dfp_addr[4:0]  = '0;
 
           dfp_wdata = rdata_arrays[coldest_way];
-          //dfp_write = 1'b1;
+          dfp_write = 1'b1;
 
           we_dirty[coldest_way] = 1'b0;
           wdirty_arrays[coldest_way] = 1'b0;
@@ -463,7 +463,7 @@ import cache_types::*;
           end
         end
         allocate: begin
-          dfp_requesting = 1'b1;
+          //dfp_requesting = 1'b1;
           lru_cs = 1'b0;
           lru_we = 1'b1; //False
 

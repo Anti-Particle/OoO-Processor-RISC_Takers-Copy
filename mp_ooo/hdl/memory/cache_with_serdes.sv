@@ -1,4 +1,6 @@
-module cache_with_serdes(
+module cache_with_serdes
+import bram_types::*;
+(
   input   logic           clk,
   input   logic           rst,
 
@@ -10,6 +12,7 @@ module cache_with_serdes(
   //output  logic   [31:0]  inst_rdata,
   output  logic   [31:0]  inst_addr_latch,
   output  logic           icache_ready,
+  input   logic           cache_mem_stall,
 
   input   logic   [31:0]  pc,
 
@@ -39,18 +42,6 @@ module cache_with_serdes(
 
   input   logic           branch_mispredict
 );
-
-  logic   [3:0]       inst_rmask;
-  assign  inst_rmask = {4{inst_read}};
-
-  logic   [31:0]      dfp_addr;
-  logic               dfp_read;
-  logic               dfp_write;
-  logic   [255:0]     dfp_rdata;
-  logic   [255:0]     dfp_wdata;
-  logic               dfp_resp;
-  logic               dfp_ready;
-
   logic   [31:0]      idfp_addr;
   logic               idfp_read;
   logic               idfp_write;
@@ -73,154 +64,273 @@ module cache_with_serdes(
   logic               ddfp_ready;
   logic               ddfp_requesting;
 
-
   assign idfp_write = '0;
   assign idfp_wdata = '0;
 
   assign idfp_ack = 1'b1;
 
-  logic [31:0] hold_idfp_addr;
+  bram_type_t cache_priority;
 
-  enum logic {INST, DATA} cache_priority;
+  serdes_write_state write_state;
+  logic just_finished_write;
 
-  logic icache_busy;
-  logic dcache_busy;
+  logic [255:0] bmem_rdata_latch;
+  logic [31:0]  bmem_raddr_latch;
+  logic         bmem_rvalid_latch;
 
-  always_comb begin
+  serdes_read_state read_state; 
 
-    dfp_addr   = 'x;
-    dfp_read   = '0;
-    dfp_write  = '0;
-    idfp_rdata = 'x; 
-    ddfp_rdata = 'x; 
-    dfp_wdata  = 'x;
-    idfp_resp  = '0;
-    ddfp_resp  = '0;
-    idfp_ready = '0; 
-    ddfp_ready = '0; 
-    if(icache_busy) begin
-      dfp_addr   = idfp_addr;
-      dfp_read   = idfp_read;
-      dfp_write  = idfp_write;
-      idfp_rdata = dfp_rdata; 
-      ddfp_rdata = 'x; 
-      dfp_wdata  = idfp_wdata;
-      idfp_resp  = dfp_resp;
-      ddfp_resp  = '0;
-      idfp_ready = dfp_ready; 
-      ddfp_ready = '0;
-    end
-    else if(dcache_busy) begin
-      dfp_addr   = ddfp_addr;
-      dfp_read   = ddfp_read;
-      dfp_write  = ddfp_write;
-      ddfp_rdata = dfp_rdata; 
-      idfp_rdata = 'x; 
-      dfp_wdata  = ddfp_wdata;
-      ddfp_resp  = dfp_resp;
-      idfp_resp  = '0;
-      ddfp_ready = dfp_ready; 
-      idfp_ready = '0; 
-    end
-    else if(idfp_requesting && !ddfp_requesting) begin
-      dfp_addr   = idfp_addr;
-      dfp_read   = idfp_read;
-      dfp_write  = idfp_write;
-      idfp_rdata = dfp_rdata; 
-      ddfp_rdata = 'x; 
-      dfp_wdata  = idfp_wdata;
-      idfp_resp  = dfp_resp;
-      ddfp_resp  = '0;
-      idfp_ready = dfp_ready; 
-      ddfp_ready = '0;
-    end
-    else if(ddfp_requesting && !idfp_requesting) begin
-      dfp_addr   = ddfp_addr;
-      dfp_read   = ddfp_read;
-      dfp_write  = ddfp_write;
-      ddfp_rdata = dfp_rdata; 
-      idfp_rdata = 'x; 
-      dfp_wdata  = ddfp_wdata;
-      ddfp_resp  = dfp_resp;
-      idfp_resp  = '0;
-      ddfp_ready = dfp_ready; 
-      idfp_ready = '0; 
-    end
-    else if(idfp_requesting && ddfp_requesting) begin
-      if(cache_priority == INST) begin
-        dfp_addr   = idfp_addr;
-        dfp_read   = idfp_read;
-        dfp_write  = idfp_write;
-        idfp_rdata = dfp_rdata; 
-        ddfp_rdata = 'x; 
-        dfp_wdata  = idfp_wdata;
-        idfp_resp  = dfp_resp;
-        ddfp_resp  = '0;
-        idfp_ready = dfp_ready; 
-        ddfp_ready = '0; 
-      end
-      else begin
-        dfp_addr   = ddfp_addr;
-        dfp_read   = ddfp_read;
-        dfp_write  = ddfp_write;
-        ddfp_rdata = dfp_rdata; 
-        idfp_rdata = 'x; 
-        dfp_wdata  = ddfp_wdata;
-        ddfp_resp  = dfp_resp;
-        idfp_resp  = '0;
-        ddfp_ready = dfp_ready; 
-        idfp_ready = '0; 
-      end
+  logic bqueue_push;
+  logic bqueue_pop;
+  bqueue_entry_t bqeueue_wdata;
+  bqueue_entry_t bqeueue_rdata;
+  logic bqueue_full;
+  logic bqueue_not_ready;
+
+  logic is_itrans_in_queue;
+  bram_type_t is_itrans_type;
+  
+
+  arbiter_queue ooo_addr_queue(
+    .clk       (clk), 
+    .rst       (rst),
+    
+    .we0       (bqueue_push),
+    .re        (bqueue_pop),
+    .wdata0    (bqeueue_wdata),
+    .re0_addr  (bmem_raddr_latch),     // Length tbd
+    .rdata     (bqeueue_rdata),
+    
+    .full      (bqueue_full),
+    .empty     (),
+    .not_ready (bqueue_not_ready),
+    
+    .branch_mispredict(1'b0),
+
+    .in_queue(is_itrans_in_queue),
+    .in_queue_transaction(is_itrans_type),
+
+    .req_1_addr(idfp_addr)
+  );
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      read_state <= serdes_read0;
+    else if(bmem_rvalid) begin
+      case(read_state)
+        serdes_read0:
+          read_state <= serdes_read1;
+        serdes_read1:
+          read_state <= serdes_read2;
+        serdes_read2:
+          read_state <= serdes_read3;
+        serdes_read3:
+          read_state <= serdes_read0;
+      endcase
     end
   end
 
   always_ff @(posedge clk) begin
     if(rst) begin
-      icache_busy <= 1'b0;
-      dcache_busy <= 1'b0;
+      bmem_rdata_latch <= '0;
+      bmem_raddr_latch <= '0;
     end
-    else if(dcache_busy && dfp_resp)
-      dcache_busy <= 1'b0;
-    else if(icache_busy && dfp_resp)
-      icache_busy <= 1'b0;
-    else if(idfp_requesting && !ddfp_requesting && !dcache_busy)
-      icache_busy <= 1'b1;
-    else if(ddfp_requesting && !idfp_requesting && !icache_busy)
-      dcache_busy <= 1'b1;
-    else if(idfp_requesting && ddfp_requesting) begin
-      if(cache_priority == INST && !dcache_busy) begin
-        icache_busy <= 1'b1;
+    else if(bmem_rvalid) begin
+      if(read_state == serdes_read0)
+        bmem_rdata_latch[63:0] <= bmem_rdata;
+      else if(read_state == serdes_read1) begin
+        bmem_rdata_latch[127:64] <= bmem_rdata;
+        bmem_raddr_latch <= bmem_raddr;
       end
-      else if(cache_priority == DATA && !icache_busy)
-        dcache_busy <= 1'b1;
+      else if(read_state == serdes_read2)
+        bmem_rdata_latch[191:128] <= bmem_rdata;
+      else if(read_state == serdes_read3)
+        bmem_rdata_latch[255:192] <= bmem_rdata;
     end
   end
 
   always_ff @(posedge clk) begin
     if(rst)
-      hold_idfp_addr <= '0;
-    else if(icache_busy && dfp_resp)
-      hold_idfp_addr <= '0;
-    else if(idfp_requesting && !ddfp_requesting && !dcache_busy)
-      hold_idfp_addr <= idfp_addr;
-    else if(idfp_requesting && ddfp_requesting) begin
-      if(cache_priority == INST && !dcache_busy)
-        hold_idfp_addr <= idfp_addr;
+      bmem_rvalid_latch <= 1'b0;
+    else if(bmem_rvalid && read_state == serdes_read3)
+      bmem_rvalid_latch <= 1'b1;
+    else
+      bmem_rvalid_latch <= 1'b0;
+  end
+
+  always_comb begin
+    bqueue_push = 1'b0;
+    bqeueue_wdata = '0;
+    bqeueue_wdata.bmem_trans_type = type_inv;
+
+    if(idfp_read && !bqueue_full) begin
+      bqueue_push = 1'b1;
+      bqeueue_wdata.valid = 1'b1;
+      bqeueue_wdata.bmem_trans_type = type_inst;
+      bqeueue_wdata.addr = idfp_addr;
+    end
+    else if(ddfp_read && !bqueue_full) begin
+      bqueue_push = 1'b1;
+      bqeueue_wdata.valid = 1'b1;
+      bqeueue_wdata.bmem_trans_type = type_data;
+      bqeueue_wdata.addr = ddfp_addr;
+    end
+  end
+
+  always_comb begin
+    ddfp_resp = 1'b0;
+    ddfp_rdata = '0;
+
+    if(bmem_rvalid_latch && !bqueue_not_ready && bqeueue_rdata.bmem_trans_type == type_data) begin
+      ddfp_resp = 1'b1;
+      ddfp_rdata = bmem_rdata_latch;
+    end
+    else if(write_state == serdes_write3)
+      ddfp_resp = 1'b1;
+  end
+
+  always_comb begin
+    idfp_resp = 1'b0;
+    idfp_rdata = '0;
+
+    if(bmem_rvalid_latch && !bqueue_not_ready && bqeueue_rdata.bmem_trans_type == type_inst) begin
+      idfp_resp = 1'b1;
+      idfp_rdata = bmem_rdata_latch;
+    end
+  end
+
+  assign bqueue_pop = bmem_rvalid_latch;
+
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      write_state <= serdes_write0;
+    else if (bmem_ready && ddfp_write) begin
+      case(write_state)
+        serdes_write0:
+          write_state <= serdes_write1;
+        serdes_write1:
+          write_state <= serdes_write2;
+        serdes_write2:
+          write_state <= serdes_write3;
+        serdes_write3:
+          write_state <= serdes_write0;
+      endcase
     end
   end
 
   always_ff @(posedge clk) begin
-    if(rst || branch_mispredict)
-      cache_priority <= INST;
-    else if(dfp_resp)
-      if(cache_priority == INST)
-        cache_priority <= DATA;
+    if(rst)
+      just_finished_write <= 1'b0;
+    else if(write_state == serdes_write3)
+      just_finished_write <= 1'b1;
+    else if(just_finished_write)
+      just_finished_write <= 1'b0;
+  end
+
+  always_comb begin
+    bmem_addr  = '0;
+    bmem_read  = 1'b0;
+    bmem_write = 1'b0;
+    bmem_wdata = '0;
+
+    if(bmem_ready) begin
+      if(ddfp_write) begin
+        if(!just_finished_write) begin
+          bmem_write = 1'b1;
+          bmem_addr = ddfp_addr;
+        end
+        else
+          bmem_write = 1'b0;
+
+        case(write_state)
+          serdes_write0:
+            bmem_wdata = ddfp_wdata[63:0];
+          serdes_write1:
+            bmem_wdata = ddfp_wdata[127:64];
+          serdes_write2:
+            bmem_wdata = ddfp_wdata[191:128];
+          serdes_write3:
+            bmem_wdata = ddfp_wdata[255:192];
+        endcase
+      end
+      else if(idfp_read && !bqueue_full && !(is_itrans_in_queue && is_itrans_type == type_inst)) begin
+        bmem_addr = idfp_addr;
+        bmem_read = 1'b1;
+      end
+      else if(ddfp_read && !bqueue_full) begin
+          bmem_addr = ddfp_addr;
+          bmem_read = 1'b1;
+      end
+    end
+  end
+
+  always_comb begin
+    idfp_ready = 1'b1;
+    ddfp_ready = 1'b1;
+
+    if(bqueue_full) begin
+      idfp_ready = 1'b0;
+      ddfp_ready = 1'b0;
+    end
+    if(idfp_requesting && !ddfp_requesting && !bqueue_full) begin
+      idfp_ready = 1'b1;
+      ddfp_ready = 1'b0;
+    end
+    else if(ddfp_requesting && !idfp_requesting && !bqueue_full) begin
+      idfp_ready = 1'b0;
+      ddfp_ready = 1'b1;
+    end
+    if(cache_priority == type_inst && idfp_requesting && ddfp_requesting && !bqueue_full) begin
+      idfp_ready = 1'b1;
+      ddfp_ready = 1'b0;
+    end
+    else if(cache_priority == type_data && ddfp_requesting && idfp_requesting && !bqueue_full) begin
+      idfp_ready = 1'b0;
+      ddfp_ready = 1'b1;
+    end
+  end
+
+  // always_ff @(posedge clk) begin
+  //   if(rst) begin
+  //     idfp_ready <= 1'b0;
+  //     ddfp_ready <= 1'b0;
+  //   end
+  //   if(idfp_requesting && !ddfp_requesting && !bqueue_full) begin
+  //     idfp_ready <= 1'b1;
+  //     ddfp_ready <= 1'b0;
+  //   end
+  //   else if(ddfp_requesting && !idfp_requesting && !bqueue_full) begin
+  //     idfp_ready <= 1'b0;
+  //     ddfp_ready <= 1'b1;
+  //   end
+  //   if(cache_priority == type_inst && idfp_requesting && ddfp_requesting && !bqueue_full) begin
+  //     idfp_ready <= 1'b1;
+  //     ddfp_ready <= 1'b0;
+  //   end
+  //   else if(cache_priority == type_data && ddfp_requesting && idfp_requesting && !bqueue_full) begin
+  //     idfp_ready <= 1'b0;
+  //     ddfp_ready <= 1'b1;
+  //   end
+  //   else begin
+  //     idfp_ready <= 1'b1;
+  //     ddfp_ready <= 1'b1;
+  //   end
+  // end
+
+  always_ff @(posedge clk) begin
+    if(rst)
+      cache_priority <= type_inst;
+    else if(idfp_resp || ddfp_resp) begin
+      if(cache_priority == type_inst)
+        cache_priority <= type_data;
       else
-        cache_priority <= INST;
+        cache_priority <= type_inst;
+    end
   end
 
 
-  icache_pipe_small inst_cache (
+  icache_pipe_ooo inst_cache (
     .clk       (clk),
     .rst       (rst),
 
@@ -231,6 +341,11 @@ module cache_with_serdes(
     .ufp_resp  (inst_resp),
     .ufp_raddr (inst_addr_latch),
     .ufp_ready (icache_ready),
+    .bqueue_full(bqueue_full),
+    .is_itrans_in_queue(is_itrans_in_queue),
+    .is_itrans_type(is_itrans_type),
+
+    .cache_mem_stall(cache_mem_stall),
 
     .pc_monitor(pc),
     .branch_mispredict(branch_mispredict),
@@ -239,6 +354,7 @@ module cache_with_serdes(
     .dfp_read  (idfp_read),
     .dfp_rdata (idfp_rdata),
     .dfp_resp  (idfp_resp),
+    .dfp_raddr (bmem_raddr_latch),
     //.dfp_raddr (hold_idfp_addr),
     .dfp_ready (idfp_ready),
     .dfp_ack   (idfp_ack),
@@ -272,7 +388,7 @@ module cache_with_serdes(
     .is_holding(dcache_is_holding),
     .started_holding(dcache_started_holding)
   );
-  dram_serdes serdes(
-    .*
-  );
+  // dram_serdes serdes(
+  //   .*
+  // );
 endmodule

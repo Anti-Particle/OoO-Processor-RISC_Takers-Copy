@@ -32,9 +32,17 @@ package cache_types;
     allocate  = 3'b101
   } cache_state;
 
+  typedef enum logic [1:0] {
+    trans_none          = 2'b00,
+    trans_outstanding   = 2'b01,
+    trans_next_line     = 2'b10,
+    trans_stream_buffer = 2'b11
+  } inst_dfp_transaction_type;
+
   typedef struct packed {
     logic        valid;
     logic [31:0] addr;
+    inst_dfp_transaction_type transaction_type;
   } inst_mshr_entry_t;
 
   typedef enum logic [1:0] {
@@ -42,13 +50,6 @@ package cache_types;
     idfp_prealloc  = 2'b01,
     idfp_allocate  = 2'b10
   } inst_dfp_state;
-
-  typedef enum logic [1:0] {
-    trans_none          = 2'b00,
-    trans_outstanding   = 2'b01,
-    trans_next_line     = 2'b10,
-    trans_stream_buffer = 2'b11
-  } inst_dfp_transaction_type;
 
   typedef struct packed {
     logic        valid;
@@ -89,9 +90,23 @@ package bram_types;
     } bram_serdes_state;
 
     typedef enum logic [1:0] {
-      type_inst = 2'b00,
-      type_data = 2'b01,
-      type_inv = 2'b10
+      serdes_write0 = 2'b00,
+      serdes_write1 = 2'b01,
+      serdes_write2 = 2'b10,
+      serdes_write3 = 2'b11
+    } serdes_write_state;
+
+    typedef enum logic [1:0] {
+      serdes_read0 = 2'b00,
+      serdes_read1 = 2'b01,
+      serdes_read2 = 2'b10,
+      serdes_read3 = 2'b11
+    } serdes_read_state;
+
+    typedef enum logic [1:0] {
+      type_inv  = 2'b00,
+      type_inst = 2'b01,
+      type_data = 2'b10
     } bram_type_t;
 
     typedef struct packed {
@@ -99,6 +114,7 @@ package bram_types;
       bram_type_t bmem_trans_type;
       logic [31:0] addr;
     } bqueue_entry_t;
+
 endpackage : bram_types
 
 package rv32i_types;

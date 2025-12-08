@@ -285,6 +285,7 @@ import rv32i_types::*;
                 //   end
                 end
                 cache_mem_stall = 1'b0;
+                instr1_valid = 1'b0;
             end
 
             else if (icache_ready && !fetch_stall && !just_requested && ((pc[31:5] != linebuffer_address) || !linebuffer_valid)) begin    // If not stalling, make a cache request
