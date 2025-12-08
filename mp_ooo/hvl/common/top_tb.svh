@@ -372,10 +372,10 @@
         commit0  <= '0;
         commit1  <= '0;
       end
-      if (dut.fetch.instr0_valid) fetch0 <= fetch0 + 'd1;
-      if (dut.fetch.instr1_valid) fetch1 <= fetch1 + 'd1;
+      if (dut.fetch.instr0_valid && !dut.fetch.fetch_stall) fetch0 <= fetch0 + 'd1;
+      if (dut.fetch.instr1_valid && !dut.fetch.fetch_stall) fetch1 <= fetch1 + 'd1;
       if (dut.monitor0_valid) commit0 <= commit0 + 'd1;
-      if (dut.monitor0_valid) commit1 <= commit1 + 'd1;
+      if (dut.monitor1_valid) commit1 <= commit1 + 'd1;
     end
 
     always @(posedge clk) begin

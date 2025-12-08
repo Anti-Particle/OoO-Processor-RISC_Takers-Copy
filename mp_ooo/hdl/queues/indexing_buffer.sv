@@ -106,7 +106,10 @@ always_comb begin
     end
 end 
 
-always_ff @ (posedge clk) begin
+logic gated_clk0;
+assign gated_clk0 = (clk);
+
+always_ff @ (posedge gated_clk0) begin
     if (rst || branch_mispredict) begin
         wptr <= '0;
         rptr <= '0;

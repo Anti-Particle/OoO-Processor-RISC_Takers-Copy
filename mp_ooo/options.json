@@ -1,5 +1,5 @@
 {
-    "clock"       : 1672,
+    "clock"       : 1680,
     "c_ext"       : false,
     "f_ext"       : false,
     "bmem_0_on_x" : true,
@@ -10,6 +10,6 @@
         "gate_clock"    : true,
         "retime"        : false,
         "min_power"     : false,
-        "inc_iter"      : 2
+        "inc_iter"      : 4
     }
 }

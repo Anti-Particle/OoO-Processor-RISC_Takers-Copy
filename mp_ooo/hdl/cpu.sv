@@ -250,8 +250,8 @@ import centralized_params::*;
   logic ras_mispredict;
 
   logic [31:0] predicted_jump_target;
-  logic [4:0]  raddr_predict;
-  logic [5:0] paddr_predict;
+  // logic [4:0]  raddr_predict;
+  // logic [5:0] paddr_predict;
 
   cache_with_serdes cache(.*);
 
@@ -473,7 +473,7 @@ import centralized_params::*;
     .spec_full      (spec_full),
 
     .arch_push      (arch_push),
-    .arch_push_addr (arch_push_addr),
+    // .arch_push_addr (arch_push_addr),
     .arch_pop       (arch_pop),
     .arch_empty     (arch_empty),
     .arch_full      (arch_full),
@@ -497,8 +497,8 @@ import centralized_params::*;
     .almost_full(fetch_almost_full),
     // .ufp_rdata(inst_rdata),
     .current_prediction(current_prediction),
-    .raddr_predict(raddr_predict),
-    .register_predicted_jump_target(predicted_jump_target),
+    // .raddr_predict(raddr_predict),
+    // .register_predicted_jump_target(predicted_jump_target),
     
     // outputs
     .ufp_read(inst_read),
@@ -641,10 +641,10 @@ import centralized_params::*;
     .pr1_s1(rn_rat_pr1_s1),
     .pr2_s1(rn_rat_pr2_s1),
     .rrat_data(rrat_data),
-    .branch_mispredict(branch_mispredict),
+    .branch_mispredict(branch_mispredict)
 
-    .raddr_predict(raddr_predict),
-    .paddr_predict(paddr_predict)
+    // .raddr_predict('0),
+    // .paddr_predict(paddr_predict)
   );
 
   logic [31:0] pdata1 [6];  
@@ -726,10 +726,10 @@ import centralized_params::*;
     .wdata0(wb_rn_data0),
     .we1(wb_rn_status1),
     .waddr1(wb_rn_paddr1),
-    .wdata1(wb_rn_data1),
+    .wdata1(wb_rn_data1)
 
-    .paddr_predict(paddr_predict),
-    .predicted_jump_target(predicted_jump_target)
+    // .paddr_predict(paddr_predict),
+    // .predicted_jump_target(predicted_jump_target)
 );
 
   //=========================================================================

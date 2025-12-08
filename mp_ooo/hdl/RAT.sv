@@ -20,10 +20,10 @@ import centralized_params::*;
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s0, pr2_s0,   // To rename
     output logic [$clog2(NUM_P_REG)-1:0] pr1_s1, pr2_s1,
     input logic [PADDR_WIDTH-1:0] rrat_data[32],
-    input logic branch_mispredict,
+    input logic branch_mispredict
 
-    input logic [4:0] raddr_predict,
-    output logic [5:0] paddr_predict
+    // input logic [4:0] raddr_predict,
+    // output logic [5:0] paddr_predict
 );
 
 logic ready[NUM_A_REG];
@@ -59,7 +59,7 @@ integer i;
 //     end
 // end
 
-assign paddr_predict = paddr[raddr_predict];
+// assign paddr_predict = paddr[raddr_predict];
 
 always_comb begin
     // using forwading logic

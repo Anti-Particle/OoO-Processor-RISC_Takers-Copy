@@ -87,7 +87,7 @@ logic [ADDR_WIDTH:0] last_ptr;
 assign last_ptr = wptr - 1'b1;
 
 // Debug
-logic [WIDTH-1:0] lasty = queue[last_ptr[ADDR_WIDTH-1:0]];
+// logic [WIDTH-1:0] lasty = queue[last_ptr[ADDR_WIDTH-1:0]];
 
 assign last_inst = (empty) ? '0 : queue[last_ptr[ADDR_WIDTH-1:0]];
 

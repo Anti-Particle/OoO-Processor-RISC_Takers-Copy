@@ -14,7 +14,7 @@ module RAS
   output logic [31:0] spec_pop_addr,
 
   input  logic        arch_push,
-  input  logic [31:0] arch_push_addr,
+  // input  logic [31:0] arch_push_addr,
 
   input  logic        arch_pop,
 
@@ -30,7 +30,7 @@ module RAS
   logic [31:0]         spec_stack [DEPTH];
   logic [ADDR_WIDTH:0] spec_ptr;
 
-  logic [31:0]         arch_stack [DEPTH];
+  // logic [31:0]         arch_stack [DEPTH];
   logic [ADDR_WIDTH:0] arch_ptr;
 
   assign spec_empty = spec_ptr == '0;
@@ -74,7 +74,7 @@ module RAS
 
       for(integer unsigned i = 0; i < DEPTH; i++) begin
         spec_stack[i] <= '0;
-        arch_stack[i] <= '0;
+        // arch_stack[i] <= '0;
       end
     end
     else begin
@@ -82,17 +82,19 @@ module RAS
         spec_ptr <= arch_ptr_next;
         arch_ptr <= arch_ptr_next;
 
-        for(integer unsigned i = 0; i < DEPTH; i++)
-          spec_stack[i] <= arch_stack[i];
+        // for(integer unsigned i = 0; i < DEPTH; i++)
+        //   spec_stack[i] <= arch_stack[i];
 
-        if(arch_push && !arch_full && !arch_pop) begin
-          arch_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
-          spec_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
-        end
-        else if(arch_push && arch_pop && !arch_empty) begin
-          arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
-          spec_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
-        end
+        // if(arch_push && !arch_full && !arch_pop) begin
+        //   archfor(integer unsigned i = 0; i < DEPTH; i++)
+        //   spec_stack[i] <= arch_stack[i];
+        // spec_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
+        //   spec_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
+        // end
+        // else if(arch_push && arch_pop && !arch_empty) begin
+        //   arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
+        //   spec_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
+        // end
       end
       else begin
         if(spec_push && !spec_full && !spec_pop)
@@ -100,10 +102,10 @@ module RAS
         else if(spec_push && spec_pop && !spec_empty)
           spec_stack[spec_ptr[ADDR_WIDTH-1:0] - 1] <= spec_push_addr;
 
-        if(arch_push && !arch_full && !arch_pop)
-          arch_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
-        else if(arch_push && arch_pop && !arch_empty)
-          arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
+        // if(arch_push && !arch_full && !arch_pop)
+        //   arch_stack[arch_ptr[ADDR_WIDTH-1:0]] <= arch_push_addr;
+        // else if(arch_push && arch_pop && !arch_empty)
+        //   arch_stack[arch_ptr[ADDR_WIDTH-1:0] - 1] <= arch_push_addr;
 
         spec_ptr <= spec_ptr_next;
         arch_ptr <= arch_ptr_next;
