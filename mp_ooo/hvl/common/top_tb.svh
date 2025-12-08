@@ -179,71 +179,71 @@
         num_dcache_misses <= num_dcache_misses + 32'd1;
     end
 
-    inst_dfp_state previous_idfp_fsm, current_idfp_fsm;
-    int unsigned num_icache_accepts, num_icache_hits, num_icache_misses, num_icache_short_misses;
-    longint unsigned icache_work_cycles, icache_miss_cycles, icache_short_miss_cycles;
+    // inst_dfp_state previous_idfp_fsm, current_idfp_fsm;
+    // int unsigned num_icache_accepts, num_icache_hits, num_icache_misses, num_icache_short_misses;
+    // longint unsigned icache_work_cycles, icache_miss_cycles, icache_short_miss_cycles;
 
-    bit icache_tried_to_read;
+    // bit icache_tried_to_read;
 
-    always @(posedge clk) begin
-      if(rst) begin
-        icache_tried_to_read <= 1'b0;
-        num_icache_accepts   <= 32'd0;
-      end
-      else if(dut.cache.inst_cache.ufp_read) begin
-        icache_tried_to_read <= 1'b1;
-        num_icache_accepts   <= num_icache_accepts + 32'd1;
-      end
-      else if(icache_tried_to_read) begin
-        icache_tried_to_read <= 1'b0;
-      end
-    end
+    // always @(posedge clk) begin
+    //   if(rst) begin
+    //     icache_tried_to_read <= 1'b0;
+    //     num_icache_accepts   <= 32'd0;
+    //   end
+    //   else if(dut.cache.inst_cache.ufp_read) begin
+    //     icache_tried_to_read <= 1'b1;
+    //     num_icache_accepts   <= num_icache_accepts + 32'd1;
+    //   end
+    //   else if(icache_tried_to_read) begin
+    //     icache_tried_to_read <= 1'b0;
+    //   end
+    // end
 
-    always @(posedge clk) begin : ICACHE_DFP
-      if(rst) begin
-        previous_idfp_fsm <= idfp_idle;
-        current_idfp_fsm  <= idfp_idle;
-      end
-      else begin
-        previous_idfp_fsm <= current_idfp_fsm;
-        current_idfp_fsm  <= dut.cache.inst_cache.dfp_state;
-      end
-    end
+    // always @(posedge clk) begin : ICACHE_DFP
+    //   if(rst) begin
+    //     previous_idfp_fsm <= idfp_idle;
+    //     current_idfp_fsm  <= idfp_idle;
+    //   end
+    //   else begin
+    //     previous_idfp_fsm <= current_idfp_fsm;
+    //     current_idfp_fsm  <= dut.cache.inst_cache.dfp_state;
+    //   end
+    // end
 
-    always @(posedge clk) begin : ICACHE_TRANSACTIONS
-      if(rst) begin
-        num_icache_hits         <= 32'd0;
-        num_icache_misses       <= 32'd0;
-        num_icache_short_misses <= 32'd0;
-      end
-      else if(icache_tried_to_read && dut.cache.inst_cache.ufp_resp) begin
-        num_icache_hits <= num_icache_hits + 32'd1;
-      end
-      else if(icache_tried_to_read && !dut.cache.inst_cache.ufp_resp && dut.cache.inst_cache.dfp_trans_prog_type == trans_next_line) begin
-        num_icache_short_misses <= num_icache_short_misses + 32'd1;
-      end
-      else if(icache_tried_to_read && !dut.cache.inst_cache.ufp_resp && dut.cache.inst_cache.dfp_trans_prog_type != trans_next_line) begin
-        num_icache_misses <= num_icache_misses + 32'd1;
-      end
-    end
+    // always @(posedge clk) begin : ICACHE_TRANSACTIONS
+    //   if(rst) begin
+    //     num_icache_hits         <= 32'd0;
+    //     num_icache_misses       <= 32'd0;
+    //     num_icache_short_misses <= 32'd0;
+    //   end
+    //   else if(icache_tried_to_read && dut.cache.inst_cache.ufp_resp) begin
+    //     num_icache_hits <= num_icache_hits + 32'd1;
+    //   end
+    //   else if(icache_tried_to_read && !dut.cache.inst_cache.ufp_resp && dut.cache.inst_cache.dfp_transaction_in_progress.transaction_type == trans_next_line) begin
+    //     num_icache_short_misses <= num_icache_short_misses + 32'd1;
+    //   end
+    //   else if(icache_tried_to_read && !dut.cache.inst_cache.ufp_resp && dut.cache.inst_cache.dfp_transaction_in_progress.transaction_type != trans_next_line) begin
+    //     num_icache_misses <= num_icache_misses + 32'd1;
+    //   end
+    // end
 
-    always @(posedge clk) begin
-      if(rst) begin
-        icache_work_cycles <= 64'd0;
-        icache_miss_cycles <= 64'd0;
-        icache_short_miss_cycles <= 64'd0;
-      end
-      else if(dut.cache.inst_cache.dfp_state != idfp_idle && dut.cache.inst_cache.outstanding_miss.valid) begin
-        icache_work_cycles <= icache_work_cycles + 64'd1;
-        icache_miss_cycles <= icache_miss_cycles + 64'd1;
-      end
-      else if(dut.cache.inst_cache.dfp_state != idfp_idle && !dut.cache.inst_cache.outstanding_miss.valid) begin
-        icache_work_cycles <= icache_work_cycles + 64'd1;
-      end
-      else if(icache_tried_to_read && dut.cache.inst_cache.ufp_resp) begin
-        icache_work_cycles <= icache_work_cycles + 64'd1;
-      end
-    end
+    // always @(posedge clk) begin
+    //   if(rst) begin
+    //     icache_work_cycles <= 64'd0;
+    //     icache_miss_cycles <= 64'd0;
+    //     icache_short_miss_cycles <= 64'd0;
+    //   end
+    //   else if(dut.cache.inst_cache.dfp_state != idfp_idle && dut.cache.inst_cache.dfp_transaction_in_progress.transaction_type == trans_outstanding) begin
+    //     icache_work_cycles <= icache_work_cycles + 64'd1;
+    //     icache_miss_cycles <= icache_miss_cycles + 64'd1;
+    //   end
+    //   else if(dut.cache.inst_cache.dfp_state != idfp_idle && !(dut.cache.inst_cache.dfp_transaction_in_progress.transaction_type == trans_outstanding)) begin
+    //     icache_work_cycles <= icache_work_cycles + 64'd1;
+    //   end
+    //   else if(icache_tried_to_read && dut.cache.inst_cache.ufp_resp) begin
+    //     icache_work_cycles <= icache_work_cycles + 64'd1;
+    //   end
+    // end
 
     int unsigned num_pipeline_flushes;
     int unsigned num_br_mispredicts;
@@ -393,10 +393,10 @@
         $display("# dCache  Misses:   %0d  (%0.2f%%)", num_dcache_misses, 100.0 * num_dcache_misses / num_dcache_transactions);
         $display("# dCache  Miss Time Waste (%0.2f%%)", 100.0 * dcache_miss_cycles / dcache_work_cycles);
         $display("======================================");
-        $display("# iCache  Hits:     %0d  (%0.2f%%)", num_icache_hits, 100.0 * num_icache_hits / num_icache_accepts);
-        $display("# iCache  Misses:   %0d  (%0.2f%%)", num_icache_misses, 100.0 * num_icache_misses / num_icache_accepts);
-        $display("# iCache  ShortM:   %0d  (%0.2f%%)", num_icache_short_misses, 100.0 * num_icache_short_misses / num_icache_accepts);
-        $display("# iCache  Miss Time Waste (%0.2f%%)", 100.0 * icache_miss_cycles / icache_work_cycles);
+        // $display("# iCache  Hits:     %0d  (%0.2f%%)", num_icache_hits, 100.0 * num_icache_hits / num_icache_accepts);
+        // $display("# iCache  Misses:   %0d  (%0.2f%%)", num_icache_misses, 100.0 * num_icache_misses / num_icache_accepts);
+        // $display("# iCache  ShortM:   %0d  (%0.2f%%)", num_icache_short_misses, 100.0 * num_icache_short_misses / num_icache_accepts);
+        // $display("# iCache  Miss Time Waste (%0.2f%%)", 100.0 * icache_miss_cycles / icache_work_cycles);
         $display("======================================");
         $display("# Pipeline Flushes:   %0d  (%0.2f%%)",  num_pipeline_flushes, 100.0 * num_pipeline_flushes / num_br_overall);
         $display("# Br Mispredicts:     %0d  (%0.2f%%)",  num_br_mispredicts,   100.0 * num_br_mispredicts   / num_br);
