@@ -24,8 +24,6 @@ import centralized_params::*;
   ex_wb_t mem1_wb_out, mem1_wb_out_next;
   ex_wb_t alu1_wb_out1, alu1_wb_out1_next;
 
-  logic ras_mispredict;
-  assign ras_mispredict = '0;
   // Fetch signals
 
   logic [31:0] pc;
@@ -64,7 +62,7 @@ import centralized_params::*;
   logic [PADDR_WIDTH-1:0] rrat_data[32];
 
   // Instruction Queue signals
-  i_queue_t i_queue_input0, i_queue_input1, i_queue_output0, i_queue_output1;
+  i_queue_t i_queue_input0, i_queue_input1, i_queue_output0, i_queue_output1, last_inst;
   logic instruction_queue_empty;
   logic instr0_valid, instr1_valid;
 
@@ -238,6 +236,25 @@ import centralized_params::*;
 
   logic current_prediction;
   logic requesting_prediction;
+
+  logic        spec_push;
+  logic [31:0] spec_push_addr;
+  logic        spec_pop;
+  logic [31:0] spec_pop_addr;
+  logic        spec_empty;
+  logic        spec_full;
+
+  logic        arch_push;
+  logic [31:0] arch_push_addr;
+  logic        arch_pop;
+  logic        arch_empty;
+  logic        arch_full;
+
+  logic ras_mispredict;
+
+  logic [31:0] predicted_jump_target;
+  // logic [4:0]  raddr_predict;
+  // logic [5:0] paddr_predict;
 
   cache_with_serdes cache(.*);
 
@@ -512,6 +529,28 @@ import centralized_params::*;
   //   .current_prediction (current_prediction)
   // );
 
+  RAS #(
+    .DEPTH(16)
+  ) return_addr_stack (
+    .clk        (clk),
+    .rst        (rst),
+
+    .spec_push      (spec_push),
+    .spec_push_addr (spec_push_addr),
+    .spec_pop       (spec_pop),
+    .spec_pop_addr  (spec_pop_addr),
+    .spec_empty     (spec_empty),
+    .spec_full      (spec_full),
+
+    .arch_push      (arch_push),
+    // .arch_push_addr (arch_push_addr),
+    .arch_pop       (arch_pop),
+    .arch_empty     (arch_empty),
+    .arch_full      (arch_full),
+
+    .ras_mispredict(ras_mispredict)
+  );
+
   fetch fetch(
     //inputs
     .clk(clk),
@@ -528,6 +567,8 @@ import centralized_params::*;
     .almost_full(fetch_almost_full),
     // .ufp_rdata(inst_rdata),
     .current_prediction(current_prediction),
+    // .raddr_predict(raddr_predict),
+    // .register_predicted_jump_target(predicted_jump_target),
     
     // outputs
     .ufp_read(inst_read),
@@ -541,7 +582,15 @@ import centralized_params::*;
 
     .icache_ready   (icache_ready),
 
-    .requesting_prediction(requesting_prediction)
+    .requesting_prediction(requesting_prediction),
+    .last_inst(last_inst),
+
+    .spec_push      (spec_push),
+    .spec_push_addr (spec_push_addr),
+    .spec_pop       (spec_pop),
+    .spec_pop_addr  (spec_pop_addr),
+    .spec_empty     (spec_empty),
+    .spec_full      (spec_full)
   );
 
   logic i_queue_almost_empty;
@@ -561,7 +610,8 @@ import centralized_params::*;
     .almost_full(fetch_almost_full),
     .empty(instruction_queue_empty),
     .almost_empty(i_queue_almost_empty),
-    .branch_mispredict(branch_mispredict)
+    .branch_mispredict(branch_mispredict),
+    .last_inst(last_inst)
   );
 
   decode decode(
@@ -682,6 +732,9 @@ import centralized_params::*;
     .pr2_s1(rn_rat_pr2_s1),
     .rrat_data(rrat_data),
     .branch_mispredict(branch_mispredict)
+
+    // .raddr_predict('0),
+    // .paddr_predict(paddr_predict)
   );
 
   logic [31:0] pdata1 [6];  
@@ -777,6 +830,9 @@ import centralized_params::*;
     .we5(wb_rn_status5),
     .waddr5(wb_rn_paddr5),
     .wdata5(wb_rn_data5)
+
+    // .paddr_predict(paddr_predict),
+    // .predicted_jump_target(predicted_jump_target)
 );
 
   //=========================================================================
@@ -1302,7 +1358,14 @@ import centralized_params::*;
     .found_cbt_reg(found_cbt_reg),
     .fl_full(fl_full),
     .fl_almost_full(fl_almost_full),
-    .branch_mispredict(branch_mispredict)
+    .branch_mispredict(branch_mispredict),
+
+    .arch_push      (arch_push),
+    .arch_push_addr (arch_push_addr),
+    .arch_pop       (arch_pop),
+    .arch_empty     (arch_empty),
+    .arch_full      (arch_full),
+    .ras_mispredict (ras_mispredict)
   ); 
 
 rrat_regfile rrat(
@@ -1390,6 +1453,7 @@ rrat_regfile rrat(
         monitor0_rs2_rdata = commit_rob_output0.rs2_rdata;
         monitor0_rd_addr   = commit_rob_output0.rd;
         monitor0_rd_wdata  = commit_rob_output0.rd_wdata;
+        if (commit_rob_output0.opcode == op_jalr || commit_rob_output0.opcode == op_jal) monitor0_rd_wdata = commit_rob_output0.pc + 'd4; // Crutch Fix
         monitor0_pc_rdata  = commit_rob_output0.pc;
         monitor0_pc_wdata  = commit_rob_output0.pc_next;
         monitor0_mem_addr  = commit_rob_output0.mem_addr;

@@ -68,6 +68,8 @@ always_comb begin
             decode_reg0.imm = {{21{decoded_instr0[31]}}, decoded_instr0[30:20]};
             decode_reg0.rs1 = decoded_instr0.i_type.rs1;
             decode_reg0.rd = decoded_instr0.i_type.rd;
+
+            decode_reg0.branch_prediction = i_queue_output0.branch_prediction;
         end
         op_br: begin
             decode_reg0.imm = {{20{decoded_instr0[31]}}, decoded_instr0[7], decoded_instr0[30:25], decoded_instr0[11:8], 1'b0};
@@ -138,6 +140,8 @@ always_comb begin
                 decode_reg1.imm = {{21{decoded_instr1[31]}}, decoded_instr1[30:20]};
                 decode_reg1.rs1 = decoded_instr1.i_type.rs1;
                 decode_reg1.rd = decoded_instr1.i_type.rd;
+
+                decode_reg1.branch_prediction = i_queue_output1.branch_prediction;
             end
             op_br: begin
                 decode_reg1.imm = {{20{decoded_instr1[31]}}, decoded_instr1[7], decoded_instr1[30:25], decoded_instr1[11:8], 1'b0};

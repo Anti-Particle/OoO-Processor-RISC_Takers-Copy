@@ -23,6 +23,7 @@ logic [31:0] data[FILE_SIZE];
 integer i;
 integer otherI;
 
+// assign predicted_jump_target = data[paddr_predict];
 
 // Assiging Outputs for Resevoir queues
 always_comb begin
@@ -39,7 +40,9 @@ always_comb begin
 end
 
 // Writes to reg file
-always_ff @(posedge clk) begin
+logic gated_clk0;
+assign gated_clk0 = (clk & (rst | we0 | we1 || we2 || we3 || we4 || we5));
+always_ff @(posedge gated_clk0) begin
     if (rst) begin
         for (otherI = 0; otherI < FILE_SIZE; ++otherI) begin
             data[otherI] <= 32'b0;

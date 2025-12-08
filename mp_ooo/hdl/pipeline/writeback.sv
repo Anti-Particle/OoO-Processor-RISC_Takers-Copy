@@ -239,6 +239,7 @@ always_comb begin
         wb_rob_status5 = 1'b1;
         wb_rn_paddr5 = br_cmp_wb_reg.pdest;
         wb_rn_data5 = br_cmp_wb_reg.rd_v;
+        if (br_cmp_wb_reg.instr[6:0] == op_jalr || br_cmp_wb_reg.instr[6:0] == op_jal) wb_rn_data5 = br_cmp_wb_reg.pc + 'd4;
         if(br_cmp_wb_reg.rd != 0) begin
           wb_rn_status5 = 1'b1;
         end
@@ -254,6 +255,7 @@ always_comb begin
         wb_rob_data5.pc = br_cmp_wb_reg.pc;
         wb_rob_data5.pc_next = br_cmp_wb_reg.pc_next;
         wb_rob_data5.commit = 1'b1;
+        if (br_cmp_wb_reg.instr[6:0] == op_jalr || br_cmp_wb_reg.instr[6:0] == op_jal) wb_rob_data5.rd_wdata = br_cmp_wb_reg.pc + 'd4; // Crutch Fix
 
         wb_rob_data5.branch_prediction = br_cmp_wb_reg.branch_prediction;
     end 
