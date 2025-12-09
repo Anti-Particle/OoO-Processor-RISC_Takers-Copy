@@ -144,7 +144,10 @@ always_comb begin
 end 
 
 logic gated_clk0;
-assign gated_clk0 = (clk);
+assign gated_clk0 = (clk & (rst | branch_mispredict | (we0 && !full && !branch_mispredict) | (we1 && !full && !almost_full && !branch_mispredict) |
+                        (index_enable0 && !branch_mispredict) | (index_enable1 && !branch_mispredict) | (index_enable2 && !branch_mispredict) |
+                        (index_enable3 && !branch_mispredict) | (index_enable4 && !branch_mispredict) | (index_enable5 && !branch_mispredict) |
+                        (re0 && !branch_mispredict) | (re1 && !branch_mispredict && !almost_empty && wptr != rptr)));
 
 always_ff @ (posedge gated_clk0) begin
     if (rst || branch_mispredict) begin
