@@ -30,10 +30,6 @@ import predictor_types::*;
   assign current_prediction = (pattern_history_table[read_index] == weakly_taken) ||
                               (pattern_history_table[read_index] == strongly_taken);
 
-  logic gated_clk0, gated_clk1;
-  assign gated_clk0 = (clk & (rst | branch_mispredict | requesting_prediction));
-  assign gated_clk1 = (clk & (rst | branch_resolved));
-
   always_ff @(posedge clk) begin
     if(rst)
       speculative_global_history <= '0;
@@ -50,7 +46,7 @@ import predictor_types::*;
       real_global_history <= {real_global_history[8:0], resolution_result};
   end
 
-  always_ff @(posedge gated_clk1) begin
+  always_ff @(posedge clk) begin
     if(rst) begin
       for(integer unsigned i = 0; i < 1024; i++) begin
         pattern_history_table[i] <= weakly_taken;
