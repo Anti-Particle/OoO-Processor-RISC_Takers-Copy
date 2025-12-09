@@ -491,7 +491,7 @@ typedef enum logic [6:0] {
 
     struct packed {
       logic [31:12] imm;
-      logic [11:7]   rd;
+      logic [4:0]   rd;
       rv32i_opcode  opcode;
     } j_type;
 

@@ -1830,8 +1830,6 @@ import rv32i_types::*;
       br_cmp_transaction0.pc_next = rn_is_in0.pc_next;
     end
     else if(jalr_operation0) begin
-      br_cmp_transaction0.branch_prediction = rn_is_in0.branch_prediction;
-
       br_cmp_transaction0.valid           = 1'b1;
       br_cmp_transaction0.rs1_ready       = rn_is_in0.paddr1_ready;
       if (wb_rn_status0 && wb_rn_paddr0 == rn_is_in0.paddr1) begin
@@ -3934,8 +3932,6 @@ import rv32i_types::*;
       br_cmp_transaction1.pc_next = rn_is_in1.pc_next;
     end
     else if(jalr_operation1) begin
-      br_cmp_transaction1.branch_prediction = rn_is_in1.branch_prediction;
-
       br_cmp_transaction1.valid           = 1'b1;
       br_cmp_transaction1.rs1_ready       = rn_is_in1.paddr1_ready;
       if(wb_rn_status1 && wb_rn_paddr1 == rn_is_in1.paddr1) begin

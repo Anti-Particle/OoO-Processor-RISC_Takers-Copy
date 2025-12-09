@@ -23,8 +23,6 @@ import rv32i_types::*;
   input  logic                                    branch_mispredict
 );
 
-  logic [31:0] real_jalr_addr;
-
   logic [31:0] cmp1_a, cmp1_b;
   logic        cmp1_out;
   logic [2:0]  cmp1_op;
@@ -99,7 +97,6 @@ import rv32i_types::*;
 
   always_comb begin : BR1_OPERANDS
     br1_wb_out = '0;
-    real_jalr_addr = '0;
     
     br1_paddr1      = br1_correct_rdata.paddr1;
     br1_paddr2      = br1_correct_rdata.paddr2;
@@ -119,7 +116,7 @@ import rv32i_types::*;
     end
     else if(br1_correct_rdata.is_jalr) begin
       cmp1_out_router = br1_correct_rdata.pc_next;
-      //br1_wb_out.branch_taken = 1'b1;
+      br1_wb_out.branch_taken = 1'b1;
     end
     else if(br1_correct_rdata.is_branch) begin
       if(br1_rsqueue_rdata.rs2_addr != 0) begin
@@ -171,18 +168,7 @@ import rv32i_types::*;
       br1_wb_out.rd_v    = br1_correct_rdata.pc_next;
     end
     else if(br1_correct_rdata.is_jalr) begin
-      real_jalr_addr = (br1_wb_out.rs1_rdata + {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]}) & 32'hFFFF_FFFE;
-
-      if(br1_correct_rdata.branch_prediction) begin
-        if(br1_correct_rdata.pc_next[31:1] != real_jalr_addr[31:1])
-          br1_wb_out.branch_taken = 1'b1;
-        else 
-          br1_wb_out.branch_taken = 1'b0;
-      end
-      else
-        br1_wb_out.branch_taken = 1'b1;
-
-      br1_wb_out.pc_next = real_jalr_addr;
+      br1_wb_out.pc_next = (br1_wb_out.rs1_rdata + {{20{br1_correct_rdata.br_cmp_imm[11]}}, br1_correct_rdata.br_cmp_imm[11:0]}) & 32'hFFFF_FFFE;
       br1_wb_out.rd_v    = br1_correct_rdata.pc_next;
     end
     else begin
