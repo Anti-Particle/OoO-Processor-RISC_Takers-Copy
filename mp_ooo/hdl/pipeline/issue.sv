@@ -4362,7 +4362,7 @@ import rv32i_types::*;
     div_stall1 = div_transaction1.valid && (div1_rsqueue_almost_full || div1_rsqueue_full);
     br_stall1  = br_cmp_transaction1.valid && (br1_rsqueue_almost_full || br1_rsqueue_full);
     mem_stall1 = mem_transaction1.valid && (mem1_rsqueue_almost_full || mem1_rsqueue_full);
-    issue_stall = alu_stall0 || alu_stall1 || mul_stall0 || mul_stall1 || div_stall0 || div_stall1 || br_stall0 || br_stall1 || mem_stall0 || mem_stall1; 
+    issue_stall = (((imm_operation0 && rn_is_in0.funct3 != slt && rn_is_in0.funct3 != sltu) || (reg_operation0 && rn_is_in0.funct3 != slt && rn_is_in0.funct3 != sltu)) && alu_stall0) || (((imm_operation1 && rn_is_in1.funct3 != slt && rn_is_in1.funct3 != sltu) || (reg_operation1 && rn_is_in1.funct3 != slt && rn_is_in1.funct3 != sltu)) && alu_stall1) || (mul_stall0 && mult_div_operation0) || (mul_stall1 && mult_div_operation1) || (div_stall0 && mult_div_operation1) || (div_stall1 && mult_div_operation1) || br_stall0 || br_stall1 || (mem_stall0 && (store_operation0 || load_operation0)) || (mem_stall1 && (store_operation1 || load_operation1)); 
 
     alu1_rsqueue_wdata0 = alu_transaction0;
     mul1_rsqueue_wdata0 = mul_transaction0;
